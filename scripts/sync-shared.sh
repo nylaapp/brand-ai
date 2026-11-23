@@ -5,11 +5,13 @@
 #
 # ground-rules.md goes to every skill in every plugin.
 # theme-target.md goes to every skill that can change a theme, save files in a theme's folder or commit to a theme's
-# repository. The page-studio sub-skills read ../page-studio/references/theme-target.md, so they need no copy.
+# repository. The page-studio sub-skills read ../page-studio/references/theme-target.md, and the brand-ai doors read
+# ../start/references/theme-target.md, so they need no copy.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 THEME_TARGET_SKILLS=(
+  plugins/brand-ai/skills/start
   plugins/analytics/skills/analytics-setup
   plugins/analytics/skills/analytics-cleanup
   plugins/brand-capture/skills/brand-capture

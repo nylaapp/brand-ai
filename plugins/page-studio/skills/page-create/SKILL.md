@@ -1,6 +1,7 @@
 ---
 name: page-create
 description: >-
+  Runs behind Brand AI's page door, where customers normally start.
   Create something new on a Shopify theme: a new page (landing page, campaign page, service or
   treatment page, region or location page), a new section added to an existing page, or a new
   section type built to the theme's own rules. Plans it from what its page type needs (the
@@ -17,6 +18,7 @@ description: >-
   words, images or links on something that exists (use page-edit-content), changing layout or style
   of something that exists (page-edit-design), open-ended "improve this page" (page-audit), blog
   posts (blog-generator) or accessibility, speed and theme-code audits (theme-audit).
+user-invocable: false
 ---
 
 # Page create

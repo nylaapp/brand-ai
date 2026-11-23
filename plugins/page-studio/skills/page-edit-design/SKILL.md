@@ -1,6 +1,7 @@
 ---
 name: page-edit-design
 description: >-
+  Runs behind Brand AI's page door, where customers normally start.
   Edit the design of an existing Shopify page without changing what it says: layout, section order
   and structure (reordering, hiding, showing or removing existing sections), spacing and padding,
   colour scheme, typography, button and card styles, and how the page behaves on phones and tablets.
@@ -16,6 +17,7 @@ description: >-
   layout, order or style. Not for the words, images or links (use page-edit-content), a new page or
   section (page-create), open-ended "improve this page" (page-audit), or accessibility, speed
   and theme-code audits (theme-audit).
+user-invocable: false
 ---
 
 # Page edit: design

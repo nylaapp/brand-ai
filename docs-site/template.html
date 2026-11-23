@@ -203,16 +203,21 @@ pages.start = () => `
     <ol class="steps">
       <li><div class="body"><strong>Open Plugins.</strong> In Cowork, select <b>Customize</b> in the sidebar, then <b>Plugins</b>.</div></li>
       <li><div class="body"><strong>Add the marketplace.</strong> Select <b>Add marketplace</b> and enter this repository. Do this once.${cmd(REPO)}<p>The full address <code>https://github.com/${esc(REPO)}</code> works too.</p></div></li>
-      <li><div class="body"><strong>Install brand-capture.</strong> Every other skill builds on its output, so install it first. Find <b>brand-capture</b> under the Brand AI marketplace and click <b>Install</b>.</div></li>
-      <li><div class="body"><strong>Install what you need.</strong> Add other skills any time the same way. Each skill page names the plugin to install, and <a href="#skills">All skills</a> lists them.</div></li>
-      <li><div class="body"><strong>Capture the brand.</strong> Start a Cowork task in the client's project folder and say:${cmd('Capture the brand for example.com')}<p>It asks about the existing site and brand book, then four short questions, and writes <code>BRAND.md</code>, <code>BRAND-VOICE.md</code> and <code>design.md</code>.</p></div></li>
-      <li><div class="body"><strong>Ask for what you want.</strong> Describe the task in plain words, such as "write a blog post about summer skincare". Claude picks the matching skill. You can also name the skill. To see these docs again, say "show the documentation" once <b>brand-docs</b> is installed.</div></li>
+      <li><div class="body"><strong>Install brand-ai.</strong> Find <b>brand-ai</b> under the Brand AI marketplace and click <b>Install</b>. It installs every skill its doors use.</div></li>
+      <li><div class="body"><strong>Add-ons, if you want them.</strong> <b>analytics</b> and <b>cro-audit</b> are installed on their own, the same way. <a href="#skills">All skills</a> lists everything.</div></li>
+      <li><div class="body"><strong>Set up the brand.</strong> Start a Cowork task in the client's project folder and say:${cmd('Set up my brand from example.com')}<p>It asks about the existing site and brand book, then four short questions, and writes <code>BRAND.md</code>, <code>BRAND-VOICE.md</code> and <code>design.md</code>.</p></div></li>
+      <li><div class="body"><strong>Ask for what you want.</strong> Describe the task in plain words, such as "Tighten up the homepage" or "Launch our Black Friday sale". A door picks the skill that does the work. Not sure where to go next? Say:${cmd('What can you do?')}<p>To see these docs again, say "Show the documentation".</p></div></li>
     </ol>
   </section>
   <section>
     <h2>Suggested order</h2>
-    <p>You can use most skills on their own once the brand is captured. This is the usual path for a new client.</p>
-    ${chain(['brand-capture','competitor-research','styles-builder','page-studio','cro-audit','blog-generator','seo-audit'])}
+    <p>Each door works on its own once the brand is set up. The first time, follow the three jobs in order: each step makes the next one better, because each skill reads what the one before it wrote.</p>
+    <ol class="list">
+      <li><b>Make the site match the brand.</b> "Set up my brand from example.com", then "Make the site match our brand", then "Make it sound like us".</li>
+      <li><b>Improve pages for conversion.</b> "Tighten up the homepage", or "Make a landing page template for gift guides".</li>
+      <li><b>Launch marketing faster.</b> "Launch our Black Friday sale: 25% off sitewide, 27 to 30 November".</li>
+    </ol>
+    <p>Every change lands on the preview ("Show me the preview"). Nothing goes live until you say "Go live" and confirm twice.</p>
   </section>
   <section>
     <h2>Where the brand files live</h2>
@@ -232,7 +237,7 @@ pages.start = () => `
   <section>
     <h2>Troubleshooting</h2>
     <details><summary>The marketplace will not add</summary><p>Check that you were given access to the repository and that the address is exactly <code>nylaapp/brand-ai</code> (or the full GitHub URL). Then select <b>Add marketplace</b> again.</p></details>
-    <details><summary>A skill does not start when I ask</summary><p>Name it directly, for example "use blog-generator to write a post about X". Check that the plugin shows as installed under <b>Customize &gt; Plugins</b>, then start a new task so Cowork loads it.</p></details>
+    <details><summary>A skill does not start when I ask</summary><p>Name the door in front of the sentence, for example "/brand-ai:blog Write a post about X". Check that brand-ai shows as installed under <b>Customize &gt; Plugins</b>, then start a new task so Cowork loads it.</p></details>
     <details><summary>A skill keeps asking about the brand</summary><p>It cannot find BRAND.md. Start the task in the client's project folder, or place the brand files in the central folder shown above.</p></details>
     <details><summary>A skill asks me to install or connect something</summary><p>That is the setup check. Follow its steps one at a time and tell it when each one is done; it checks again for you. If you can't do a step now (for example, you need the store owner's permission), say so. Nothing is changed, and the next run picks up from there.</p></details>
     <details><summary>It cannot reach Shopify</summary><p>Skills that write drafts fall back to paste-ready HTML when the connector or browser is unavailable or not signed in, and they tell you why. Connect Shopify and run it again to get a draft.</p></details>

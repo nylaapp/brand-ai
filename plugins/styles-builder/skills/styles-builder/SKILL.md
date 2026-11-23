@@ -1,6 +1,7 @@
 ---
 name: styles-builder
 description: >-
+  Runs behind Brand AI's theme door, where customers normally start.
   Guide for building on design.md (the brand visual guide, written deep by brand-capture) in a Shopify
   theme repo, extracting from a brand book or a reference store where one is given, and applying its tokens into the theme's settings_schema.json
   and settings_data.json. Brand agnostic. Covers the full token set a theme needs before pages get
@@ -12,6 +13,7 @@ description: >-
   theme", "match the reference store's look", "build a style guide from this brand book", "what do
   we need before building pages", "set up the logo and favicon", "get the theme ready to build
   on", or when page-studio or page-audit finds design.md missing or too thin.
+user-invocable: false
 ---
 
 # Styles Builder (brand agnostic)

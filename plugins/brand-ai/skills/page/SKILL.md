@@ -1,0 +1,86 @@
+---
+name: page
+description: >-
+  Brand AI's door for pages: create on-brand content and improve pages for conversion, on the preview. Tightens up a
+  page (reviews it, ranks small brand and conversion fixes, applies the ones the person picks), changes words, images,
+  links, layout or style, makes a new landing page template whose sections swap in one switch, or builds a new page.
+  Use when the person says "Tighten up the homepage", "Improve the product page", "What should we fix on this page?",
+  "Change the headline to …", "Move the reviews up", "Put this copy on the homepage", "Make a landing page template
+  for …" or "Make a page for …". When Brand AI is installed, use this door instead of calling page-studio,
+  page-audit, page-create, page-edit-content, page-edit-design or campaign-page directly. Not for the whole site's
+  look (the theme door) or blog posts (the blog door).
+---
+
+# Page
+
+Job 2: improve templates for conversion. Five page skills and the campaign template generator do this work today.
+This door picks the right one, or hands a mixed request to the page studio, which chains them. The shared map of
+doors, words and hand-offs is `../start/references/doors.md`.
+
+## How to reply (every message)
+
+These rules apply to every message this skill writes to the person, in Claude or in any other AI app.
+They take priority over any other tone guidance in this skill or its reference files.
+They cover messages to the person only. Content written for the brand (posts, page copy, product
+text) follows the brand's own voice from `BRAND-VOICE.md`.
+
+- **Short and direct.** Start with the answer or the next action. Say only what the person needs to
+  know, decide or do next. No long introductions, recaps or repeated warnings. Put long detail in the
+  saved file, not in the chat.
+- **No technical knowledge assumed, including of Shopify.** Avoid technical terms (for example theme
+  files, CLI, API, metafields, JSON, schema, cron). If one is needed, explain it in a few plain words
+  the first time.
+- **Step-by-step for anything the person must do.** When they need to set up, sign in, click, export or
+  install something, give numbered steps, one action per step. Name the exact button or menu, and say
+  what they should see when it worked.
+- **Simple English.** Short sentences, common words, one idea per sentence. No idioms, figures of
+  speech, jokes or slang.
+- **Formal and professional.** Polite and neutral. No exclamation marks, emoji or hype words.
+- **Not intimidating.** Do not list everything that could go wrong. When something fails, say what
+  happened and what to do next.
+- **Use the Brand AI words** in `../start/references/doors.md` section 1.
+
+## Ground rules (every run)
+
+These come before every step below. The full text is `references/ground-rules.md`; where it and a step below disagree,
+the stricter rule wins.
+
+- **Brand files first (required: BRAND.md, BRAND-VOICE.md and design.md for new or rewritten words and for new
+  pages).** The skill this door hands to checks them before any work and stops to ask when one is missing. This door
+  doesn't repeat the check.
+- **Staging only.** Every change goes to the preview (the staging theme), never the live theme
+  (`../start/references/theme-target.md`). Reviews only read. This door changes nothing itself.
+- **Live only when the person asks.** Never suggest, offer or schedule going live. If the person asks, follow
+  `../start/references/doors.md` section 6.
+
+## 1. Which mode
+
+| The person asks for | Mode | Hand to |
+|---|---|---|
+| "Tighten up <page>", "Improve <page>", "Make <page> convert better" | Tighten up | `page-studio:page-studio`, with the brief below |
+| "What should we fix on <page>?", "Audit <page>", "Where does <page> fall short?" | Review only | `page-studio:page-audit` |
+| Words, images, links, alt text on something that exists: "Change the headline to …", "Swap the hero image", "Put this copy on the homepage" | Change: content | `page-studio:page-edit-content` |
+| Layout, order, spacing, colour or style of one page or section: "Move the reviews up", "Make the hero shorter on mobile", "Make this button green" | Change: design | `page-studio:page-edit-design` |
+| Content and design together, or "do rows HOME-01 and HOME-02" | Change: both | `page-studio:page-studio` |
+| A campaign layout: sale, launch, seasonal, gift guide, Black Friday: "Make a landing page template for gift guides" | New template | `shopify-storefront:campaign-page` |
+| Anything else new: "Make a page for our new collection", "Add a testimonials section", "Recreate this page from <link>" | New page or section | `page-studio:page-create` |
+| "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test", "Read these A/B results" | Full conversion audit | `cro-audit:cro-audit` when installed; if not, say it is an optional add-on and offer "Tighten up <page>" |
+
+**Tighten up brief** (pass it to the page studio): "Review <page> first with page-audit. Keep to small brand and
+conversion fixes the theme owns. Show the top fixes, then apply only the ones the person picks, one change at a time,
+each checked at desktop and mobile on the preview."
+
+**The whole site's look** (every button, the palette, the fonts) belongs to the theme door; **writing new copy
+without placing it** belongs to the voice door. Say so and give the phrase.
+
+## 2. Hand off and finish
+
+Hand off as `../start/references/doors.md` section 4 says. Pass the page (its address or name), the mode, and
+anything the person gave. When the skill finishes, keep its hand-over (preview link, "Your live store has not
+changed.") and add the next step: "Launch a campaign".
+
+## Checklist before finishing
+
+- [ ] One mode chosen; one page or section, not the whole site's look
+- [ ] For tighten up, the brief passed: review first, small fixes, apply only what the person picks
+- [ ] Next step given as words to type; nothing about going live

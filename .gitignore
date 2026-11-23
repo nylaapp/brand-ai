@@ -28,3 +28,6 @@ node_modules/
 # Logs and temp
 *.log
 *.tmp
+
+# Brand AI trigger test runs
+plugins/brand-ai/evals/results/

@@ -1,6 +1,7 @@
 ---
 name: brand-capture
 description: >-
+  Runs behind Brand AI's brand door, where customers normally start.
   One-time brand setup for a new client. Always asks first whether the brand has an existing store
   or website and an existing brand book (or other brand documents) to work from, and which theme is
   the store's staging theme (offering to create one from the live theme when there is none), where
@@ -21,6 +22,7 @@ description: >-
   and ChatGPT. Use when the user says "capture the brand", "set up the brand file", "create
   BRAND.md", "onboard a new client", "brand setup", or applies a client's answers to brand
   questions; and whenever another skill needs BRAND.md and it doesn't exist.
+user-invocable: false
 ---
 
 # Brand capture

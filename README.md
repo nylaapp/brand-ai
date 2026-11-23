@@ -6,13 +6,34 @@ Plugin marketplace for brand-agnostic Shopify content and analytics skills.
 
 1. In Claude Cowork, select **Customize** in the sidebar, then **Plugins**.
 2. Select **Add marketplace** and enter `nylaapp/brand-ai` (or `https://github.com/nylaapp/brand-ai`). Do this once.
-3. Find **brand-capture** under the Brand AI marketplace and click **Install**. Every other plugin builds on its output, so install it first.
-4. Install any other plugin from the table below the same way.
-5. Start a Cowork task in the client's project folder and say "Capture the brand for example.com".
+3. Find **brand-ai** under the Brand AI marketplace and click **Install**. It installs every skill its doors use.
+4. Start a Cowork task in the client's project folder and say "What can you do?", or go straight to "Set up my brand from example.com".
 
-To pick up new versions, select **Check for updates** on the marketplace (or turn on **Sync automatically**). To see the documentation from inside Claude, install **brand-docs** and say "show the documentation".
+To pick up new versions, select **Check for updates** on the marketplace (or turn on **Sync automatically**). To see the documentation from inside Claude, say "Show the documentation". For a demo, see [DEMO.md](DEMO.md).
 
-## Plugins
+## Start here: the doors
+
+Customers type a sentence; a door picks the skill that does the work. The doors are the `brand-ai` plugin, built
+around three jobs. The skills behind them are hidden from the `/` menu (`user-invocable: false`) and still run when a
+door, another skill or a sentence calls them.
+
+| Job | Door | The customer types | Hands the work to |
+|---|---|---|---|
+| Anywhere | `start` | "What can you do?", "Show me the preview", "Go live" | itself; `brand-docs` for the documentation |
+| 1. Make the site match the brand | `brand` | "Set up my brand from example.com", "Show me our brand", "Research our competitors" | `brand-capture`, `competitor-research` |
+| | `theme` | "Make the site match our brand", "Make the buttons our brand colour", "Set up the full style" | `theme-editor`, `styles-builder` |
+| | `voice` | "Make it sound like us", "Write the hero copy" | `voice-builder`, `copywriter` |
+| 2. Improve pages for conversion | `page` | "Tighten up the homepage", "Change the headline to …", "Make a landing page template for gift guides" | `page-studio` and its four skills, `campaign-page`; `cro-audit` when installed |
+| 3. Launch marketing faster | `campaign` | "Launch our Black Friday sale", "Put the sale on the homepage", "The sale is over" | `campaign-launcher` (after checking for a campaign template to start from) |
+| Outside the three jobs | `blog` | "Write a blog post about …", "Rewrite this article in our voice", "I published the post" | `blog-generator`, `blog-rewriter`, `blog-autopilot`, `seo-audit` |
+
+The shared map (words, every phrase, hand-off rules, next steps, preview, undo and go live) is
+`plugins/brand-ai/skills/start/references/doors.md`. Doors never call each other, so one sentence reaches one door;
+`scripts/build-door-evals.py` writes a trigger test for every phrase (`plugins/brand-ai/evals/`, run with
+`claude plugin eval plugins/brand-ai --ablation none`). `analytics` and `cro-audit` are optional add-ons, installed
+on their own and left in the `/` menu.
+
+## The skills behind the doors
 
 | Plugin | Skills | What it does | Requires |
 |---|---|---|---|
@@ -42,6 +63,8 @@ Every skill starts with a "How to reply" section that applies in Claude and in a
 plugins/<name>/.claude-plugin/plugin.json
 plugins/<name>/skills/<skill>/SKILL.md
 plugins/<name>/skills/<skill>/references/ground-rules.md   # copied from shared/references/
+plugins/brand-ai/skills/start/references/doors.md      # the doors' shared map
+plugins/brand-ai/evals/<case>/                         # trigger tests, written by scripts/build-door-evals.py
 shared/references/                                     # ground-rules.md, theme-target.md: edit here, then sync
 ```
 

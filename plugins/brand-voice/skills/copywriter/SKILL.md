@@ -1,6 +1,7 @@
 ---
 name: copywriter
 description: >-
+  Runs behind Brand AI's voice door, where customers normally start.
   Writes compelling, specific, on-brand copy from the brand's voice (BRAND-VOICE.md) and facts (BRAND.md):
   store sections (announcement bar, hero, product, collection, About, FAQ), email subject lines and
   bodies, social and ad captions, interface microcopy (buttons, forms, errors, cart and checkout, empty
@@ -11,6 +12,7 @@ description: >-
   "the copy is too generic", "make the copy sound like us", or when campaign-launcher or campaign-page needs
   words. Requires BRAND.md and BRAND-VOICE.md: if one is missing it stops and offers to create it first
   (brand-capture or voice-builder); if BRAND-VOICE.md is thin, it offers voice-builder first.
+user-invocable: false
 ---
 
 # Copywriter

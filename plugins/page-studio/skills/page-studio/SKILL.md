@@ -1,6 +1,7 @@
 ---
 name: page-studio
 description: >-
+  Runs behind Brand AI's page door, where customers normally start.
   The front door for Shopify page work. Use when a request spans several jobs ("improve the homepage
   and apply the top fixes", "audit it and fix what matters", "change the headline and restyle the
   section"), when it isn't clear which job is wanted, or when someone only wants an existing change
@@ -11,6 +12,7 @@ description: >-
   style of something that exists), and chains them in order. For a request that clearly names one
   job, those skills trigger directly. Brand-agnostic, built for the Site Editor. Not for blog posts
   (use blog-generator or blog-rewriter) and not for accessibility, speed or theme-code audits (use theme-audit).
+user-invocable: false
 ---
 
 # Page content studio

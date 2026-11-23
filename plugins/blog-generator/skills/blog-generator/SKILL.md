@@ -1,6 +1,7 @@
 ---
 name: "blog-generator"
-description: "Research and write SEO/AEO-optimized Shopify blog posts that build brand discoverability in Google and AI answer engines. Asks intent, media, delivery, mode and topic once; reads the store's BRAND.md and COMPETITORS.md instead of re-asking about the brand; researches what changes each time; shows the outline in chat for approval; then delivers a hidden Shopify draft (connector or browser) or paste-ready HTML with SEO fields, images, schema and internal links. Guided or fully automated; also runs from blog-autopilot. Use whenever the user wants a blog post, article, buying guide, how-to or content brief for a Shopify store, better blog SEO, content cited by AI answers, or says \"write a post for my store\", even without saying \"SEO\"."
+description: "Runs behind Brand AI's blog door, where customers normally start. Research and write SEO/AEO-optimized Shopify blog posts that build brand discoverability in Google and AI answer engines. Asks intent, media, delivery, mode and topic once; reads the store's BRAND.md and COMPETITORS.md instead of re-asking about the brand; researches what changes each time; shows the outline in chat for approval; then delivers a hidden Shopify draft (connector or browser) or paste-ready HTML with SEO fields, images, schema and internal links. Guided or fully automated; also runs from blog-autopilot. Use whenever the user wants a blog post, article, buying guide, how-to or content brief for a Shopify store, better blog SEO, content cited by AI answers, or says \"write a post for my store\", even without saying \"SEO\"."
+user-invocable: false
 ---
 
 # Shopify Blog Writer

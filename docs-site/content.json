@@ -2,6 +2,11 @@
   "marketplace": "nylaapp/brand-ai",
   "groups": [
     {
+      "id": "start",
+      "title": "Start here: the doors",
+      "blurb": "Install brand-ai and type a sentence. A door picks the skill that does the work, so you never need a skill name."
+    },
+    {
       "id": "foundation",
       "title": "Brand foundation",
       "blurb": "Run these first. Every other skill reads what they write."
@@ -33,6 +38,109 @@
     }
   ],
   "plugins": [
+    {
+      "name": "brand-ai",
+      "group": "start",
+      "tagline": "Seven doors you type your way into, around three jobs: make the site match the brand, improve pages for conversion, launch marketing faster.",
+      "what": "The one plugin to install. Each door is a skill you reach with a plain sentence. It works out what you want and hands the request to the Brand AI skill that does the work, with that skill's own questions, checks and preview. Installing brand-ai installs those skills too. They are hidden from the / menu and still run when a door calls them. The doors use the same words everywhere: brand file, preview, template, campaign, go live and undo.",
+      "skills": [
+        {
+          "name": "start",
+          "tagline": "What Brand AI does, where this store stands, and the exact words to type next. Also the preview link, undo and go live.",
+          "prompts": [
+            "What can you do?",
+            "Show me the preview",
+            "Go live"
+          ]
+        },
+        {
+          "name": "brand",
+          "tagline": "Job 1. Set up the brand file every skill works from, apply answers or a brand book, research competitors, show the brand.",
+          "prompts": [
+            "Set up my brand from example.com",
+            "Show me our brand",
+            "Research our competitors"
+          ]
+        },
+        {
+          "name": "theme",
+          "tagline": "Job 1. Make the whole site look like the brand: a quick change, colours and fonts, or the full style setup.",
+          "prompts": [
+            "Make the site match our brand",
+            "Make the buttons our brand colour",
+            "Set up the full style"
+          ]
+        },
+        {
+          "name": "voice",
+          "tagline": "Job 1. Build the brand voice in a short wizard, then write copy in it.",
+          "prompts": [
+            "Make it sound like us",
+            "Write the hero copy for the homepage",
+            "Write the launch email"
+          ]
+        },
+        {
+          "name": "page",
+          "tagline": "Job 2. Tighten up a page, change words or layout, make a landing page template or a new page.",
+          "prompts": [
+            "Tighten up the homepage",
+            "Change the headline to …",
+            "Make a landing page template for gift guides"
+          ]
+        },
+        {
+          "name": "campaign",
+          "tagline": "Job 3. One sentence to a dated plan, the campaign on the preview from a template, channel drafts, Launch and Stop.",
+          "prompts": [
+            "Launch our Black Friday sale",
+            "Put the sale on the homepage",
+            "The sale is over"
+          ]
+        },
+        {
+          "name": "blog",
+          "tagline": "Write, rewrite, plan and check blog posts, as hidden drafts.",
+          "prompts": [
+            "Write a blog post about …",
+            "Rewrite this article in our voice",
+            "What should we blog about this week?"
+          ]
+        }
+      ],
+      "prompts": [
+        "What can you do?",
+        "Set up my brand from example.com",
+        "Make the site match our brand",
+        "Tighten up the homepage",
+        "Launch our Black Friday sale"
+      ],
+      "steps": [
+        "Install brand-ai from the Brand AI marketplace. It installs every skill its doors use.",
+        "Type \"What can you do?\". You see the three jobs, what is already set up for this store, and the exact words to type next.",
+        "Follow the jobs in order the first time: brand, then theme, then page, then campaign. Each step makes the next one better, because each skill reads what the one before it wrote.",
+        "Every change lands on the preview first. Type \"Show me the preview\" to see it.",
+        "Nothing goes live unless you type \"Go live\". Then Claude checks what would change and asks you to confirm twice."
+      ],
+      "produces": [
+        "The brand file (BRAND.md, BRAND-VOICE.md, design.md) through the brand door",
+        "A site styled to the brand, tightened pages, templates and campaigns on the preview",
+        "Blog posts as hidden drafts"
+      ],
+      "requires": [
+        "Nothing to start. Each skill a door hands to checks what it needs (a Shopify connection, a browser, the Shopify CLI for some theme work) and walks you through anything missing, step by step."
+      ],
+      "guardrails": [
+        "Doors change nothing themselves: the skill they hand to does the work, with its own approvals.",
+        "Every change goes to the preview. Going live happens only when you type \"Go live\" and confirm twice.",
+        "One sentence reaches one door. Each phrase has a test that checks it."
+      ],
+      "next": [
+        "brand-capture",
+        "shopify-storefront",
+        "page-studio"
+      ]
+    },
     {
       "name": "brand-capture",
       "group": "foundation",

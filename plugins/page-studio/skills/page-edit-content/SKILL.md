@@ -1,6 +1,7 @@
 ---
 name: page-edit-content
 description: >-
+  Runs behind Brand AI's page door, where customers normally start.
   Edit the content of an existing Shopify page without changing how it looks: words, headlines,
   subheads, button labels, link targets, images and their alt text, FAQ entries, testimonial quotes,
   announcement text, and SEO fields set in the theme. Finds where the text actually lives (a section
@@ -15,6 +16,7 @@ description: >-
   layout, spacing, colour, type or section order (use page-edit-design), a new page or section
   (page-create), open-ended "improve this page" (page-audit), blog posts (blog-generator) or
   accessibility, speed and theme-code audits (theme-audit).
+user-invocable: false
 ---
 
 # Page edit: content

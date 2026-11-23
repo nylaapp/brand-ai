@@ -1,6 +1,7 @@
 ---
 name: voice-builder
 description: >-
+  Runs behind Brand AI's voice door, where customers normally start.
   Builds and refines a brand's voice (BRAND-VOICE.md) in a short guided wizard (10 to 15 minutes, one
   multiple-choice question at a time) that comes right after brand-capture. It asks how much material to
   use (Minimal, Regular or Maximal), finds the brand's best-performing ads even when the owner names none
@@ -11,6 +12,7 @@ description: >-
   brand voice", "brand voice wizard", "refine BRAND-VOICE.md", "make it sound like me", or when
   copywriter, campaign-launcher or a blog skill finds BRAND-VOICE.md thin or missing. To write copy with
   the voice, use copywriter.
+user-invocable: false
 ---
 
 # Voice builder

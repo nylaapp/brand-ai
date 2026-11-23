@@ -1,6 +1,7 @@
 ---
 name: "brand-docs"
-description: "Open the Brand AI documentation inside Claude: every plugin and skill, what it does, example prompts, how they work together and what each one needs. Use whenever the user says \"show the documentation\", \"open the docs\", \"how do the Brand AI skills work\", \"what skills are there\", \"which skill should I use\", \"help with Brand AI\" or asks what a Brand AI plugin or skill does. Needs no link, login or internet: the page ships with this plugin."
+description: "Brand AI helper behind the start door. Open the Brand AI documentation inside Claude: every plugin and skill, what it does, example prompts, how they work together and what each one needs. Use whenever the user says \"show the documentation\", \"open the docs\", \"how do the Brand AI skills work\", \"what skills are there\", \"which skill should I use\", \"help with Brand AI\" or asks what a Brand AI plugin or skill does. Needs no link, login or internet: the page ships with this plugin."
+user-invocable: false
 ---
 
 # Brand AI documentation
