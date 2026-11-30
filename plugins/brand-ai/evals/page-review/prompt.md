@@ -1,5 +1,5 @@
 ---
-description: "page door, review only"
+description: "page, review only"
 tags: [doors, page]
 max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]

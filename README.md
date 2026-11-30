@@ -11,27 +11,47 @@ Plugin marketplace for brand-agnostic Shopify content and analytics skills.
 
 To pick up new versions, select **Check for updates** on the marketplace (or turn on **Sync automatically**). To see the documentation from inside Claude, say "Show the documentation". For a demo, see [DEMO.md](DEMO.md).
 
-## Start here: the doors
+## Start here: doors and helpers
 
-Customers type a sentence; a door picks the skill that does the work. The doors are the `brand-ai` plugin, built
-around three jobs. The skills behind them are hidden from the `/` menu (`user-invocable: false`) and still run when a
-door, another skill or a sentence calls them.
+Customers type a sentence; a **door** picks the job and hands it on. Doors share six **helpers** for the abilities
+several jobs need. The existing skills (**engines**) do the work. All of it is the `brand-ai` plugin plus the plugins
+it depends on. Helpers and engines are hidden from the `/` menu (`user-invocable: false`) and still run when a door,
+a helper or a direct sentence calls them.
+
+```
+sentence -> door (start, brand, theme, voice, page, campaign, blog)
+              -> helper (competitors, scraper, fact-check, templates, analytics, a11y) -> engine
+              -> or engine (brand-capture, theme-editor, page-create, campaign-launcher ...)
+```
+
+Calls go one way: a door calls a helper or an engine, a helper calls an engine, and nothing calls a door. So one
+sentence reaches one door at most.
 
 | Job | Door | The customer types | Hands the work to |
 |---|---|---|---|
-| Anywhere | `start` | "What can you do?", "Show me the preview", "Go live" | itself; `brand-docs` for the documentation |
-| 1. Make the site match the brand | `brand` | "Set up my brand from example.com", "Show me our brand", "Research our competitors" | `brand-capture`, `competitor-research` |
-| | `theme` | "Make the site match our brand", "Make the buttons our brand colour", "Set up the full style" | `theme-editor`, `styles-builder` |
-| | `voice` | "Make it sound like us", "Write the hero copy" | `voice-builder`, `copywriter` |
-| 2. Improve pages for conversion | `page` | "Tighten up the homepage", "Change the headline to …", "Make a landing page template for gift guides" | `page-studio` and its four skills, `campaign-page`; `cro-audit` when installed |
-| 3. Launch marketing faster | `campaign` | "Launch our Black Friday sale", "Put the sale on the homepage", "The sale is over" | `campaign-launcher` (after checking for a campaign template to start from) |
-| Outside the three jobs | `blog` | "Write a blog post about …", "Rewrite this article in our voice", "I published the post" | `blog-generator`, `blog-rewriter`, `blog-autopilot`, `seo-audit` |
+| Anywhere | `start` | "What can you do?", "Show me the preview", "Go live" | `brand_ai.py status`; the templates helper; `brand-docs` |
+| 1. Make the site match the brand | `brand` | "Set up my brand from example.com", "Show me our brand", "Research our competitors" | `brand-capture`; the competitors helper |
+| | `theme` | "Make the site match our brand", "Make the buttons our brand colour", "Set up the full style" | `theme-editor`, `styles-builder`; the a11y helper |
+| | `voice` | "Make it sound like us", "Write the hero copy", "Can we say …?" | `voice-builder`, `copywriter`; the fact-check helper |
+| 2. Improve pages for conversion | `page` | "Tighten up the homepage", "Change the headline to …", "Make a landing page template for gift guides" | `page-studio` and its four skills, `campaign-page`; the templates, scraper, analytics, a11y and fact-check helpers |
+| 3. Launch marketing faster | `campaign` | "Launch our Black Friday sale", "Put the sale on the homepage", "How did the campaign do?" | `campaign-launcher`; the templates and analytics helpers |
+| Outside the three jobs | `blog` | "Write a blog post about …", "Rewrite this article in our voice", "I published the post" | `blog-generator`, `blog-rewriter`, `blog-autopilot`, `seo-audit`; the fact-check helper |
 
-The shared map (words, every phrase, hand-off rules, next steps, preview, undo and go live) is
-`plugins/brand-ai/skills/start/references/doors.md`. Doors never call each other, so one sentence reaches one door;
-`scripts/build-door-evals.py` writes a trigger test for every phrase (`plugins/brand-ai/evals/`, run with
-`claude plugin eval plugins/brand-ai --ablation none`). `analytics` and `cro-audit` are optional add-ons, installed
-on their own and left in the `/` menu.
+| Helper | Does | Engine |
+|---|---|---|
+| `competitors` | Dated research on the competitors and inspiration brands in BRAND.md | `competitor-research` |
+| `scraper` | A quick look at a live page at desktop and mobile; which theme a preview shows | `site-reader` |
+| `fact-check` | Claims checked against sources and the brand's claim limits | `fact-check` |
+| `templates` | The preview link, the template library and its "is there a good template?" check, undo, the go-live gate | `brand_ai.py`; the skill that made a change |
+| `analytics` | Tracking audits and fixes, conversion research, campaign results | the `analytics` and `cro-audit` add-ons |
+| `a11y` | Accessibility, speed and theme code checks, safe fixes on the preview | `theme-audit` |
+
+The shared map (words, every phrase, hand-off rules, next steps) is `plugins/brand-ai/skills/start/references/doors.md`.
+`plugins/brand-ai/scripts/brand_ai.py` (standard library, read only) gives the doors and helpers their facts: `status`,
+`preview` and `templates`; its tests are `python -m unittest discover -s tests/brand_ai`, against the fictional store in
+`demo/demo-store/`. `scripts/build-door-evals.py` writes a trigger test for every phrase (`plugins/brand-ai/evals/`;
+run `claude plugin eval plugins/brand-ai --ablation none --no-publish` from a signed-in terminal). `analytics` and
+`cro-audit` are optional add-ons, installed on their own and left in the `/` menu.
 
 ## The skills behind the doors
 
@@ -63,8 +83,11 @@ Every skill starts with a "How to reply" section that applies in Claude and in a
 plugins/<name>/.claude-plugin/plugin.json
 plugins/<name>/skills/<skill>/SKILL.md
 plugins/<name>/skills/<skill>/references/ground-rules.md   # copied from shared/references/
-plugins/brand-ai/skills/start/references/doors.md      # the doors' shared map
+plugins/brand-ai/skills/start/references/doors.md      # the shared map of doors and helpers
+plugins/brand-ai/scripts/brand_ai.py                   # status, preview and template facts (read only)
 plugins/brand-ai/evals/<case>/                         # trigger tests, written by scripts/build-door-evals.py
+demo/demo-store/                                       # a fictional store for tests and offline demos
+tests/brand_ai/                                        # tests for brand_ai.py
 shared/references/                                     # ground-rules.md, theme-target.md: edit here, then sync
 ```
 

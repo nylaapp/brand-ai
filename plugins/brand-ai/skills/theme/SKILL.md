@@ -48,9 +48,9 @@ the stricter rule wins.
 - **Brand files first (required: BRAND.md and design.md).** The skill this door hands to checks them before any work
   and stops to ask when one is missing: create it now, or say where it is. This door doesn't repeat the check.
 - **Staging only.** Every change goes to the preview (the staging theme), never the live theme
-  (`../start/references/theme-target.md`). This door changes nothing itself.
-- **Live only when the person asks.** Never suggest, offer or schedule going live. If the person asks, follow
-  `../start/references/doors.md` section 6.
+  (`../templates/references/theme-target.md`). This door changes nothing itself.
+- **Live only when the person asks.** Never suggest, offer or schedule going live. If the person asks, hand to
+  `brand-ai:templates` (`../start/references/doors.md` section 7).
 
 ## 1. Which mode
 
@@ -59,6 +59,7 @@ the stricter rule wins.
 | One named change to the whole look: "Make the buttons our brand green", "Use our dark green on the newsletter band" | Quick change | `shopify-storefront:theme-editor`, asking for its quick path |
 | The brand's colours (and fonts, when named) across the site: "Make the site match our brand", "Apply the new branding", "Use our brand fonts", hex codes or a palette | Colours and fonts | `shopify-storefront:theme-editor` |
 | The full style: type scale, spacing, corners, shadows, buttons and their states, inputs, variant pickers, logo, favicon, motion; "Set up the full style", "Get the theme ready to build on", "Generate design tokens", "Match the reference store's look" | Full style setup | `styles-builder:styles-builder` |
+| Accessibility of the look: "Check contrast across the site", "Is the site accessible?" | Accessibility | `brand-ai:a11y` (the a11y helper; read only unless fixes are asked for) |
 
 **When it is unclear**, ask one question in the option window:
 - "Colours and fonts (Recommended)": a few minutes, works with the Shopify connector.
@@ -69,7 +70,7 @@ say so and give the phrase.
 
 ## 2. Hand off and finish
 
-Hand off as `../start/references/doors.md` section 4 says. Pass the mode, the person's words, and any brand book,
+Hand off as `../start/references/doors.md` section 5 says. Pass the mode, the person's words, and any brand book,
 palette or reference store they gave. When the skill finishes, keep its hand-over (before and after table, preview
 link, "Your live store has not changed.") and add the next step: "Tighten up the homepage". After colours and fonts,
 also say once: "For the full style (type scale, spacing, buttons, logo), type: Set up the full style."

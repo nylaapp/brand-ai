@@ -57,12 +57,12 @@ the stricter rule wins.
 | What to post and when: "What should we blog about this week?", "Set up blogging on a schedule", "Is anything worth a post right now?" | Plan | `blog-autopilot:blog-autopilot` |
 | A post that is now live: "I published the post", "Check my new blog post", "Did the post get indexed?", "How is the post doing in Google?" | Check | `seo-audit:seo-audit` |
 
-A request to check facts in a post ("Fact-check this post", "Can we say this?") goes to the fact-check skill
-(`fact-check:fact-check`) directly; the writing and rewriting skills also call it themselves.
+A request to check facts in a post ("Fact-check this post", "Can we say this?") goes to the fact-check helper
+(`brand-ai:fact-check`); the writing and rewriting skills also check facts themselves.
 
 ## 2. Hand off and finish
 
-Hand off as `../start/references/doors.md` section 4 says. Pass the topic, the article or link, and anything the person
+Hand off as `../start/references/doors.md` section 5 says. Pass the topic, the article or link, and anything the person
 gave. When the skill finishes, keep its result (the hidden draft and its preview link, or paste-ready text). Add no
 next step: the person reviews the draft.
 

@@ -1,5 +1,5 @@
 ---
-description: "theme door, full style setup"
+description: "theme, full style setup"
 tags: [doors, theme]
 max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]

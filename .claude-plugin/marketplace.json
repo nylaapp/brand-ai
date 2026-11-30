@@ -11,8 +11,8 @@
     {
       "name": "brand-ai",
       "source": "./plugins/brand-ai",
-      "description": "Start here. Seven doors a customer types their way into: start, brand, theme, voice, page, campaign and blog. Each hands the request to the Brand AI skill that does the work; installing it installs those skills too.",
-      "version": "0.1.0"
+      "description": "Start here. Seven doors a customer types their way into (start, brand, theme, voice, page, campaign, blog) and six helpers they share (competitors, scraper, fact-check, templates, analytics, a11y). Installing it installs the skills behind them.",
+      "version": "0.2.0"
     },
     {
       "name": "blog-generator",
@@ -78,7 +78,7 @@
       "name": "cro-audit",
       "source": "./plugins/cro-audit",
       "description": "Full CRO audit suite, strictly read-only: technical and speed, heuristic and competitive review, Shopify Analytics read through the Shopify CLI (or supplied numbers) with data-validity checks, behavioural review, voice of customer, survey and user-test plans, prioritisation, experiment planning and an A/B result checker, reported funnel stage by stage with annotated screenshots of the page. Never changes store settings or setup.",
-      "version": "0.5.0"
+      "version": "0.5.1"
     },
     {
       "name": "page-studio",
@@ -90,7 +90,7 @@
       "name": "analytics",
       "source": "./plugins/analytics",
       "description": "Analytics partner: tagging and full audits across privacy states, setup from issue list to verified fixes, quick and zero-based tag cleanup, and guardrails with drift watch.",
-      "version": "0.6.0"
+      "version": "0.6.1"
     },
     {
       "name": "brand-docs",

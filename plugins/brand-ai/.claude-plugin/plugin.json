@@ -1,7 +1,7 @@
 {
   "name": "brand-ai",
-  "version": "0.1.0",
-  "description": "Start here. Seven doors a customer types their way into: start, brand, theme, voice, page, campaign and blog. Each door hands the request to the Brand AI skill that does the work, and installing this plugin installs those skills too.",
+  "version": "0.2.0",
+  "description": "Start here. Seven doors a customer types their way into (start, brand, theme, voice, page, campaign, blog) and six helpers the doors share (competitors, scraper, fact-check, templates, analytics, a11y). Each hands the work to the Brand AI skill that does it, and installing this plugin installs those skills too; analytics and cro-audit are optional add-ons.",
   "author": {
     "name": "Nyla"
   },

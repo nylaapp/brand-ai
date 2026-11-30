@@ -3,18 +3,18 @@ name: start
 description: >-
   Start here with Brand AI. Shows the three jobs it does (make the site match the brand, improve pages for
   conversion, launch marketing faster), what is already set up for this store, and the exact words to type next.
-  Also gives the preview link, undoes the last change, opens the documentation and, only when the person asks in
-  their own words, runs the go-live checks. Use when the person says "What can you do?", "Where do I start?",
-  "Help", "What's next?", "Show me the preview", "Undo that", "Go live", "Publish the preview" or "Show the
-  documentation". Not for doing a job: each job has its own Brand AI door (brand, theme, voice, page, campaign,
-  blog).
+  Also the way in to the preview link, undoing the last change and, only when the person asks in their own words,
+  the go-live checks (through the templates helper), and to the documentation. Use when the person says "What can
+  you do?", "Where do I start?", "Help", "What's next?", "Show me the preview", "Is any of this live yet?", "Undo
+  that", "Go live", "Publish the preview" or "Show the documentation". Not for doing a job: each job has its own
+  Brand AI door (brand, theme, voice, page, campaign, blog).
 ---
 
 # Start
 
 The one door a new customer can use with no knowledge of Brand AI. It looks at what already exists for this store,
-shows the three jobs with where the store stands on each, and gives one phrase to type next. It does no store work
-except the go-live gate, and only when asked. The shared map of doors, words and hand-offs is
+shows the three jobs with where the store stands on each, and gives one phrase to type next. It does no store work:
+preview, undo and go live belong to the templates helper. The shared map of doors, helpers, words and hand-offs is
 `references/doors.md`.
 
 ## How to reply (every message)
@@ -49,16 +49,20 @@ the stricter rule wins.
 - **Brand files first.** This door only reads the brand files, to report what exists. It never creates or edits
   them; when one is missing, it gives the phrase that makes it ("Set up my brand from <your site>").
 - **Staging only.** This door changes nothing on a theme. The skills behind the other doors put every change on the
-  preview (`references/theme-target.md`).
-- **Live only when the person asks.** Never suggest, offer or schedule going live. Only when the person asks in their
-  own words in this chat, run the go-live gate (`references/ground-rules.md` section 3; `references/theme-target.md`
-  section 7): checks first, then two confirmations, the second typed.
+  preview (`../templates/references/theme-target.md`).
+- **Live only when the person asks.** Never suggest, offer or schedule going live. When the person asks in their own
+  words in this chat, hand the request to `brand-ai:templates`, which runs the go-live gate
+  (`references/ground-rules.md` section 3): checks first, then two confirmations, the second typed.
 
 ## 1. Look (files only, a few seconds)
 
-Find these with the lookup in `references/ground-rules.md` section 1 (project folder first, up to three levels down,
-then `~/` and `~/.claude/`, then the central brand directory). Read only front matter and headings. Don't contact the
-store and don't read the website for this.
+Run `python ${CLAUDE_PLUGIN_ROOT}/scripts/brand_ai.py status --dir <project folder> --json`. Where that path isn't
+filled in, the script is `scripts/brand_ai.py` at the root of the brand-ai plugin, two folders up from this skill's
+folder. It finds the files with the lookup in `references/ground-rules.md` section 1 (project folder first, up to
+three levels down, then `~/` and `~/.claude/`, then the central brand directory), reads only front matter and a few
+headings, and writes nothing. Don't contact the store and don't read the website for this.
+
+With no Python, read the same files by hand:
 
 | Look for | Report |
 |---|---|
@@ -104,15 +108,15 @@ reply: the person chooses.
 
 ## 3. Other requests start handles
 
-- **"Show me the preview", "Undo that", "Go live":** follow `references/doors.md` section 6.
+- **"Show me the preview", "Is any of this live yet?", "Undo that", "Go live":** hand to `brand-ai:templates` with
+  the Skill tool (`references/doors.md` section 7).
 - **"Show the documentation", "How do the skills work?":** invoke `brand-docs:brand-docs` with the Skill tool.
 - **A request for a job** ("Launch a campaign"): this door should not have been chosen. Say which door does it and
-  hand the request to that door's skill exactly as `references/doors.md` section 4 says.
+  hand the request to the skill or helper that door uses, exactly as `references/doors.md` sections 3 and 5 say.
 
 ## Checklist before finishing
 
-- [ ] Only files were read; nothing on the store or the theme changed (unless the person asked to go live and the
-      full gate ran)
+- [ ] Only files were read; nothing on the store or the theme changed
 - [ ] The menu shows the three jobs with real status from the files, not guesses
 - [ ] Exactly one "Next, type" phrase, chosen by the order above
 - [ ] No suggestion to go live anywhere in the reply

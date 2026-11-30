@@ -1,0 +1,16 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "hero_live": {"type": "image-banner", "settings": {}},
+    "hero_ended": {"type": "image-banner", "disabled": true, "settings": {}},
+    "trust": {"type": "multicolumn", "settings": {}},
+    "products": {"type": "featured-collection", "settings": {}},
+    "faq": {"type": "collapsible-content", "settings": {}},
+    "signup": {"type": "newsletter", "settings": {}}
+  },
+  "order": ["hero_live", "hero_ended", "trust", "products", "faq", "signup"]
+}

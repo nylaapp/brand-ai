@@ -1,5 +1,5 @@
 ---
-description: "page door, new template"
+description: "page, new template"
 tags: [doors, page]
 max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]

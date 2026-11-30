@@ -1,0 +1,4 @@
+{
+  "sections": {"hero": {"type": "image-banner", "settings": {}}, "featured": {"type": "featured-collection", "settings": {}}, "newsletter": {"type": "newsletter", "settings": {}}},
+  "order": ["hero", "featured", "newsletter"]
+}

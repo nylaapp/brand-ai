@@ -1,5 +1,5 @@
 ---
-description: "voice door, build"
+description: "voice, build"
 tags: [doors, voice]
 max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]

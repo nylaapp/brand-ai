@@ -1,5 +1,5 @@
 ---
-description: "theme door, colours and fonts"
+description: "theme, colours and fonts"
 tags: [doors, theme]
 max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]

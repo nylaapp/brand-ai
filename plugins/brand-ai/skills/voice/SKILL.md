@@ -47,8 +47,8 @@ the stricter rule wins.
   hands to checks them and stops to ask when one is missing. This door doesn't repeat the check.
 - **Staging only.** Voice changes no theme. The voice wizard saves BRAND-VOICE.md in the brand files' folder; copy is
   handed back in the chat.
-- **Live only when the person asks.** Never suggest, offer or schedule going live. If the person asks, follow
-  `../start/references/doors.md` section 6.
+- **Live only when the person asks.** Never suggest, offer or schedule going live. If the person asks, hand to
+  `brand-ai:templates` (`../start/references/doors.md` section 7).
 
 ## 1. Which mode
 
@@ -56,16 +56,17 @@ the stricter rule wins.
 |---|---|---|
 | The voice itself: "Make it sound like us", "Set up the brand voice", "Refine our voice", "Make it sound like me" | Build | `brand-voice:voice-builder` |
 | Words for a surface: hero, banner, product, collection, About, FAQ, email subject and body, social or ad captions, buttons, forms, error and empty states, a whole campaign's copy; "The copy is too generic" | Write | `brand-voice:copywriter` |
+| Whether a line is allowed: "Can we say our case is smell-proof?", "Is this claim OK?" | Check a claim | `brand-ai:fact-check` (the fact-check helper) |
 
 When the person asks for copy and BRAND-VOICE.md is only the first draft from brand setup, copywriter offers the wizard
-first; let it.
+first; let it. When copy states facts (numbers, materials, results, safety), offer the fact-check helper in one line.
 
 **Putting words on the site** ("Change the hero headline to …", "Use this copy on the homepage") belongs to the page
 door: say so and give the phrase.
 
 ## 2. Hand off and finish
 
-Hand off as `../start/references/doors.md` section 4 says. Pass the surface, the page or channel, and anything the
+Hand off as `../start/references/doors.md` section 5 says. Pass the surface, the page or channel, and anything the
 person gave (a brief, the current copy, a link). When the skill finishes, keep its result and add the next step:
 after the wizard, "Write the hero copy for the homepage"; after copy for the site, "Put this copy on the <page>".
 

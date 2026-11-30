@@ -11,8 +11,9 @@ description: >-
 
 # Brand
 
-Job 1, first step: the brand file. This door picks the mode and hands the work to brand setup or competitor
-research, which do it with their own questions and checks. Showing the brand file it does itself. The shared map of
+Job 1, first step: the brand file. This door picks the mode and hands the work to brand setup, or to the
+competitors helper for research; both do it with their own questions and checks. Showing the brand file it does
+itself. The shared map of
 doors, words and hand-offs is `../start/references/doors.md`.
 
 ## How to reply (every message)
@@ -47,8 +48,8 @@ the stricter rule wins.
   own files. Showing the brand file needs BRAND.md: if it is missing, say so and give the phrase that makes it.
 - **Staging only.** Brand setup settles the preview theme at the start of a store project and saves the brand files
   in its folder. Nothing is pushed to the store. This door changes nothing itself.
-- **Live only when the person asks.** Never suggest, offer or schedule going live. If the person asks, follow
-  `../start/references/doors.md` section 6.
+- **Live only when the person asks.** Never suggest, offer or schedule going live. If the person asks, hand to
+  `brand-ai:templates` (`../start/references/doors.md` section 7).
 
 ## 1. Which mode
 
@@ -59,7 +60,7 @@ the stricter rule wins.
 | "Here are the answers to the brand questions", the client's reply pasted in | Apply answers | `brand-capture:brand-capture` |
 | "We are rebranding", a new name or direction | Fresh set up | `brand-capture:brand-capture` (it keeps the old file under a dated name) |
 | "Change <something> in the brand file" | Request | `brand-capture:brand-capture` (it logs requests until the client confirms them) |
-| "Research our competitors", "How do we compare?", "Refresh the competitor research" | Competitors | `competitor-research:competitor-research` |
+| "Research our competitors", "How do we compare?", "Refresh the competitor research" | Competitors | `brand-ai:competitors` (the competitors helper) |
 | "Show me our brand", "What's in our brand file?", "What are our claim limits?" | Show | This door, section 2 |
 
 Brand setup decides between its own modes (new, add-design, apply-answers and the rest); pass the person's words and
@@ -81,8 +82,8 @@ scheduled or unattended run.
 
 ## 3. Hand off and finish
 
-Hand off as `../start/references/doors.md` section 4 says. When the skill finishes, keep its report and add the next
-step from section 5 of the same file (after set up: "Make the site match our brand").
+Hand off as `../start/references/doors.md` section 5 says. When the skill finishes, keep its report and add the next
+step from section 6 of the same file (after set up: "Make the site match our brand").
 
 ## Checklist before finishing
 

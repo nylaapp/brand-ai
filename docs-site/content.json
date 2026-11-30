@@ -41,8 +41,8 @@
     {
       "name": "brand-ai",
       "group": "start",
-      "tagline": "Seven doors you type your way into, around three jobs: make the site match the brand, improve pages for conversion, launch marketing faster.",
-      "what": "The one plugin to install. Each door is a skill you reach with a plain sentence. It works out what you want and hands the request to the Brand AI skill that does the work, with that skill's own questions, checks and preview. Installing brand-ai installs those skills too. They are hidden from the / menu and still run when a door calls them. The doors use the same words everywhere: brand file, preview, template, campaign, go live and undo.",
+      "tagline": "Seven doors you type your way into and six helpers they share, around three jobs: make the site match the brand, improve pages for conversion, launch marketing faster.",
+      "what": "The one plugin to install. Each door is a skill you reach with a plain sentence: it works out what you want and hands it on. Six helpers cover what several jobs need: competitors, scraper (a quick look at a page), fact-check, templates (the preview, the template library, undo and the go-live checks), analytics and a11y (accessibility and speed). The existing Brand AI skills do the work, with their own questions, checks and preview. Installing brand-ai installs them; analytics and cro-audit are optional add-ons. Helpers and the skills behind them are hidden from the / menu and still run when called.",
       "skills": [
         {
           "name": "start",
@@ -106,6 +106,55 @@
             "Rewrite this article in our voice",
             "What should we blog about this week?"
           ]
+        },
+        {
+          "name": "competitors",
+          "tagline": "Helper. Dated research on the competitors and inspiration brands in your brand file.",
+          "prompts": [
+            "Research our competitors",
+            "How do we compare on price?"
+          ]
+        },
+        {
+          "name": "scraper",
+          "tagline": "Helper. A quick look at a live page at desktop and mobile, and which theme a preview shows.",
+          "prompts": [
+            "What does the homepage look like on mobile?",
+            "Is there a popup on the first screen?"
+          ]
+        },
+        {
+          "name": "fact-check",
+          "tagline": "Helper. Checks claims against sources and your brand's claim limits.",
+          "prompts": [
+            "Can we say this?",
+            "Fact-check this post"
+          ]
+        },
+        {
+          "name": "templates",
+          "tagline": "Helper. The preview link, the template library and whether a good template exists, undo, and the go-live checks.",
+          "prompts": [
+            "What page templates do we have?",
+            "Show me the preview",
+            "Undo that"
+          ]
+        },
+        {
+          "name": "analytics",
+          "tagline": "Helper. Tracking audits and fixes, conversion research and campaign results, through the analytics and cro-audit add-ons.",
+          "prompts": [
+            "Audit our tracking",
+            "How did the campaign do?"
+          ]
+        },
+        {
+          "name": "a11y",
+          "tagline": "Helper. Accessibility, speed and theme code checks, with safe fixes on the preview.",
+          "prompts": [
+            "Is the product page accessible?",
+            "Why is the site slow?"
+          ]
         }
       ],
       "prompts": [
@@ -131,9 +180,9 @@
         "Nothing to start. Each skill a door hands to checks what it needs (a Shopify connection, a browser, the Shopify CLI for some theme work) and walks you through anything missing, step by step."
       ],
       "guardrails": [
-        "Doors change nothing themselves: the skill they hand to does the work, with its own approvals.",
+        "Doors and helpers change nothing themselves: the skill they hand to does the work, with its own approvals.",
         "Every change goes to the preview. Going live happens only when you type \"Go live\" and confirm twice.",
-        "One sentence reaches one door. Each phrase has a test that checks it."
+        "Calls go one way, door to helper to skill, so one sentence reaches one door. Each phrase has a test that checks it."
       ],
       "next": [
         "brand-capture",

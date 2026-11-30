@@ -13,8 +13,8 @@ description: >-
 # Campaign
 
 Job 3: launch marketing faster. campaign-launcher does the work: one question at most, one plan, one yes, then the
-site and the drafts. Before handing off, this door checks whether a campaign template already exists, so the new
-campaign page starts from it. The shared map of doors, words and hand-offs is `../start/references/doors.md`.
+site and the drafts. Before handing off, the templates helper checks whether a campaign template already exists, so
+the new campaign page starts from it. The analytics helper answers how a campaign did. The shared map of doors, words and hand-offs is `../start/references/doors.md`.
 
 ## How to reply (every message)
 
@@ -47,9 +47,10 @@ the stricter rule wins.
 - **Brand files first (required: BRAND.md, BRAND-VOICE.md and design.md).** campaign-launcher checks them before any
   work and stops to ask when one is missing. This door doesn't repeat the check.
 - **Staging only.** Every website change goes to the preview (the staging theme), never the live theme
-  (`../start/references/theme-target.md`). This door only reads.
+  (`../templates/references/theme-target.md`). This door only reads.
 - **Live only when the person asks.** Never suggest, offer or schedule going live. Launch reminders are reminders,
-  not publishing. If the person asks to go live, follow `../start/references/doors.md` section 6.
+  not publishing. If the person asks to go live, hand to `brand-ai:templates` (`../start/references/doors.md`
+  section 7).
 
 ## 1. Which mode
 
@@ -58,44 +59,38 @@ the stricter rule wins.
 | A campaign in a sentence, with or without materials: "Launch our Black Friday sale: 25% off sitewide, 27 to 30 November", "Launch a campaign", "We're launching a new product" | Plan and ready | Section 2, then `shopify-storefront:campaign-launcher` |
 | One change for a campaign: "Put the sale on the homepage", "Add a countdown" | Quick change | `shopify-storefront:campaign-launcher` (its quick path) |
 | "Launch the campaign", "Stop the campaign", "The sale is over", "Take the sale down" | Launch or Stop | `shopify-storefront:campaign-launcher` |
-| "How did the campaign do?" | Results | Section 3 |
+| "How did the campaign do?" | Results | `brand-ai:analytics` (section 3) |
 
 Pass the person's sentence exactly as written. When it already names the offer and the dates, campaign-launcher skips
 its question and goes straight to the plan.
 
 ## 2. Is there a good campaign template?
 
-Do this before handing off a new campaign, in a few seconds, by reading files only.
+Before handing off a new campaign, ask the templates helper (`brand-ai:templates`, its template library) with the
+campaign in the person's words, for example "Black Friday sale, 25% off sitewide". It reads files only and answers in
+seconds:
+- found: "Found the template from <campaign>. The new campaign page starts from it."
+- none: "No campaign template yet. This campaign creates one, and the next campaign starts from it."
+- no local copy of the theme: it says so; campaign-launcher checks existing campaigns itself.
 
-1. Find the preview theme's folder: the folder that holds `THEME-TARGET.md` or the brand files. If there is no such
-   folder on this computer (the store is reached only through the Shopify connector), skip to step 4.
-2. List `templates/page.campaign-*.json` in that folder, and read `campaigns/*/campaign.md` for each one's campaign
-   type and dates.
-3. A template is a good start when it was made for the same kind of campaign (sale, product launch, seasonal, gift
-   guide). Prefer one whose campaign record shows it reached the preview or went live (`Status: exists` or `live`).
-   Pick the most recent good one.
-4. Say one line to the person and pass the same fact to campaign-launcher:
-   - found: "Found the template from <campaign>. The new campaign page starts from it."
-   - none: "No campaign template yet. This campaign creates one, and the next campaign starts from it."
-   - not checked (no folder): say nothing; campaign-launcher checks existing campaigns itself.
-
-The template itself is never edited for the new campaign: each campaign gets its own template, built from the
-structure of the one found.
+Say its one line to the person and pass the same fact to campaign-launcher. The old template is never edited: each
+campaign gets its own template, built from the structure of the one found. Skip the check for a quick change, a
+launch or a stop.
 
 ## 3. How did the campaign do?
 
-Measuring results is not built into Brand AI yet. Say so in one line. Then:
-- If the conversion audit add-on (`cro-audit:cro-audit`) is available, offer it for the campaign page, read-only.
-- Otherwise, offer to compare numbers the person shares: visits to the campaign page, orders from it, and the
-  store's usual conversion rate for the same period. Never guess the numbers.
+Hand to the analytics helper (`brand-ai:analytics`, campaign results). It reads the campaign page's numbers through
+the cro-audit add-on when that is installed, read-only. Without it, it says how to add the add-on and offers to
+compare numbers the person shares (visits to the campaign page, orders from it, the store's usual conversion rate).
+It never guesses numbers.
 
 ## 4. Hand off and finish
 
-Hand off as `../start/references/doors.md` section 4 says. When campaign-launcher finishes, keep its hand-over (the
+Hand off as `../start/references/doors.md` section 5 says. When campaign-launcher finishes, keep its hand-over (the
 plan, the preview link, "Your live store has not changed.") and add the next step: "Show me the preview".
 
 ## Checklist before finishing
 
 - [ ] The person's sentence passed on exactly; facts only, no approvals
-- [ ] Template check done (or skipped because there is no folder) and said in one line
+- [ ] For a new campaign, the templates helper checked the library and its answer was said in one line
 - [ ] Next step given as words to type; nothing about going live

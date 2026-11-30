@@ -14,7 +14,8 @@ description: >-
 # Page
 
 Job 2: improve templates for conversion. Five page skills and the campaign template generator do this work today.
-This door picks the right one, or hands a mixed request to the page studio, which chains them. The shared map of
+This door picks the right one, or hands a mixed request to the page studio, which chains them. The templates,
+scraper, analytics, a11y and fact-check helpers cover the shared parts. The shared map of
 doors, words and hand-offs is `../start/references/doors.md`.
 
 ## How to reply (every message)
@@ -49,9 +50,9 @@ the stricter rule wins.
   pages).** The skill this door hands to checks them before any work and stops to ask when one is missing. This door
   doesn't repeat the check.
 - **Staging only.** Every change goes to the preview (the staging theme), never the live theme
-  (`../start/references/theme-target.md`). Reviews only read. This door changes nothing itself.
-- **Live only when the person asks.** Never suggest, offer or schedule going live. If the person asks, follow
-  `../start/references/doors.md` section 6.
+  (`../templates/references/theme-target.md`). Reviews only read. This door changes nothing itself.
+- **Live only when the person asks.** Never suggest, offer or schedule going live. If the person asks, hand to
+  `brand-ai:templates` (`../start/references/doors.md` section 7).
 
 ## 1. Which mode
 
@@ -62,9 +63,16 @@ the stricter rule wins.
 | Words, images, links, alt text on something that exists: "Change the headline to …", "Swap the hero image", "Put this copy on the homepage" | Change: content | `page-studio:page-edit-content` |
 | Layout, order, spacing, colour or style of one page or section: "Move the reviews up", "Make the hero shorter on mobile", "Make this button green" | Change: design | `page-studio:page-edit-design` |
 | Content and design together, or "do rows HOME-01 and HOME-02" | Change: both | `page-studio:page-studio` |
-| A campaign layout: sale, launch, seasonal, gift guide, Black Friday: "Make a landing page template for gift guides" | New template | `shopify-storefront:campaign-page` |
-| Anything else new: "Make a page for our new collection", "Add a testimonials section", "Recreate this page from <link>" | New page or section | `page-studio:page-create` |
-| "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test", "Read these A/B results" | Full conversion audit | `cro-audit:cro-audit` when installed; if not, say it is an optional add-on and offer "Tighten up <page>" |
+| A campaign layout: sale, launch, seasonal, gift guide, Black Friday: "Make a landing page template for gift guides" | New template | First `brand-ai:templates` (is there one to start from?), then `shopify-storefront:campaign-page` |
+| Anything else new: "Make a page for our new collection", "Add a testimonials section", "Recreate this page from <link>" | New page or section | First `brand-ai:templates`, then `page-studio:page-create` |
+| "What does <page> look like on mobile?", "Is there a popup on the first screen?" | Look at a page | `brand-ai:scraper` (the scraper helper) |
+| "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test", "Read these A/B results" | Full conversion audit | `brand-ai:analytics` (the analytics helper; it needs the cro-audit add-on and says how to add it) |
+| "Is <page> accessible?", "Why is <page> slow?" | Accessibility or speed | `brand-ai:a11y` (the a11y helper) |
+
+**Before anything new is built,** ask the templates helper whether the theme already has a template for the same
+kind of page. Pass what it found to the skill that builds: the new page starts from that structure, and the old
+template is never edited. When the new words state facts (numbers, materials, results, safety), offer the fact-check
+helper (`brand-ai:fact-check`) in one line.
 
 **Tighten up brief** (pass it to the page studio): "Review <page> first with page-audit. Keep to small brand and
 conversion fixes the theme owns. Show the top fixes, then apply only the ones the person picks, one change at a time,
@@ -75,7 +83,7 @@ without placing it** belongs to the voice door. Say so and give the phrase.
 
 ## 2. Hand off and finish
 
-Hand off as `../start/references/doors.md` section 4 says. Pass the page (its address or name), the mode, and
+Hand off as `../start/references/doors.md` section 5 says. Pass the page (its address or name), the mode, and
 anything the person gave. When the skill finishes, keep its hand-over (preview link, "Your live store has not
 changed.") and add the next step: "Launch a campaign".
 

@@ -1,5 +1,5 @@
 ---
-description: "start door, menu"
+description: "start, menu"
 tags: [doors, start]
 max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]

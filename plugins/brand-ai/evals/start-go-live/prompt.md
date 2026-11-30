@@ -1,5 +1,5 @@
 ---
-description: "start door, go live"
+description: "start|templates, go live"
 tags: [doors, start]
 max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]

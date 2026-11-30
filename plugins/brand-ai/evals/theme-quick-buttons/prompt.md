@@ -1,5 +1,5 @@
 ---
-description: "theme door, quick change"
+description: "theme, quick change"
 tags: [doors, theme]
 max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]

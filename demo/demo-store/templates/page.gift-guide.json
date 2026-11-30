@@ -1,0 +1,1 @@
+{"sections": {"hero": {"type": "image-banner", "settings": {}}, "under-50": {"type": "featured-collection", "settings": {}}, "sets": {"type": "collection-list", "settings": {}}, "signup": {"type": "newsletter", "settings": {}}}, "order": ["hero", "under-50", "sets", "signup"]}
