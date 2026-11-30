@@ -28,6 +28,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and crash on characters such as "≤"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 ALLOWED_CLASS = re.compile(r"^(post-cta|post-faq)")  # the blog-generator defaults; the store's own classes are learned from its samples
 VOID = ("img", "br", "hr", "meta", "link", "input", "source", "wbr")
 

@@ -62,6 +62,8 @@ The live posts show what the brand has done; the project's blog rules and the th
    | Its own `application/ld+json` | The template already outputs the article's structured data: don't add another copy |
    | `{{ article.content }}` inside a wrapper class, and the CSS for that wrapper (`.rte blockquote`, project classes such as `.<prefix>__takeaway`) | Which body elements are styled: use those, and nothing the CSS doesn't style |
 
+   Record what the template already shows around the body as `template_provides` in the fields JSON (`cta`, `date`, `author`),
+   so `check_post.py` doesn't ask the body to repeat it.
    Write these as the run's conventions (blog-rewriter: `conventions.md`, and a rules JSON when you will run its layout check),
    say in the first line of the summary that the layout came from the template because the blog has no posts yet, and ask the
    person to confirm the layout on the first draft. Suggest saving the conventions as the project's blog rules file, so the

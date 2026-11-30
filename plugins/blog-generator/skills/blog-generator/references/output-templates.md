@@ -144,6 +144,7 @@ Used by `scripts/check_post.py`. Keep keys exactly. `intent` is `education`, `br
   "stance": "We stopped recommending hot washes; not for people who need sanitizing cycles",
   "net_new_value": "A wash-temperature table tested against our own fabric weights",
   "length_target": [1200, 2500],
+  "template_provides": [],
   "primary_keyword": "how to wash linen sheets",
   "secondary_keywords": ["washing linen bedding", "linen care", "..."],
   "title": "How to Wash Linen Sheets (So They Get Softer, Not Worn Out)",

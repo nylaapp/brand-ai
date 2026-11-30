@@ -9,6 +9,9 @@ This is a wording check, not legal clearance: it can't see copied structure, ide
 import argparse, html, json, re, sys
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and crash on characters such as "≤"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 # (max shared 5-word phrases as % of the rewrite, longest shared run in words, max verbatim sentences, max shared headings)
 LIMITS = {
     "match":       (None, None, None, None),   # reported, never failed: own or client content
