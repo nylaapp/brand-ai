@@ -45,6 +45,9 @@ stricter rule wins.
   belongs to another store, stop and ask once: create it now (brand-capture, voice-builder or styles-builder,
   `references/ground-rules.md` section 1) or tell me where it is. Never work from memory or the live site instead, and
   never carry on without it. With no person present, stop and report what is missing.
+- **Store defaults (STORE.md, optional).** Read it next to BRAND.md when it exists. Its byline (S-14) is the post's
+  author unless the person names another; never ask what it answers; "from now on ..." updates it
+  (`references/ground-rules.md` section 1b).
 - **Hidden first.** Everything this skill creates in the store is saved hidden (`isPublished: false`), so the
   person can preview it before customers see it. Any theme change goes to the staging theme, never the live one.
 - **Visible only when the person asks.** Never suggest, offer or schedule making a post visible, and never do it
@@ -312,7 +315,7 @@ The principles behind the passes, and why:
 - **Keep links, tables, lists and image references** working. Don't invent URLs; mark any you couldn't verify in the report.
 - **The post title is the H1**, so the body starts at `<h2>`. Headings follow the brand's heading style (sentence case or title case, questions or statements) from its newest posts.
 - **Light SEO tune-up only:** add an answer-first paragraph (40 to 60 words), question-style headings, FAQs drawn from content already in the article, and internal links to verified store URLs. If an FAQ answer would need a new fact, leave it out.
-- **Author is whatever the store's existing posts use**, unless the user states another. Read the author of the latest 5 to 10 published posts in the target blog and copy the most common name exactly; fall back to BRAND.md's byline only if the blog has no posts. Never the signed-in user, staff member or operator, and not the source article's writer. Procedure and checks: `blog-generator/references/publishing.md`, "Author: never the signed-in user".
+- **Author is STORE.md's byline (S-14) when set**, else **whatever the store's existing posts use**, unless the user states another. Read the author of the latest 5 to 10 published posts in the target blog and copy the most common name exactly; fall back to BRAND.md's byline only if the blog has no posts. Never the signed-in user, staff member or operator, and not the source article's writer. Procedure and checks: `blog-generator/references/publishing.md`, "Author: never the signed-in user".
 
 ## Step 4: Quality gate and change report
 

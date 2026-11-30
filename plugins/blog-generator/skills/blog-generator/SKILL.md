@@ -37,6 +37,9 @@ stricter rule wins.
   belongs to another store, stop and ask once: create it now (brand-capture, voice-builder or styles-builder,
   `references/ground-rules.md` section 1) or tell me where it is. Never work from memory or the live site instead, and
   never carry on without it. With no person present, stop and report what is missing.
+- **Store defaults (STORE.md, optional).** Read it next to BRAND.md when it exists. Its byline (S-14) is the post's
+  author unless the person names another; never ask what it answers; "from now on ..." updates it
+  (`references/ground-rules.md` section 1b).
 - **Hidden first.** Everything this skill creates in the store is saved hidden (`isPublished: false`), so the
   person can preview it before customers see it. Any theme change goes to the staging theme, never the live one.
 - **Visible only when the person asks.** Never suggest, offer or schedule making a post visible, and never do it
@@ -252,7 +255,7 @@ If the house style puts the featured image in the article's image field, don't a
 
 ## Step 5: Schema and Shopify fields
 
-Using `references/output-templates.md`: fill every editor field (title, SEO title 50–60 chars, meta description 140–155, handle, excerpt, tags, author, blog, featured image + alt; when the template shows the excerpt on the page, write it as the post's standfirst in the brand voice, `house-style.md` §2b; fill any article metafield the project's rules name, or list it in the fields sheet); generate JSON-LD (`BlogPosting`, `FAQPage` when there's an FAQ, `HowTo` for step-by-step posts, `Organization` if the brand lacks one); draft link-back suggestions. The `author` field is the brand byline from BRAND.md. Record `intent`, `house_style` and `length_target` in the fields JSON.
+Using `references/output-templates.md`: fill every editor field (title, SEO title 50–60 chars, meta description 140–155, handle, excerpt, tags, author, blog, featured image + alt; when the template shows the excerpt on the page, write it as the post's standfirst in the brand voice, `house-style.md` §2b; fill any article metafield the project's rules name, or list it in the fields sheet); generate JSON-LD (`BlogPosting`, `FAQPage` when there's an FAQ, `HowTo` for step-by-step posts, `Organization` if the brand lacks one); draft link-back suggestions. The `author` field is STORE.md's byline (S-14) when set, else the brand byline from BRAND.md. Record `intent`, `house_style` and `length_target` in the fields JSON.
 
 ## Step 6: QA and fact-check
 
