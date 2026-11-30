@@ -788,14 +788,8 @@ export const register: Register = on => {
         const chosen = await read($, home)
         const brands = await findBrands($, [chosen, (await read($, run)).folder])
         const folder = brands.find(b => b.folder === chosen)?.folder ?? brands[0]?.folder ?? ''
-        const before = new Set((await read($, milestones))[folder] ?? [])
-        let gain = 0
-        for (const g of new Set(used.map(groupOf).filter(Boolean))) {
-          if (!before.has(g) && g !== 'capture') gain += pointsOf(g)
-          await markMilestone($, folder, g)
-        }
+        for (const g of new Set(used.map(groupOf).filter(Boolean))) await markMilestone($, folder, g)
         await update($, turnSkills, () => [])
-        if (gain) $.ui.toast('Brand score updated')
       } else if (reason !== 'answer') {
         await update($, turnSkills, () => [])
       }
