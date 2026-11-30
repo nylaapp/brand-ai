@@ -20,16 +20,35 @@ competitors" (competitors), "How did the campaign do?" (analytics). Every phrase
 
 ## Install for the demo
 
-The doors live on the `feat/brand-ai-doors` branch. In Claude Code, add the marketplace from a local checkout of the
-branch (the folder that holds `.claude-plugin/marketplace.json`), then install brand-ai:
-```
-/plugin marketplace add ./brand-ai
-/plugin install brand-ai@brand-ai
-```
-Once the branch is on GitHub, `/plugin marketplace add nylaapp/brand-ai#feat/brand-ai-doors` works the same way. If the
-Brand AI marketplace is already added from `main`, remove it first (`/plugin marketplace remove brand-ai`); that
-uninstalls its plugins, so use a demo machine or profile. Start a new task after installing: typing `/` should show
-the seven doors under `brand-ai`.
+The doors live only on the `feat/brand-ai-doors` branch: `main` has no `brand-ai` plugin at all, so if brand-ai
+installs and its doors show, you are on the branch. Install from PowerShell, once per test folder, scoped to that
+folder so your other sessions don't change. No sign-in is needed to install.
+
+1. Check the branch (it must print `feat/brand-ai-doors`; if not, run `git switch feat/brand-ai-doors` in the repo):
+   ```
+   git -C "C:\Users\juani\OneDrive\Escritorio\Nyla\brand-ai" branch --show-current
+   ```
+2. Go to the folder you will test in (the demo store here; a development store's folder for live tests):
+   ```
+   Set-Location "C:\Users\juani\OneDrive\Escritorio\Nyla\brand-ai\demo\demo-store"
+   ```
+3. Find the Claude Code that ships with the Claude app (or use `claude` if it is installed on its own):
+   ```
+   $claude = (Get-ChildItem "$env:LOCALAPPDATA\Claude-Data\*\claude-code\*\*\claude.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+   ```
+4. Add the branch's marketplace and install brand-ai, for this folder only. Its dependencies install with it:
+   ```
+   & $claude plugin marketplace add "C:\Users\juani\OneDrive\Escritorio\Nyla\brand-ai" --scope local
+   & $claude plugin install brand-ai@brand-ai --scope local
+   ```
+5. Check: `& $claude plugin list` shows `brand-ai` at version 0.2.0.
+6. In the Claude app's Code tab, start a **new** session in that folder. Typing `/` shows the seven doors under
+   `brand-ai`. That session is the fresh test.
+
+The install is a copy: after the branch changes, run `& $claude plugin marketplace update brand-ai` and
+`& $claude plugin update brand-ai@brand-ai` in the same folder, then start a new session. The folder-scoped settings
+land in `.claude/settings.local.json`, which git ignores. Once the branch is on GitHub,
+`nylaapp/brand-ai#feat/brand-ai-doors` works as the marketplace source too, including in Cowork.
 
 ## Two places to try it
 

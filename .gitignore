@@ -31,3 +31,6 @@ node_modules/
 
 # Brand AI trigger test runs
 plugins/brand-ai/evals/results/
+
+# Claude settings written by folder-scoped plugin installs (demo store, test folders)
+**/.claude/settings.local.json
