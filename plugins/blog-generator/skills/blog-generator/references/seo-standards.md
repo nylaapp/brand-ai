@@ -14,7 +14,7 @@ Use this while writing (Step 3) and as the checklist in QA (Step 6). Items marke
 - [ ] **SEO title** ~50–60 chars, keyword near the front, brand optional at end ("… | Brand"). **[script]**
 - [ ] **Meta description** ~140–155 chars, benefit-led, includes keyword and a reason to click. **[script]**
 - [ ] **URL handle** short, lowercase, hyphenated, keyword-based, no dates, no stop-word filler (`how-to-wash-linen-sheets`, not `2026-09-our-guide-on-how-you-can-wash-your-linen`). **[script]**
-- [ ] **Excerpt** filled in (1–2 sentences, ~150–300 chars) — themes show it on blog index and social previews. **[script]**
+- [ ] **Excerpt** filled in (1–2 sentences, ~150–300 chars) — themes show it on blog index and social previews. When the article template also shows it under the title (`house-style.md` §2b), it is the post's standfirst: the brand voice, plain text, and the length the project's rules give. **[script]**
 - [ ] **Tags** 2–5, chosen to group posts into topic clusters; reuse existing tags. **[script]**
 
 ## 3. Content structure
