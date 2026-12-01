@@ -686,6 +686,9 @@ async function takeThumb($: any, url: string) {
   } catch { /* no picture: the frame says so */ } finally { shooting.delete(url) }
 }
 
+/** `home` while a new brand is being set up with "Start new". */
+const NEW_BRAND = '#new'
+
 /**
  * The brand the panel works on: the one chosen or just captured in this session, else the last brand captured
  * through Brand AI (it has a capture milestone). Brand files that are merely on the computer do not count, so a
@@ -694,12 +697,20 @@ async function takeThumb($: any, url: string) {
 async function currentFolder($: any): Promise<string> {
   const chosen = await read($, home)
   const ran = (await read($, run)).folder
-  const brands = await findBrands($, [chosen, ran])
+  const brands = await findBrands($, [chosen === NEW_BRAND ? '' : chosen, ran])
   const has = (f: string) => !!f && brands.some(b => b.folder === f)
   if (has(chosen)) return chosen
   if (has(ran)) return ran
+  if (chosen === NEW_BRAND) return ''   // "Start new": no brand until the new capture writes one
   const ms = await read($, milestones)
   return brands.find(b => (ms[b.folder] ?? []).includes('capture'))?.folder ?? ''
+}
+
+/** Replaces a brand folder's milestones: a new capture starts its progress over. */
+async function restartMilestones($: any, folder: string) {
+  if (!folder) return
+  await update($, milestones, m => ({ ...m, [folder]: ['capture'] }))
+  try { await $.store.set('milestones', await read($, milestones)) } catch { /* kept for this session */ }
 }
 
 /** Records a milestone for a brand folder, for this session and the next. */
@@ -793,7 +804,7 @@ export const register: Register = on => {
         const hasBrand = !!folder && !!(await readOr($, `${folder}/BRAND.md`))
         if (hasBrand && !asked) {
           await update($, run, x => ({ ...x, isActive: false, isAsking: false, endedAt: Date.now() }))
-          await markMilestone($, folder, 'capture')
+          await restartMilestones($, folder)
           await update($, stage, () => 'result')
         } else {
           await update($, run, x => ({ ...x, isAsking: true }))      // Claude stopped to ask in the chat
@@ -849,7 +860,7 @@ export const register: Register = on => {
     const chosen = await read($, home)
     const r = await read($, run)
     const t = await read($, task)
-    const brands = await findBrands($, [chosen, r.folder])
+    const brands = await findBrands($, [chosen === NEW_BRAND ? '' : chosen, r.folder])
     const folder = await currentFolder($)
     const reached = new Set((await read($, milestones))[folder] ?? [])   // only work done through Brand AI counts
     const score = scoreOf(reached)
@@ -1033,7 +1044,14 @@ export const register: Register = on => {
         {brand && !Svg && brand.site ? <Text dimColor>{brand.site}</Text> : null}
         {brand && row('brand-actions', [
           <Button key="see-brand" label="See brand and files" variant="secondary" onPress={go('result')} />,
-          <Button key="new-brand" label="Start new" variant="secondary" onPress={async () => { await update($, values, x => ({ ...x, capture: {} })); await update($, qi, () => 0); await update($, stage, () => 'q') }} />,
+          <Button key="new-brand" label="Start new" variant="secondary" onPress={async () => {
+            await update($, values, x => ({ ...x, capture: {} }))
+            await update($, home, () => NEW_BRAND)   // the bar goes back to 0% until the new capture is done
+            await update($, run, () => NO_RUN)
+            await update($, task, () => NO_TASK)
+            await update($, qi, () => 0)
+            await update($, stage, () => 'q')
+          }} />,
         ])}
         {brand ? presetsBlock('What would you like to do?') : <Button key="cap-first" label="Learn my brand first" variant="primary" onPress={go('welcome')} />}
       </Box>,

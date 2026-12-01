@@ -108,7 +108,7 @@
       "name": "brand-ai-panel",
       "source": "./plugins/brand-ai-panel",
       "description": "A visual panel for the Brand AI skills: type /brand-ai for guided brand capture, preset tasks with live progress and a preview of the result, a brand score, and a message box. It only sends requests to the existing skills; it changes none of them.",
-      "version": "0.1.3"
+      "version": "0.1.4"
     }
   ]
 }
