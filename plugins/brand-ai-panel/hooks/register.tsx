@@ -23,7 +23,6 @@ const task = atom({ plugin: 'brand-ai-panel', key: 'task' } as const, NO_TASK, {
 const milestones = atom({ plugin: 'brand-ai-panel', key: 'milestones' } as const, {} as Milestones, { shape: 'milestones-1' })
 const turnSkills = atom({ plugin: 'brand-ai-panel', key: 'turnSkills' } as const, [] as string[], { shape: 'turnSkills-1' })
 const thumbs = atom({ plugin: 'brand-ai-panel', key: 'thumbs' } as const, {} as Record<string, string>, { shape: 'thumbs-1' })
-const draft = atom({ plugin: 'brand-ai-panel', key: 'draft' } as const, '', { shape: 'draft-1' })
 
 const BRAND_FILES = ['BRAND.md', 'BRAND-VOICE.md', 'design.md', 'COMPETITORS.md', 'BRAND-QUESTIONS.md', 'BRAND-HOME.md', 'BRAND.html']
 
@@ -509,7 +508,7 @@ function windowSvg(x: number, y: number, w: number, h: number, url: string, thum
   const bar = 22
   const body = thumb
     ? `<clipPath id="win${x}${y}"><rect x="${x}" y="${y + bar}" width="${w}" height="${h - bar}" rx="0"/></clipPath><image href="data:image/jpeg;base64,${thumb}" x="${x}" y="${y + bar}" width="${w}" height="${(w * 900) / 1280}" preserveAspectRatio="xMidYMin slice" clip-path="url(#win${x}${y})"/>`
-    : `<rect x="${x}" y="${y + bar}" width="${w}" height="${h - bar}" fill="#f3f5fa"/><text x="${x + w / 2}" y="${y + bar + (h - bar) / 2 + 4}" text-anchor="middle" ${FONT} font-size="10" fill="${FAINT}">Taking a picture of the page…</text>`
+    : `<rect x="${x}" y="${y + bar}" width="${w}" height="${h - bar}" fill="#f3f5fa"/><text x="${x + w / 2}" y="${y + bar + (h - bar) / 2 + 4}" text-anchor="middle" ${FONT} font-size="${w < 160 ? 8 : 10}" fill="${FAINT}">${w < 160 ? 'Loading…' : 'Taking a picture of the page…'}</text>`
   return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#fff" stroke="${LINE}"/>
   <path d="M${x} ${y + 10} a10 10 0 0 1 10 -10 h${w - 20} a10 10 0 0 1 10 10 v${bar - 10} h-${w} Z" fill="#f1f2f6"/>
   <circle cx="${x + 12}" cy="${y + 11}" r="3" fill="#f26d6d"/><circle cx="${x + 22}" cy="${y + 11}" r="3" fill="#f5c04a"/><circle cx="${x + 32}" cy="${y + 11}" r="3" fill="#5cc777"/>
@@ -519,16 +518,16 @@ function windowSvg(x: number, y: number, w: number, h: number, url: string, thum
   <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="none" stroke="${LINE}"/></g>`
 }
 
-function topBarSvg(score: number, next: string): string {
-  const w = 360, track = w - 40, fill = Math.max(score > 0 ? 8 : 0, (track * score) / 100)
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 82">
+function topBarSvg(score: number): string {
+  const w = 360, track = w - 40, fill = Math.max(score > 0 ? 4 : 0, (track * score) / 100)
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 66">
   <defs><linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${BLUE}"/><stop offset="1" stop-color="${GREEN}"/></linearGradient></defs>
-  <rect width="${w}" height="82" rx="14" fill="#ffffff"/><rect x=".5" y=".5" width="${w - 1}" height="81" rx="13.5" fill="none" stroke="${LINE}"/>
-  <text x="20" y="27" ${FONT} font-size="11.5" font-weight="700" fill="${INK}">Brand score</text>
-  <text x="${w - 20}" y="28" text-anchor="end" ${FONT} font-size="16" font-weight="700" fill="${score >= 100 ? GREEN : BLUE}">${score}<tspan font-size="10.5" font-weight="500" fill="#8a8fa3"> / 100</tspan></text>
-  <rect x="20" y="38" width="${track}" height="10" rx="5" fill="#e9ebf1"/>
-  ${fill ? `<rect x="20" y="38" width="${fill}" height="10" rx="5" fill="url(#bar)"/>` : ''}
-  <text x="20" y="68" ${FONT} font-size="10" fill="${MUTE}">${esc(clip(next, 62))}</text>
+  <rect width="${w}" height="66" rx="14" fill="#ffffff"/><rect x=".5" y=".5" width="${w - 1}" height="65" rx="13.5" fill="none" stroke="${LINE}"/>
+  <text x="20" y="26" ${FONT} font-size="13" font-weight="700" fill="${INK}">Alpinist</text>
+  <text x="20" y="41" ${FONT} font-size="10" fill="${MUTE}">Your ascent to effortless e-commerce.</text>
+  <text x="${w - 20}" y="30" text-anchor="end" ${FONT} font-size="16" font-weight="700" fill="${score >= 100 ? GREEN : BLUE}">${score}%</text>
+  <rect x="20" y="51" width="${track}" height="4" rx="2" fill="#e9ebf1"/>
+  ${fill ? `<rect x="20" y="51" width="${fill}" height="4" rx="2" fill="url(#bar)"/>` : ''}
 </svg>`
 }
 
@@ -627,7 +626,7 @@ function stripSvg(b: BrandInfo, thumb: string): string {
   ${windowSvg(14, 14, 104, 64, b.site ? 'https://' + b.site : '', thumb)}
   <text x="132" y="36" ${FONT} font-size="9" font-weight="700" letter-spacing="1.2" fill="${GREEN}">YOUR BRAND</text>
   <text x="132" y="56" ${FONT} font-size="15" font-weight="700" fill="${INK}">${esc(clip(b.name, 24))}</text>
-  ${b.colours.slice(0, 6).map((c, i) => `<rect x="${132 + i * 18}" y="66" width="14" height="10" rx="3" fill="${c.hex}" stroke="${LINE}"/>`).join('')}
+  ${b.site ? `<text x="132" y="73" ${FONT} font-size="10.5" fill="${BLUE}">${esc(clip(b.site.replace(/^https?:\/\//, '').replace(/\/$/, ''), 34))}</text>` : ''}
 </svg>`
 }
 
@@ -818,7 +817,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const els = $.ui.resolve(e) as Record<string, any>
-    const { Box, Text, Button, Input, Select } = els
+    const { Box, Text, Button, Input } = els
     const Svg = (e as { surface?: string }).surface === 'desktop' ? els.Svg ?? null : null   // pictures on desktop; text elsewhere
     await read($, tick)
 
@@ -843,8 +842,6 @@ export const register: Register = on => {
     const reached = new Set((await read($, milestones))[folder] ?? [])
     if (folder) reached.add('capture')
     const score = scoreOf(reached)
-    const nextGroup = SCORE.find(g => !reached.has(g.id))
-    const nextLine = score >= 100 ? 'Every Brand AI skill used. Full marks.' : nextGroup ? `Next: ${nextGroup.label}` : ''
     let screen = await read($, stage)
     if (r.isActive) screen = 'capturing'
     else if (t.isActive) screen = 'task'
@@ -859,27 +856,13 @@ export const register: Register = on => {
 
     // ---- always on top: the score
     const top = Svg
-      ? <Svg key="top" source={topBarSvg(score, nextLine)} alt={`Brand score ${score} of 100. ${nextLine}`} />
-      : <Text key="top" bold>{`Brand score ${score}/100  ${'█'.repeat(Math.round(score / 5))}${'░'.repeat(20 - Math.round(score / 5))}`}</Text>
+      ? <Svg key="top" source={topBarSvg(score)} alt={`Alpinist. Your ascent to effortless e-commerce. ${score}%`} />
+      : <Text key="top" bold>{`Alpinist ${score}%  ${'█'.repeat(Math.round(score / 5))}${'░'.repeat(20 - Math.round(score / 5))}`}</Text>
 
-    // ---- always at the bottom: the message box
-    const msg = await read($, draft)
-    const bottom = (
-      <Input key="ask-input" label="Ask Claude" placeholder="Or type anything you want done…" value={msg} submitLabel="send"
-        onInput={async (val: string) => { await update($, draft, () => val) }}
-        onSubmit={async (val: string) => {
-          const text = val.trim()
-          if (!text) return
-          await update($, draft, () => '')
-          await submit(text)
-          toast('Sent to Claude.')
-        }} />
-    )
     const frame = (body: unknown) => (
       <Box flexDirection="column" gap={1} paddingX={1}>
         {top}
         {body}
-        {bottom}
       </Box>
     )
 
@@ -909,12 +892,12 @@ export const register: Register = on => {
                   : <Text bold>{`${p.title}${isDone ? '  ✓ done' : ''}${p.id === recommended?.id && !isDone ? '  · Recommended' : ''}`}</Text>}
                 {!Svg && <Text dimColor>{p.desc}</Text>}
                 {isSel && p.field && (
-                  <Input key={'pf-' + p.id} label={p.field.label} placeholder={p.field.placeholder} value={pv[p.id] ?? ''} submitLabel="start"
+                  <Input key={'pf-' + p.id} label={p.field.label} placeholder={p.field.placeholder} value={pv[p.id] ?? ''} submitLabel="run"
                     onInput={setVal('preset', p.id)} onSubmit={async (v: string) => { await setVal('preset', p.id)(v); await start(p)() }} />
                 )}
                 {isSel
-                  ? <Button key={'go-' + p.id} label={isDone ? 'Do it again' : 'Start'} variant="primary" onPress={start(p)} />
-                  : <Button key={'sel-' + p.id} label="Choose this" variant="secondary" onPress={async () => { await setVal('preset', 'sel')(p.id) }} />}
+                  ? <Button key={'go-' + p.id} label={isDone ? 'Run again' : 'Run'} variant="primary" onPress={start(p)} />
+                  : <Button key={'sel-' + p.id} label="Run this" variant="secondary" onPress={async () => { await setVal('preset', 'sel')(p.id); if (!p.field) await start(p)() }} />}
               </Box>
             )
           })}
@@ -982,7 +965,7 @@ export const register: Register = on => {
       return frame(
         <Box key="cap" flexDirection="column" gap={1}>
           {Svg ? <Svg source={progressSvg(r)} alt={`Brand capture: ${r.pages} pages read, ${r.written.length} files written`} /> : <Text bold>Capturing your brand…</Text>}
-          <Text dimColor>{r.isAsking ? 'Claude needs an answer from you in the chat. Answer there, or type it in the box below.' : 'Claude is working in the chat. Each file ticks off as it is saved.'}</Text>
+          <Text dimColor>{r.isAsking ? 'Claude needs an answer from you in the chat. Answer it there and the capture carries on.' : 'Claude is working in the chat. Each file ticks off as it is saved.'}</Text>
         </Box>,
       )
     }
@@ -1008,7 +991,7 @@ export const register: Register = on => {
         <Box key="task" flexDirection="column" gap={1}>
           {Svg ? <Svg source={workingSvg(t)} alt={`Working on ${t.title}: ${t.activity.slice(-1)[0] ?? 'starting'}`} /> : <Text bold>{`Working on: ${t.title}`}</Text>}
           {!Svg && t.activity.slice(-4).map((a, n) => <Text key={'act-' + n} dimColor>{'· ' + a}</Text>)}
-          <Text dimColor>{t.isAsking ? 'Claude asked you something in the chat. Answer there, or in the box below, and it carries on.' : 'You can keep using Claude while this runs. The preview appears here when it is done.'}</Text>
+          <Text dimColor>{t.isAsking ? 'Claude asked you something in the chat. Answer it there and the task carries on.' : 'You can keep using Claude while this runs. The preview appears here when it is done.'}</Text>
         </Box>,
       )
     }
@@ -1036,13 +1019,8 @@ export const register: Register = on => {
       <Box key="home" flexDirection="column" gap={1}>
         {brand && Svg && <Svg key="strip" source={stripSvg(brand, pics[siteUrl] ?? '')} alt={`Your brand: ${brand.name}`} />}
         {brand && !Svg && <Text bold>{brand.name}</Text>}
-        {brand && row('brand-actions', [
-          <Button key="see-brand" label="See brand and files" variant="secondary" onPress={go('result')} />,
-          <Button key="new-brand" label="Capture another brand" variant="secondary" onPress={async () => { await update($, values, x => ({ ...x, capture: {} })); await update($, qi, () => 0); await update($, stage, () => 'q') }} />,
-        ])}
-        {brands.length > 1 && (
-          <Select key="brand-pick" label="Brand" value={folder} options={brands.map(x => ({ value: x.folder, label: x.name }))} onSelect={async (val: string) => { await update($, home, () => val) }} />
-        )}
+        {brand && !Svg && brand.site ? <Text dimColor>{brand.site}</Text> : null}
+        {brand && <Button key="see-brand" label="See brand and files" variant="secondary" onPress={go('result')} />}
         {brand ? presetsBlock('What would you like to do?') : <Button key="cap-first" label="Learn my brand first" variant="primary" onPress={go('welcome')} />}
       </Box>,
     )

@@ -29,8 +29,6 @@ declare module 'claude-code' {
       turnSkills: Shaped<string[]>
       /** Small page pictures (JPEG, base64) by page address. */
       thumbs: Shaped<Record<string, string>>
-      /** What the message box holds. */
-      draft: Shaped<string>
     }
   }
 }

@@ -43,10 +43,10 @@ test('a first visit opens on the welcome, at 0%', async ($, on) => {
   computer(on, {})
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const a = await alts(ui)
-  expect(a[0]).toBe('Brand score 0 of 100. Next: Learn your brand')
+  expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 0%')
   expect(a[1]).toMatch(/^Welcome to Brand AI/)
   expect((await ui.find({ type: 'Button', key: 'w-go' }))?.props.label).toBe('Get started')
-  expect(await ui.find({ type: 'Input', key: 'ask-input' })).toBeTruthy()
+  expect(await ui.find({ type: 'Input', key: 'ask-input' })).toBeFalsy()
   await ui.unmount()
 })
 
@@ -83,7 +83,7 @@ test('a capture that finishes shows the result and the files', async ($, on) => 
   await $.turn.complete({ reason: 'answer', answer: 'Your brand files are saved.', durationMs: 1, isAborted: false, turnId: 't1' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const a = await alts(ui)
-  expect(a[0]).toBe('Brand score 20 of 100. Next: Build an on-brand landing page')
+  expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 20%')
   expect(a[1]).toMatch(/^AYA Medical Spa: colours #252525, #F0EADE/)
   expect(a[2]).toBe('Files created: BRAND.md, BRAND-VOICE.md, design.md')
   expect((await ui.find({ type: 'Button', key: 'to-presets' }))?.props.label).toBe('Continue: choose what to do next')
@@ -98,6 +98,8 @@ test('a preset runs, shows its work, then the preview link and what is next', as
 
   // presets: the landing page is worth the most, so it is recommended and open
   expect((await alts(ui)).find((x: string) => x.includes('Recommended'))).toBe("Build an on-brand landing page. A new page from your theme's own sections, in your voice, on the staging theme. Recommended.")
+  expect((await ui.find({ type: 'Button', key: 'go-landing' }))?.props.label).toBe('Run')
+  expect((await ui.find({ type: 'Input', key: 'pf-landing' }))?.props.submitLabel).toBe('run')
   await ui.press({ key: 'go-landing' })
   expect(sent).toEqual([])                                        // needs what the page is for
   await ui.input({ key: 'pf-landing', text: 'the winter gift guide', kind: 'change' })
@@ -111,7 +113,7 @@ test('a preset runs, shows its work, then the preview link and what is next', as
   // done
   await $.turn.complete({ reason: 'answer', answer: `The landing page is on the staging theme: ${PREVIEW}`, durationMs: 1, isAborted: false, turnId: 't2' })
   const a = await alts(ui)
-  expect(a[0]).toBe('Brand score 38 of 100. Next: Apply your brand to the theme')
+  expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 38%')
   expect(a[1]).toBe(`Ready: Build an on-brand landing page, preview ${PREVIEW}`)
   expect((await ui.find({ type: 'Button', key: 'open-preview' }))?.props.label).toBe('Open the preview')
   expect((await ui.find({ type: 'Text', text: /What's next/ }))?.text).toBe("What's next?")
@@ -125,19 +127,25 @@ test('Open the preview opens the link', async ($, on) => {
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.press({ key: 'sel-theme' })
-  await ui.press({ key: 'go-theme' })
+  expect((await ui.find({ type: 'Button', key: 'sel-theme' }))?.props.label).toBe('Run this')
+  await ui.press({ key: 'sel-theme' })                           // no field: Run this runs it
   await $.turn.complete({ reason: 'answer', answer: `Done: ${PREVIEW}`, durationMs: 1, isAborted: false, turnId: 't3' })
   await ui.press({ key: 'open-preview' })
   expect(ran.filter(a => a[0] === 'open')).toEqual([['open', PREVIEW]])
   await ui.unmount()
 })
 
-test('the message box sends anything typed', async ($, on) => {
-  const sent = computer(on, {})
+test('the home shows the shop name and address, with no brand picker or capture button', async ($, on) => {
+  computer(on, ayaDisk, ['aya'])
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.input({ key: 'ask-input', text: 'What can Brand AI do?' })
-  expect(sent).toEqual(['What can Brand AI do?'])
+  const svgs = await ui.findAll({ type: 'Svg' })
+  const strip = svgs.map((n: any) => n.props).find((x: any) => String(x.alt).startsWith('Your brand'))?.source as string
+  expect(strip).toContain('AYA Medical Spa')
+  expect(strip).toContain('>ayaskin.com<')
+  expect(strip).not.toContain('height="10" rx="3"')
+  expect(await ui.find({ type: 'Select', key: 'brand-pick' })).toBeFalsy()
+  expect(await ui.find({ type: 'Button', key: 'new-brand' })).toBeFalsy()
+  expect(await ui.find({ type: 'Button', key: 'see-brand' })).toBeTruthy()
   await ui.unmount()
 })
 
@@ -158,7 +166,7 @@ test('using more Brand AI skills raises the score, once per kind of work', async
   await $.tool.call({ tool: 'Skill', skill: 'blog-generator:blog-generator' })
   await $.turn.complete({ reason: 'answer', answer: 'Another draft.', durationMs: 1, isAborted: false, turnId: 't5' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect((await alts(ui))[0]).toBe('Brand score 30 of 100. Next: Build an on-brand landing page')
+  expect((await alts(ui))[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 30%')
   await ui.unmount()
 })
 
@@ -169,6 +177,6 @@ test('a turn that ends on a question scores nothing yet', async ($, on) => {
   await $.tool.call({ tool: 'Skill', skill: 'theme-audit:theme-audit' })
   await $.turn.complete({ reason: 'answer', answer: 'Which page should I audit?', durationMs: 1, isAborted: false, turnId: 't6' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect((await alts(ui))[0]).toBe('Brand score 20 of 100. Next: Build an on-brand landing page')
+  expect((await alts(ui))[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 20%')
   await ui.unmount()
 })
