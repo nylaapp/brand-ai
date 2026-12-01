@@ -135,7 +135,7 @@ test('Open the preview opens the link', async ($, on) => {
   await ui.unmount()
 })
 
-test('the home shows the shop name and address, with no brand picker or capture button', async ($, on) => {
+test('the home shows the shop name and address, with no brand picker, and Start new', async ($, on) => {
   computer(on, ayaDisk, ['aya'])
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const svgs = await ui.findAll({ type: 'Svg' })
@@ -144,8 +144,10 @@ test('the home shows the shop name and address, with no brand picker or capture 
   expect(strip).toContain('>ayaskin.com<')
   expect(strip).not.toContain('height="10" rx="3"')
   expect(await ui.find({ type: 'Select', key: 'brand-pick' })).toBeFalsy()
-  expect(await ui.find({ type: 'Button', key: 'new-brand' })).toBeFalsy()
   expect(await ui.find({ type: 'Button', key: 'see-brand' })).toBeTruthy()
+  expect((await ui.find({ type: 'Button', key: 'new-brand' }))?.props.label).toBe('Start new')
+  await ui.press({ key: 'new-brand' })                            // a new capture starts at question 1
+  expect((await alts(ui))[1]).toBe("Brand capture, question 1 of 7: What's your brand's website?")
   await ui.unmount()
 })
 

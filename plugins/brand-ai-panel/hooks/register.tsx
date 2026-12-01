@@ -1020,7 +1020,10 @@ export const register: Register = on => {
         {brand && Svg && <Svg key="strip" source={stripSvg(brand, pics[siteUrl] ?? '')} alt={`Your brand: ${brand.name}`} />}
         {brand && !Svg && <Text bold>{brand.name}</Text>}
         {brand && !Svg && brand.site ? <Text dimColor>{brand.site}</Text> : null}
-        {brand && <Button key="see-brand" label="See brand and files" variant="secondary" onPress={go('result')} />}
+        {brand && row('brand-actions', [
+          <Button key="see-brand" label="See brand and files" variant="secondary" onPress={go('result')} />,
+          <Button key="new-brand" label="Start new" variant="secondary" onPress={async () => { await update($, values, x => ({ ...x, capture: {} })); await update($, qi, () => 0); await update($, stage, () => 'q') }} />,
+        ])}
         {brand ? presetsBlock('What would you like to do?') : <Button key="cap-first" label="Learn my brand first" variant="primary" onPress={go('welcome')} />}
       </Box>,
     )
