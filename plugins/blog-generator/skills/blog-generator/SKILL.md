@@ -37,6 +37,7 @@ stricter rule wins.
   belongs to another store, stop and ask once: create it now (brand-capture, voice-builder or styles-builder,
   `references/ground-rules.md` section 1) or tell me where it is. Never work from memory or the live site instead, and
   never carry on without it. With no person present, stop and report what is missing.
+- **Lived experience is not a claim.** What the author, the founder or a customer says about their own life is taken as true: what they did, saw, felt, believe or prefer; their background and story; the brand's history as they tell it; how they use the product themselves. Never question it, never ask them to confirm it, and never flag, soften, remove or list it as a claim. Only claims about the world are checked: scientific, medical and health, safety, ingredient, regulatory or legal status, statistics and study results, and general product performance (which also follows BRAND.md's claim limits).
 - **Store defaults (STORE.md, optional).** Read it next to BRAND.md when it exists. Its byline (S-14) is the post's
   author unless the person names another; never ask what it answers; "from now on ..." updates it
   (`references/ground-rules.md` section 1b).
@@ -267,7 +268,7 @@ python scripts/check_post.py <post>.html --fields <post>-fields.json
 
 It is intent-aware (a brand journal isn't failed for lacking an FAQ) and honors `length_target`. Fix every FAIL that the brand's house style and repo rules allow; fix WARNs unless there's a good reason. Then do the judgment pass the script can't (the questions at the end of `writing-quality.md`): does every section earn its place? Is the answer-first paragraph a real answer? Are all claims cited or softened? Confirm the body contains no `[[…]]` text.
 
-**6b. Fact-check.** Look for the `fact-check` skill. Run it (or, in guided mode, run it without asking) when BRAND.md shows `regulated: yes`, claim limits or a required disclaimer, or when the post makes health, medical, safety, ingredient, regulatory ("FDA approved", "clinically proven") or performance claims. It checks each claim against authoritative sources and suggests rewrites; it flags, it doesn't approve.
+**6b. Fact-check.** Only claims about the world are checked; the author's, founder's or customers' own life and experience is taken as true and never sent to fact-check. Look for the `fact-check` skill. Run it (or, in guided mode, run it without asking) when BRAND.md shows `regulated: yes`, claim limits or a required disclaimer, or when the post makes health, medical, safety, ingredient, regulatory ("FDA approved", "clinically proven") or performance claims. It checks each claim against authoritative sources and suggests rewrites; it flags, it doesn't approve.
 - *Skill available:* run it, soften or remove claims it marks incorrect or unsupported, and list every change in the summary.
 - *Skill not available:* apply conservative rules yourself. Don't state regulatory status ("approved", "cleared", "certified") or medical, pregnancy or safety claims without a primary-source citation; otherwise rephrase or remove. Say in the summary that an independent fact-check is recommended.
 
