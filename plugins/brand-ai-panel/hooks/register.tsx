@@ -242,8 +242,10 @@ async function findBrands($: any, extra: readonly string[] = []): Promise<{ fold
     if (folder && !found.some(f => f.folder === folder)) found.push({ folder, name: front(await readOr($, `${folder}/BRAND.md`), 'brand') || folder.split('/').pop() || 'Brand' })
   }
   for (const dir of extra) if (dir) await add(dir)
-  const cwd = (await $.env.get('PWD')) || '.'
-  await add(cwd)
+  let cwd = ''
+  try { cwd = String((await $.session.cwd()) ?? '') } catch { /* no session folder */ }
+  if (!cwd.startsWith('/')) cwd = String((await $.env.get('PWD')) ?? '')
+  if (cwd.startsWith('/')) await add(cwd)   // an absolute path, so progress is never shared between projects
   const base = (await $.env.get('BRAND_AI_HOME')) || `${await $.env.get('HOME')}/.brand-ai`
   try {
     for (const e of await $.fs.list(`${base}/brands`)) if (e.kind === 'dir') await add(`${base}/brands/${e.name}`)
@@ -684,6 +686,22 @@ async function takeThumb($: any, url: string) {
   } catch { /* no picture: the frame says so */ } finally { shooting.delete(url) }
 }
 
+/**
+ * The brand the panel works on: the one chosen or just captured in this session, else the last brand captured
+ * through Brand AI (it has a capture milestone). Brand files that are merely on the computer do not count, so a
+ * first run starts at the welcome and at 0%.
+ */
+async function currentFolder($: any): Promise<string> {
+  const chosen = await read($, home)
+  const ran = (await read($, run)).folder
+  const brands = await findBrands($, [chosen, ran])
+  const has = (f: string) => !!f && brands.some(b => b.folder === f)
+  if (has(chosen)) return chosen
+  if (has(ran)) return ran
+  const ms = await read($, milestones)
+  return brands.find(b => (ms[b.folder] ?? []).includes('capture'))?.folder ?? ''
+}
+
 /** Records a milestone for a brand folder, for this session and the next. */
 async function markMilestone($: any, folder: string, id: string) {
   if (!folder || !id) return
@@ -784,9 +802,7 @@ export const register: Register = on => {
       // Points for every Brand AI skill this turn used, once the turn ends without a question.
       const used = await read($, turnSkills)
       if (used.length && reason === 'answer' && !asked) {
-        const chosen = await read($, home)
-        const brands = await findBrands($, [chosen, (await read($, run)).folder])
-        const folder = brands.find(b => b.folder === chosen)?.folder ?? brands[0]?.folder ?? ''
+        const folder = await currentFolder($)
         for (const g of new Set(used.map(groupOf).filter(Boolean))) await markMilestone($, folder, g)
         await update($, turnSkills, () => [])
       } else if (reason !== 'answer') {
@@ -803,10 +819,7 @@ export const register: Register = on => {
           if (url) void takeThumb($, url)
           const preset = PRESETS.find(p => p.id === t.id)
           if (!isError && preset?.milestone) {
-            const chosen = await read($, home)
-            const brands = await findBrands($, [chosen])
-            const folder = brands.find(b => b.folder === chosen)?.folder ?? brands[0]?.folder ?? ''
-            await markMilestone($, folder, preset.milestone)
+            await markMilestone($, await currentFolder($), preset.milestone)
           }
           await update($, stage, () => 'done')
         }
@@ -837,10 +850,8 @@ export const register: Register = on => {
     const r = await read($, run)
     const t = await read($, task)
     const brands = await findBrands($, [chosen, r.folder])
-    const pick = brands.find(b => b.folder === chosen)?.folder ?? (brands.some(b => b.folder === r.folder) ? r.folder : '') ?? brands[0]?.folder ?? ''
-    const folder = pick || brands[0]?.folder || ''
-    const reached = new Set((await read($, milestones))[folder] ?? [])
-    if (folder) reached.add('capture')
+    const folder = await currentFolder($)
+    const reached = new Set((await read($, milestones))[folder] ?? [])   // only work done through Brand AI counts
     const score = scoreOf(reached)
     let screen = await read($, stage)
     if (r.isActive) screen = 'capturing'
@@ -912,7 +923,7 @@ export const register: Register = on => {
         <Box key="welcome" flexDirection="column" gap={1}>
           {Svg ? <Svg source={welcomeSvg()} alt="Welcome to Brand AI. Four steps: learn your brand, apply it to your theme, build a landing page, audit a page." /> : <Text bold>Welcome to Brand AI</Text>}
           <Button key="w-go" label="Get started" variant="primary" onPress={async () => { await update($, qi, () => 0); await update($, stage, () => 'q') }} />
-          {brands.length > 0 && <Button key="w-skip" label="I already have a brand set up" variant="secondary" onPress={go('presets')} />}
+          {brands.length > 0 && <Button key="w-skip" label="I already have a brand set up" variant="secondary" onPress={async () => { await update($, home, () => brands[0]?.folder ?? ''); await update($, stage, () => 'presets') }} />}
         </Box>,
       )
     }

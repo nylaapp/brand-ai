@@ -23,19 +23,29 @@ const ayaDisk = { [`${AYA}/BRAND.md`]: BRAND, [`${AYA}/design.md`]: DESIGN, [`${
 const PREVIEW = 'https://ayaskin.com/?preview_theme_id=189704732896'
 
 /** A computer whose files are `disk` (absolute paths), with the central brands folder listing `dirs`. */
-function computer(on: any, disk: Record<string, string>, dirs: string[] = []) {
+function computer(on: any, disk: Record<string, string>, dirs: string[] = [], saved?: Record<string, string[]>) {
   on('env.get', (_: unknown, e: { name: string }) => ({ value: e.name === 'HOME' ? '/Users/test' : e.name === 'PWD' ? '/work' : undefined }))
   on('fs.read', (_: unknown, e: { path: string }) => (e.path in disk ? { value: disk[e.path] } : { deny: 'ENOENT: ' + e.path }))
   on('fs.stat', (_: unknown, e: { path: string }) => (e.path in disk ? { value: { kind: 'file', size: 10, mtimeMs: Date.UTC(2026, 10, 9), isLink: false } } : { deny: 'ENOENT: ' + e.path }))
   on('fs.list', (_: unknown, e: { path: string }) => (e.path === CENTRAL ? { value: dirs.map(name => ({ name, kind: 'dir', size: 0, mtimeMs: 0, isLink: false })) } : { deny: 'ENOENT: ' + e.path }))
   on('fs.exists', () => ({ value: false }))
   on('ui.toast', () => ({ value: undefined }))
-  on('store.get', () => ({ value: undefined }))
+  on('store.get', (_: unknown, e: { key: string }) => ({ value: e.key === 'milestones' ? saved : undefined }))
   on('store.set', () => ({ value: undefined }))
   const sent: string[] = []
   on('prompt.submit', (_: unknown, e: { text: string }) => { sent.push(e.text); return { text: e.text } })
   return sent
 }
+
+/** AYA was captured through Brand AI in an earlier session: its milestone is saved. */
+function capturedBefore(on: any) {
+  const sent = computer(on, ayaDisk, ['aya'], { [AYA]: ['capture'] })
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }))
+  return sent
+}
+/** Starts the session, which loads the saved milestones. Call after every on(). */
+const begin = ($: any) => $.session.start({ cwd: '/work', surface: 'desktop', isInteractive: true })
 
 const alts = async (ui: any) => (await ui.findAll({ type: 'Svg' })).map((n: any) => n.props.alt as string)
 
@@ -91,9 +101,10 @@ test('a capture that finishes shows the result and the files', async ($, on) => 
 })
 
 test('a preset runs, shows its work, then the preview link and what is next', async ($, on) => {
-  const sent = computer(on, ayaDisk, ['aya'])
+  const sent = capturedBefore(on)
   on('tool.call', (_: unknown, e: { tool: string }) => ({ result: { stdout: e.tool === 'Bash' ? `View your theme: ${PREVIEW}` : 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await begin($)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
 
   // presets: the landing page is worth the most, so it is recommended and open
@@ -121,11 +132,12 @@ test('a preset runs, shows its work, then the preview link and what is next', as
 })
 
 test('Open the preview opens the link', async ($, on) => {
-  computer(on, ayaDisk, ['aya'])
+  capturedBefore(on)
   const ran: string[][] = []
   on('process.run', (_: unknown, e: { argv: string[] }) => { ran.push(e.argv); return { value: { exitCode: 0, stdout: '', stderr: '' } } })
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await begin($)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await ui.find({ type: 'Button', key: 'sel-theme' }))?.props.label).toBe('Run this')
   await ui.press({ key: 'sel-theme' })                           // no field: Run this runs it
@@ -136,7 +148,8 @@ test('Open the preview opens the link', async ($, on) => {
 })
 
 test('the home shows the shop name and address, with no brand picker, and Start new', async ($, on) => {
-  computer(on, ayaDisk, ['aya'])
+  capturedBefore(on)
+  await begin($)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const svgs = await ui.findAll({ type: 'Svg' })
   const strip = svgs.map((n: any) => n.props).find((x: any) => String(x.alt).startsWith('Your brand'))?.source as string
@@ -159,9 +172,10 @@ test('the terminal draws the same flow without pictures', async ($, on) => {
 })
 
 test('using more Brand AI skills raises the score, once per kind of work', async ($, on) => {
-  computer(on, ayaDisk, ['aya'])
+  capturedBefore(on)
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await begin($)
   await $.tool.call({ tool: 'Skill', skill: 'blog-generator:blog-generator' })
   await $.tool.call({ tool: 'Skill', skill: 'fact-check:fact-check' })
   await $.turn.complete({ reason: 'answer', answer: 'The draft is saved, hidden.', durationMs: 1, isAborted: false, turnId: 't4' })
@@ -173,12 +187,26 @@ test('using more Brand AI skills raises the score, once per kind of work', async
 })
 
 test('a turn that ends on a question scores nothing yet', async ($, on) => {
-  computer(on, ayaDisk, ['aya'])
+  capturedBefore(on)
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await begin($)
   await $.tool.call({ tool: 'Skill', skill: 'theme-audit:theme-audit' })
   await $.turn.complete({ reason: 'answer', answer: 'Which page should I audit?', durationMs: 1, isAborted: false, turnId: 't6' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await alts(ui))[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 20%')
+  await ui.unmount()
+})
+
+test('brand files on the computer that were never captured here start at the welcome and 0%', async ($, on) => {
+  computer(on, ayaDisk, ['aya'])
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  let a = await alts(ui)
+  expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 0%')
+  expect(a[1]).toMatch(/^Welcome to Brand AI/)
+  await ui.press({ key: 'w-skip' })                               // use the brand that is there; still 0% until work is done
+  a = await alts(ui)
+  expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 0%')
+  expect(a[1]).toBe('Your brand: AYA Medical Spa')
   await ui.unmount()
 })

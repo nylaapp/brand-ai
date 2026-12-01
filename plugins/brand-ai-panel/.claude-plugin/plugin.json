@@ -1,6 +1,6 @@
 {
   "name": "brand-ai-panel",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "A visual panel beside the chat for the Brand AI skills: type /brand-ai to open it. Walks a new brand through capture (welcome, website, setup questions, live progress, brand card and files), offers preset tasks (theme, landing page, page audit, blog, campaign) with live progress and a preview of the result, shows a brand score, and keeps a message box for anything custom. It only sends requests to the existing skills; it changes none of them.",
   "author": { "name": "Nyla", "email": "michael@nyla.app" },
   "repository": "https://github.com/nylaapp/brand-ai",
