@@ -20,6 +20,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and crash on characters such as "≤"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 FIELDS = ["id", "source_url", "source_title", "source_date", "category", "status", "skip_reason", "batch",
           "tier", "seo_tune_up", "target_blog", "handle", "new_title", "run_folder", "shopify_article_id",
           "preview_url", "overlap_pct", "claims_removed", "images_used", "images_flagged", "notes", "updated_at"]

@@ -7,6 +7,22 @@ opening element, the same image markup, the same closing block, the same allowed
 neighbours, loses the theme's styling, or leaves a visible gap (for example no image where every other article opens with one).
 Read this at Step 2 (learn the layout) and Step 4 (check it).
 
+## 0. Project rules and the article template come first
+
+1. **Project blog rules.** Look for a blog rules file in the destination project (for example `JOURNAL.md` or `BLOG.md`;
+   the project's `AGENTS.md` usually names it), a blog section in `AGENTS.md`, or a workflow document. When it has a
+   machine version (a rules JSON, the format is in the docstring of `scripts/layout_check.py`), pass it to the check with
+   `--rules`. Copy its field rules (excerpt, tags, featured image, author, metafields) into `conventions.md` as they are.
+2. **The article template, when the blog is new or custom.** With no project rules and fewer than 2 published articles in
+   the target blog, or with an article template made of the project's own sections, read the template the way
+   `blog-generator/references/house-style.md` §2b describes: what it shows from the excerpt, tags, image, author and
+   metafields, what it adds after the body, its own structured data, and which body elements its CSS styles. Write the
+   findings to `conventions.md` and as a rules JSON for the check (for example `lead: "paragraph"` when the template shows
+   the featured image as a cover; `allowed_classes` only for the classes the CSS styles; no closing block when the template
+   adds its own call to action). Ask the person to confirm the layout on the first draft, and offer to save both files as
+   the project's blog rules.
+3. **Published articles** (section 1) refine whatever the rules don't decide. A rule always wins over what the samples show.
+
 ## 1. Learn the layout from the store, not from memory
 
 Fetch the store's **newest published articles** (6 is enough; a few from each blog if the store has several) and save them as
@@ -50,12 +66,14 @@ When the store's articles open with an image, the rewrite opens with one:
 ## 3. Check the draft against the store
 
 ```bash
-python3 scripts/layout_check.py --samples <run folder>/layout-samples.json --draft <run folder>/<handle>.html --image-set yes
+python3 scripts/layout_check.py --samples <run folder>/layout-samples.json --rules <project rules JSON> --draft <run folder>/<handle>.html --image-set yes
 ```
+
+Give `--samples`, `--rules` or both. With both, a rule wins for the aspect it covers and the samples check the rest.
 
 It reports PASS, WARN, INFO or FAIL for: the lead figure, each image's attributes, the image host, the article image field,
 forbidden tags, unknown classes, inline styles, heading levels, the closing block (identical text and last position),
 paragraph length and lists. Fix every FAIL before delivery and say each WARN in the report. Run it once on the HTML body you
 will send, and once more on the body read back from Shopify after the draft is created. The check looks at structure, not
-wording, and it is only as good as its samples: with fewer than two published articles it stops, and you follow the project's
-blog rules instead.
+wording, and it is only as good as its samples and rules: with fewer than two published articles and no rules it stops; write the
+rules from the project or the template (section 0) and run it with `--rules`.

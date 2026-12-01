@@ -16,6 +16,9 @@ import argparse, hashlib, json, re, shutil, ssl, struct, subprocess, sys, time, 
 from html.parser import HTMLParser
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and crash on characters such as "≤"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 UA = "Mozilla/5.0 (compatible; brand-ai-blog-transfer/1.0)"
 SKIP_TAGS = {"nav", "header", "footer", "aside", "form", "noscript", "script", "style", "svg"}
 SKIP_URL = re.compile(r"(logo|icon|avatar|gravatar|sprite|spinner|badge|emoji|favicon|pixel|tracking|spacer|blank\.|loading\.|placeholder)", re.I)
