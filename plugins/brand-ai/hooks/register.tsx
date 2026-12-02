@@ -7,22 +7,22 @@ const PANE = 'brand-ai'
 const TITLE = 'Brand AI'
 
 // Change a tag when the value's shape changes: an earlier version's value is then declined.
-const finished = atom({ plugin: 'brand-ai-panel', key: 'finished' } as const, [] as string[], { shape: 'finished-1' })
-const tick = atom({ plugin: 'brand-ai-panel', key: 'tick' } as const, 0, { shape: 'tick-1' })
-const group = atom({ plugin: 'brand-ai-panel', key: 'group' } as const, 'brand', { shape: 'group-1' })
-const open = atom({ plugin: 'brand-ai-panel', key: 'open' } as const, '', { shape: 'open-1' })
-const query = atom({ plugin: 'brand-ai-panel', key: 'query' } as const, '', { shape: 'query-1' })
-const values = atom({ plugin: 'brand-ai-panel', key: 'values' } as const, {} as FormValues, { shape: 'values-1' })
-const stage = atom({ plugin: 'brand-ai-panel', key: 'stage' } as const, '', { shape: 'stage-2' })
-const qi = atom({ plugin: 'brand-ai-panel', key: 'qi' } as const, 0, { shape: 'qi-1' })
-const home = atom({ plugin: 'brand-ai-panel', key: 'home' } as const, '', { shape: 'home-1' })
+const finished = atom({ plugin: 'brand-ai', key: 'finished' } as const, [] as string[], { shape: 'finished-1' })
+const tick = atom({ plugin: 'brand-ai', key: 'tick' } as const, 0, { shape: 'tick-1' })
+const group = atom({ plugin: 'brand-ai', key: 'group' } as const, 'brand', { shape: 'group-1' })
+const open = atom({ plugin: 'brand-ai', key: 'open' } as const, '', { shape: 'open-1' })
+const query = atom({ plugin: 'brand-ai', key: 'query' } as const, '', { shape: 'query-1' })
+const values = atom({ plugin: 'brand-ai', key: 'values' } as const, {} as FormValues, { shape: 'values-1' })
+const stage = atom({ plugin: 'brand-ai', key: 'stage' } as const, '', { shape: 'stage-2' })
+const qi = atom({ plugin: 'brand-ai', key: 'qi' } as const, 0, { shape: 'qi-1' })
+const home = atom({ plugin: 'brand-ai', key: 'home' } as const, '', { shape: 'home-1' })
 const NO_RUN: CaptureRun = { isActive: false, isAsking: false, pages: 0, lastPage: '', written: [], folder: '', startedAt: 0, endedAt: 0 }
-const run = atom({ plugin: 'brand-ai-panel', key: 'run' } as const, NO_RUN, { shape: 'run-1' })
+const run = atom({ plugin: 'brand-ai', key: 'run' } as const, NO_RUN, { shape: 'run-1' })
 const NO_TASK: TaskRun = { id: '', title: '', isActive: false, isAsking: false, activity: [], preview: '', files: [], summary: '', isError: false, startedAt: 0, endedAt: 0 }
-const task = atom({ plugin: 'brand-ai-panel', key: 'task' } as const, NO_TASK, { shape: 'task-1' })
-const milestones = atom({ plugin: 'brand-ai-panel', key: 'milestones' } as const, {} as Milestones, { shape: 'milestones-1' })
-const turnSkills = atom({ plugin: 'brand-ai-panel', key: 'turnSkills' } as const, [] as string[], { shape: 'turnSkills-1' })
-const thumbs = atom({ plugin: 'brand-ai-panel', key: 'thumbs' } as const, {} as Record<string, string>, { shape: 'thumbs-1' })
+const task = atom({ plugin: 'brand-ai', key: 'task' } as const, NO_TASK, { shape: 'task-1' })
+const milestones = atom({ plugin: 'brand-ai', key: 'milestones' } as const, {} as Milestones, { shape: 'milestones-1' })
+const turnSkills = atom({ plugin: 'brand-ai', key: 'turnSkills' } as const, [] as string[], { shape: 'turnSkills-1' })
+const thumbs = atom({ plugin: 'brand-ai', key: 'thumbs' } as const, {} as Record<string, string>, { shape: 'thumbs-1' })
 
 const BRAND_FILES = ['BRAND.md', 'BRAND-VOICE.md', 'design.md', 'COMPETITORS.md', 'BRAND-QUESTIONS.md', 'BRAND-HOME.md', 'BRAND.html']
 
@@ -33,50 +33,104 @@ type Field =
   | { id: string; label: string; kind: 'select'; options: readonly string[] }
 
 type Skill = {
-  id: string            // the skill's own name
-  group: string
+  id: string            // the form's own id
+  group: string         // the door (or 'helpers') that answers it
+  via: string           // who answers, in the person's words
   title: string         // what a person wants done
   desc: string          // one plain sentence
   needsBrand?: true     // reads BRAND.md first
   fields: readonly Field[]
-  prompt: (v: Record<string, string>) => string
+  prompt: (v: Record<string, string>) => string   // the door's own words (skills/start/references/doors.md)
 }
 
+/** The seven doors' six job doors, then the helpers: the same map as skills/start/references/doors.md. */
 const GROUPS = [
   { id: 'brand', label: 'Brand' },
-  { id: 'content', label: 'Content' },
-  { id: 'pages', label: 'Pages' },
-  { id: 'campaigns', label: 'Campaigns' },
-  { id: 'audits', label: 'Audits' },
-  { id: 'tracking', label: 'Tracking' },
+  { id: 'theme', label: 'Theme' },
+  { id: 'voice', label: 'Voice' },
+  { id: 'page', label: 'Pages' },
+  { id: 'campaign', label: 'Campaigns' },
+  { id: 'blog', label: 'Blog' },
+  { id: 'helpers', label: 'Helpers' },
 ] as const
 
 const opt = (v: string | undefined, text: string) => (v ? text : '')
 
+// Every prompt is a sentence the door it names answers, so a button and a typed request reach the same place.
+// The trigger tests in plugins/brand-ai/evals check those sentences (scripts/build-door-evals.py).
 const SKILLS: readonly Skill[] = [
-  // Brand
-  { id: 'brand-capture', group: 'brand', title: 'Learn my brand', desc: 'Reads your website and any brand book, then writes the brand files every other skill uses.',
+  // Brand door
+  { id: 'brand-setup', group: 'brand', via: 'the brand door', title: 'Set up my brand', desc: 'Reads your website and any brand book, then writes the brand file every other skill uses.',
     fields: [
       { id: 'site', label: 'Website or store', kind: 'text', placeholder: 'example.com', required: true },
       { id: 'book', label: 'Brand book (optional)', kind: 'text', placeholder: 'A link or a file path' },
-      { id: 'staging', label: 'Staging theme (optional)', kind: 'text', placeholder: 'Its name or ID' },
+      { id: 'staging', label: 'Preview theme (optional)', kind: 'text', placeholder: 'Its name or ID' },
     ],
-    prompt: v => `Capture the brand for ${v.site}.${opt(v.book, ` The brand book is ${v.book}.`)}${opt(v.staging, ` The staging theme is ${v.staging}.`)}` },
-  { id: 'voice-builder', group: 'brand', title: 'Define how we sound', desc: 'A short guided wizard that sets your brand voice, one question at a time.', needsBrand: true,
-    fields: [{ id: 'depth', label: 'How much material to use', kind: 'select', options: ['Regular', 'Minimal', 'Maximal'] }],
-    prompt: v => `Set up the brand voice. Use the ${(v.depth ?? 'Regular').toLowerCase()} amount of material.` },
-  { id: 'styles-builder', group: 'brand', title: 'Set up colours and fonts', desc: 'Puts your brand colours, type, spacing and buttons into the staging theme.', needsBrand: true,
+    prompt: v => `Set up my brand from ${v.site}.${opt(v.book, ` The brand book is ${v.book}.`)}${opt(v.staging, ` The preview theme is ${v.staging}.`)}` },
+  { id: 'brand-store', group: 'brand', via: 'the brand door', title: 'Set up store defaults', desc: 'Shipping, discounts, who approves and the blog byline, asked once so a campaign never asks again.', needsBrand: true,
+    fields: [], prompt: () => 'Set up our store defaults.' },
+  { id: 'brand-show', group: 'brand', via: 'the brand door', title: 'Show my brand', desc: 'What the brand file says: who you are, how you sound, what never to claim.', needsBrand: true,
+    fields: [], prompt: () => 'Show me our brand.' },
+
+  // Theme door
+  { id: 'theme-match', group: 'theme', via: 'the theme door', title: 'Make the site match our brand', desc: 'Your brand colours and fonts on the preview, with a contrast check.', needsBrand: true,
+    fields: [{ id: 'scope', label: 'Change', kind: 'select', options: ['Colours and fonts', 'Colours only', 'Buttons only'] }],
+    prompt: v => (v.scope === 'Buttons only' ? 'Make the buttons our brand colour.' : v.scope === 'Colours only' ? 'Make the site match our brand colours.' : 'Make the site match our brand.') },
+  { id: 'theme-full', group: 'theme', via: 'the theme door', title: 'Full style setup', desc: 'Colours, type, spacing and buttons set up so the theme is ready to build on.', needsBrand: true,
     fields: [
-      { id: 'from', label: 'Based on', kind: 'select', options: ['My brand files', 'A brand book', 'A reference store'] },
+      { id: 'from', label: 'Based on', kind: 'select', options: ['My brand file', 'A brand book', 'A reference store'] },
       { id: 'ref', label: 'Brand book or store (if any)', kind: 'text', placeholder: 'A link or a file path' },
     ],
-    prompt: v => `Set up the brand's colors and fonts in the theme${v.from && v.from !== 'My brand files' && v.ref ? `, based on ${v.from.toLowerCase()}: ${v.ref}` : ''}.` },
-  { id: 'competitor-research', group: 'brand', title: 'Research competitors', desc: 'Compares your top 3 competitors on prices, offers, content and positioning.', needsBrand: true,
-    fields: [{ id: 'names', label: 'Competitors (optional)', kind: 'text', placeholder: 'Leave empty to use the ones in BRAND.md' }],
-    prompt: v => `Research the competitors${opt(v.names, `: ${v.names}`)}.` },
+    prompt: v => `Set up the full style so the theme is ready to build on${v.from && v.from !== 'My brand file' && v.ref ? `, based on ${v.from.toLowerCase()}: ${v.ref}` : ''}.` },
 
-  // Content
-  { id: 'blog-generator', group: 'content', title: 'Write a blog post', desc: 'Researches and writes a post in your voice, saved as a hidden draft.', needsBrand: true,
+  // Voice door
+  { id: 'voice-build', group: 'voice', via: 'the voice door', title: 'Make it sound like us', desc: 'A short set of questions, one at a time, that sets your brand voice.', needsBrand: true,
+    fields: [{ id: 'depth', label: 'How much material to use', kind: 'select', options: ['Regular', 'Minimal', 'Maximal'] }],
+    prompt: v => `Make it sound like us. Use the ${(v.depth ?? 'Regular').toLowerCase()} amount of material.` },
+  { id: 'voice-write', group: 'voice', via: 'the voice door', title: 'Write copy', desc: 'On-brand words for a page section, an email, ads or captions.', needsBrand: true,
+    fields: [
+      { id: 'surface', label: 'For', kind: 'select', options: ['Homepage hero', 'Product page', 'Collection page', 'Announcement bar', 'About page', 'Email', 'Social captions', 'Ads'] },
+      { id: 'about', label: 'About', kind: 'text', placeholder: 'For example: the new Winter Blend', required: true },
+    ],
+    prompt: v => `Write the ${(v.surface ?? 'Homepage hero').toLowerCase()} copy about ${v.about}.` },
+
+  // Page door
+  { id: 'page-tighten', group: 'page', via: 'the page door', title: 'Tighten up a page', desc: 'Reviews a page, ranks small brand and conversion fixes, and applies the ones you pick on the preview.', needsBrand: true,
+    fields: [{ id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true }],
+    prompt: v => `Tighten up ${v.page}.` },
+  { id: 'page-review', group: 'page', via: 'the page door', title: 'What should we fix?', desc: 'Finds where a page falls short for its goal and ranks what to fix. Changes nothing.',
+    fields: [
+      { id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true },
+      { id: 'goal', label: 'Its goal (optional)', kind: 'text', placeholder: 'For example: book a consultation' },
+    ],
+    prompt: v => `What should we fix on ${v.page}?${opt(v.goal, ` Its goal is: ${v.goal}.`)}` },
+  { id: 'page-change', group: 'page', via: 'the page door', title: 'Change a page', desc: 'Words, images, links, layout or style on one page, on the preview.', needsBrand: true,
+    fields: [
+      { id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true },
+      { id: 'change', label: 'What to change', kind: 'text', placeholder: 'For example: move the reviews above the FAQ', required: true, rows: 2 },
+    ],
+    prompt: v => `On ${v.page}: ${v.change}` },
+  { id: 'page-new', group: 'page', via: 'the page door', title: 'Make a new page', desc: "A page or a reusable landing page template, built from your theme's own sections on the preview.", needsBrand: true,
+    fields: [
+      { id: 'kind', label: 'Kind', kind: 'select', options: ['A page', 'A landing page template'] },
+      { id: 'about', label: 'For', kind: 'text', placeholder: 'For example: our new collection', required: true },
+    ],
+    prompt: v => (v.kind === 'A landing page template' ? `Make a landing page template for ${v.about}.` : `Make a page for ${v.about}.`) },
+
+  // Campaign door
+  { id: 'campaign-launch', group: 'campaign', via: 'the campaign door', title: 'Launch a campaign', desc: 'From one sentence to a dated plan, the campaign on the preview, and email drafts.', needsBrand: true,
+    fields: [
+      { id: 'what', label: 'Campaign', kind: 'text', placeholder: 'For example: a Black Friday sale, 25% off sitewide', required: true },
+      { id: 'when', label: 'Dates (optional)', kind: 'text', placeholder: 'For example: Friday 27 November to Monday 30 November' },
+    ],
+    prompt: v => `Launch ${v.what}${opt(v.when, `: ${v.when}`)}.` },
+  { id: 'campaign-home', group: 'campaign', via: 'the campaign door', title: 'Put the sale on the homepage', desc: 'The announcement bar and the homepage hero for a sale that is already planned.', needsBrand: true,
+    fields: [], prompt: () => 'Put the sale on the homepage.' },
+  { id: 'campaign-stop', group: 'campaign', via: 'the campaign door', title: 'End a campaign', desc: 'Takes the sale down on the preview and puts the site back as it was.',
+    fields: [], prompt: () => 'The sale is over.' },
+
+  // Blog door
+  { id: 'blog-write', group: 'blog', via: 'the blog door', title: 'Write a blog post', desc: 'Researches and writes a post in your voice, saved as a hidden draft.', needsBrand: true,
     fields: [
       { id: 'topic', label: 'Topic', kind: 'text', placeholder: 'For example: how to choose a cold brew roast', required: true },
       { id: 'intent', label: 'Purpose', kind: 'select', options: ['Search and AI visibility', 'Education and support', 'Brand and journal', 'Promotion or launch'] },
@@ -84,104 +138,44 @@ const SKILLS: readonly Skill[] = [
       { id: 'delivery', label: 'Deliver as', kind: 'select', options: ['Hidden Shopify draft', 'HTML to paste'] },
       { id: 'mode', label: 'How', kind: 'select', options: ['Guided: show me the outline first', 'Fully automated'] },
     ],
-    prompt: v => `Write a blog post for my store about ${v.topic}. Intent: ${v.intent ?? 'Search and AI visibility'}. Media: ${v.media ?? 'Pick free stock photos for me'}. Delivery: ${v.delivery ?? 'Hidden Shopify draft'}. Mode: ${(v.mode ?? 'Guided').startsWith('Guided') ? 'guided' : 'fully automated'}.` },
-  { id: 'blog-rewriter', group: 'content', title: 'Rewrite an article', desc: 'Puts an existing article into your voice and saves it as a hidden draft.', needsBrand: true,
+    prompt: v => `Write a blog post about ${v.topic}. Intent: ${v.intent ?? 'Search and AI visibility'}. Media: ${v.media ?? 'Pick free stock photos for me'}. Delivery: ${v.delivery ?? 'Hidden Shopify draft'}. Mode: ${(v.mode ?? 'Guided').startsWith('Guided') ? 'guided' : 'fully automated'}.` },
+  { id: 'blog-rewrite', group: 'blog', via: 'the blog door', title: 'Rewrite an article', desc: 'Puts an existing article into your voice and saves it as a hidden draft.', needsBrand: true,
     fields: [
       { id: 'source', label: 'Article', kind: 'text', placeholder: 'A link, Google Doc or file path', required: true },
       { id: 'depth', label: 'How much to change', kind: 'select', options: ['Reword', 'Match', 'Restructure', 'Reimagine'] },
     ],
-    prompt: v => `Rewrite this article for the blog in our voice: ${v.source}. Depth: ${v.depth ?? 'Reword'}.` },
-  { id: 'blog-autopilot', group: 'content', title: 'Plan my blog', desc: 'Decides when to post and what to cover next, then hands off to the writer.', needsBrand: true,
+    prompt: v => `Rewrite this article in our voice: ${v.source}. Depth: ${v.depth ?? 'Reword'}.` },
+  { id: 'blog-plan', group: 'blog', via: 'the blog door', title: 'Plan my blog', desc: 'Decides when to post and what to cover next, then hands off to the writer.', needsBrand: true,
     fields: [], prompt: () => 'What should we blog about this week?' },
-  { id: 'copywriter', group: 'content', title: 'Write copy', desc: 'On-brand words for a page section, an email, ads or captions.', needsBrand: true,
-    fields: [
-      { id: 'surface', label: 'For', kind: 'select', options: ['Homepage hero', 'Product page', 'Collection page', 'Announcement bar', 'About page', 'Email', 'Social captions', 'Ads'] },
-      { id: 'about', label: 'About', kind: 'text', placeholder: 'For example: the new Winter Blend', required: true },
-    ],
-    prompt: v => `Write ${(v.surface ?? 'Homepage hero').toLowerCase()} copy about ${v.about}.` },
-  { id: 'fact-check', group: 'content', title: 'Check the facts', desc: 'Checks every claim in a post or copy, with extra care for regulated claims.',
-    fields: [{ id: 'what', label: 'What to check', kind: 'text', placeholder: 'A link, a file path, or paste the text', required: true, rows: 3 }],
-    prompt: v => `Fact-check this: ${v.what}` },
-  { id: 'seo-audit', group: 'content', title: 'Check a published post', desc: 'Checks a live post for search and AI answers, then tracks its rankings.',
+  { id: 'blog-check', group: 'blog', via: 'the blog door', title: 'Check a published post', desc: 'Checks a live post for search and AI answers, then tracks its rankings.',
     fields: [{ id: 'url', label: 'Post link', kind: 'text', placeholder: 'https://', required: true }],
-    prompt: v => `I published the post. Run the SEO audit on ${v.url}.` },
+    prompt: v => `I published the post: ${v.url}` },
 
-  // Pages
-  { id: 'page-audit', group: 'pages', title: 'Audit a page', desc: 'Finds where a page falls short for its goal and ranks what to fix. Changes nothing.',
+  // Helpers: shared abilities the doors call, also reachable by a direct sentence
+  { id: 'competitors', group: 'helpers', via: 'the competitors helper', title: 'Research our competitors', desc: 'Compares your top competitors on prices, offers, content and positioning.', needsBrand: true,
+    fields: [{ id: 'names', label: 'Competitors (optional)', kind: 'text', placeholder: 'Leave empty to use the ones in the brand file' }],
+    prompt: v => `Research our competitors${opt(v.names, `: ${v.names}`)}.` },
+  { id: 'fact-check', group: 'helpers', via: 'the fact-check helper', title: 'Check the facts', desc: 'Checks every claim in a post or copy, with extra care for regulated claims.',
+    fields: [{ id: 'what', label: 'What to check', kind: 'text', placeholder: 'A link, a file path, or paste the text', required: true, rows: 3 }],
+    prompt: v => `Fact-check this before we publish: ${v.what}` },
+  { id: 'scraper', group: 'helpers', via: 'the scraper helper', title: 'Look at a page', desc: "A quick summary of a page's words and layout on desktop and phone. Read-only.",
+    fields: [{ id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true }],
+    prompt: v => `What does ${v.page} look like on mobile?` },
+  { id: 'templates', group: 'helpers', via: 'the templates helper', title: 'See our templates', desc: 'The page templates the theme already has, and which ones are good to start from.',
+    fields: [], prompt: () => 'What page templates do we have?' },
+  { id: 'a11y', group: 'helpers', via: 'the a11y helper', title: 'Check speed and accessibility', desc: 'Lighthouse, Theme Inspector and Theme Check, as a plain-language scorecard.',
     fields: [
       { id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true },
-      { id: 'goal', label: 'Its goal (optional)', kind: 'text', placeholder: 'For example: book a consultation' },
+      { id: 'lanes', label: 'Check', kind: 'select', options: ['Accessibility', 'Speed', 'Both'] },
     ],
-    prompt: v => `Audit ${v.page}.${opt(v.goal, ` Its goal is: ${v.goal}.`)}` },
-  { id: 'page-edit-content', group: 'pages', title: 'Change words or images', desc: 'Edits headlines, text, buttons, images or links on the staging theme.', needsBrand: true,
-    fields: [
-      { id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true },
-      { id: 'change', label: 'What to change', kind: 'text', placeholder: 'For example: rewrite the hero headline in our voice', required: true, rows: 2 },
-    ],
-    prompt: v => `On ${v.page}: ${v.change}` },
-  { id: 'page-edit-design', group: 'pages', title: 'Change layout or style', desc: 'Moves sections, spacing, colours or buttons on the staging theme.', needsBrand: true,
-    fields: [
-      { id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true },
-      { id: 'change', label: 'What to change', kind: 'text', placeholder: 'For example: make the hero shorter on mobile', required: true, rows: 2 },
-    ],
-    prompt: v => `On ${v.page}: ${v.change}` },
-  { id: 'page-create', group: 'pages', title: 'Build a new page', desc: "Builds a page or section from your theme's own sections, on the staging theme.", needsBrand: true,
-    fields: [
-      { id: 'kind', label: 'Kind', kind: 'select', options: ['Landing page', 'Service page', 'Location page', 'New section on a page'] },
-      { id: 'about', label: 'For', kind: 'text', placeholder: 'For example: the Winter Blend launch', required: true },
-    ],
-    prompt: v => `Build a ${(v.kind ?? 'Landing page').toLowerCase()} for ${v.about}.` },
-  { id: 'theme-editor', group: 'pages', title: 'Match the theme to my brand', desc: 'Maps your brand colours (and fonts) onto the theme, with a contrast check.', needsBrand: true,
-    fields: [{ id: 'scope', label: 'Change', kind: 'select', options: ['Colours', 'Colours and fonts'] }],
-    prompt: v => `Make the site match our brand guide: ${(v.scope ?? 'Colours').toLowerCase()}.` },
-  { id: 'site-reader', group: 'pages', title: 'Read any web page', desc: "A quick summary of a page's words and layout on desktop and phone. Read-only.",
-    fields: [{ id: 'url', label: 'Page link', kind: 'text', placeholder: 'https://', required: true }],
-    prompt: v => `Read this page: ${v.url}` },
-
-  // Campaigns
-  { id: 'campaign-launcher', group: 'campaigns', title: 'Plan a campaign', desc: 'From one sentence to a plan, banner, landing page and email drafts.', needsBrand: true,
-    fields: [
-      { id: 'what', label: 'Campaign', kind: 'text', placeholder: 'For example: 20% off for Black Friday', required: true },
-      { id: 'when', label: 'Dates (optional)', kind: 'text', placeholder: 'For example: Nov 25 to Dec 1' },
-    ],
-    prompt: v => `Plan a campaign: ${v.what}.${opt(v.when, ` Dates: ${v.when}.`)}` },
-  { id: 'campaign-page', group: 'campaigns', title: 'Build a sale page', desc: 'A campaign landing page with the offer, end date and one button up front.', needsBrand: true,
-    fields: [
-      { id: 'offer', label: 'Offer', kind: 'text', placeholder: 'For example: Winter Blend, 15% off', required: true },
-      { id: 'ends', label: 'Ends (optional)', kind: 'text', placeholder: 'For example: Dec 1' },
-    ],
-    prompt: v => `Build a campaign landing page for ${v.offer}.${opt(v.ends, ` It ends ${v.ends}.`)}` },
-
-  // Audits
-  { id: 'theme-audit', group: 'audits', title: 'Check speed and accessibility', desc: 'Lighthouse, Theme Inspector and Theme Check, as a plain-language scorecard.',
-    fields: [
-      { id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true },
-      { id: 'lanes', label: 'Check', kind: 'select', options: ['Everything', 'Speed only', 'Accessibility only', 'SEO only'] },
-      { id: 'fix', label: 'Then', kind: 'select', options: ['Report only', 'Report, then fix on staging after I approve'] },
-    ],
-    prompt: v => `Audit ${v.page}: ${(v.lanes ?? 'Everything') === 'Everything' ? 'all lanes' : (v.lanes ?? '').toLowerCase()}. ${(v.fix ?? 'Report only') === 'Report only' ? 'Read-only, no fixes.' : 'Then propose fixes and apply them on the staging theme after I approve.'}` },
-  { id: 'cro-audit', group: 'audits', title: 'Find lost sales', desc: 'A conversion audit that says what to fix, test or research. Changes nothing.',
-    fields: [
-      { id: 'page', label: 'Page or store', kind: 'text', placeholder: 'A link, or "the store"', required: true },
-      { id: 'depth', label: 'Depth', kind: 'select', options: ['Quick audit', 'Full audit'] },
-    ],
-    prompt: v => `Run a ${(v.depth ?? 'Quick audit').toLowerCase()} CRO audit on ${v.page}.` },
-
-  // Tracking
-  { id: 'analytics-audit', group: 'tracking', title: 'Audit tracking', desc: "Lists every tag, what it sends, and what's broken or doubled. Changes nothing.",
-    fields: [
-      { id: 'site', label: 'Website', kind: 'text', placeholder: 'example.com', required: true },
-      { id: 'depth', label: 'Depth', kind: 'select', options: ['Tagging audit', 'Full audit, across privacy states'] },
-    ],
-    prompt: v => `Audit the tagging on ${v.site}: ${(v.depth ?? 'Tagging audit').toLowerCase()}.` },
-  { id: 'analytics-setup', group: 'tracking', title: 'Fix tracking', desc: 'Works through your tracking problems with approved, tested fixes.',
-    fields: [{ id: 'issues', label: "What's wrong", kind: 'text', placeholder: 'For example: Meta shows more purchases than Shopify', required: true, rows: 3 }],
-    prompt: v => `Fix our analytics. The problems: ${v.issues}` },
-  { id: 'analytics-cleanup', group: 'tracking', title: 'Clean up tags', desc: 'Removes dead, doubled or leftover tags without touching conversions.',
-    fields: [{ id: 'depth', label: 'Kind', kind: 'select', options: ['Quick cleanup', 'Deep tag cleanup'] }],
-    prompt: v => `${v.depth ?? 'Quick cleanup'} of our tags.` },
-  { id: 'analytics-guardrails', group: 'tracking', title: 'Keep tracking working', desc: 'A register of what depends on what, and checks that catch breakage early.',
-    fields: [], prompt: () => 'Set up analytics guardrails for the store.' },
+    prompt: v => ((v.lanes ?? 'Accessibility') === 'Speed' ? `Why is ${v.page} slow?` : (v.lanes ?? 'Accessibility') === 'Both' ? `Is ${v.page} accessible, and why is it slow?` : `Is ${v.page} accessible?`) },
+  { id: 'cro', group: 'helpers', via: 'the analytics helper (cro-audit add-on)', title: 'Find lost sales', desc: 'A conversion audit that says what to fix, test or research. Changes nothing.',
+    fields: [{ id: 'page', label: 'Page or store', kind: 'text', placeholder: 'A link, or "the homepage"', required: true }],
+    prompt: v => `Run a full CRO audit on ${v.page}.` },
+  { id: 'tracking', group: 'helpers', via: 'the analytics helper (analytics add-on)', title: 'Audit our tracking', desc: "Lists every tag, what it sends, and what's broken or doubled. Changes nothing.",
+    fields: [], prompt: () => 'Audit our tracking.' },
+  { id: 'results', group: 'helpers', via: 'the analytics helper', title: 'How did the campaign do?', desc: 'Sales, visits and conversion for the last campaign, read from the store.',
+    fields: [], prompt: () => 'How did the campaign do?' },
 ]
 
 // ---------------------------------------------------------------- brand files
@@ -189,7 +183,12 @@ const SKILLS: readonly Skill[] = [
 const short = (skill: string) => skill.split(':').pop() ?? skill
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s)
-const dirOf = (p: string) => p.replace(/\/[^/]+$/, '')
+/** Paths with forward slashes: Windows tools report `C:\\x\\y`, the panel compares `C:/x/y`. */
+const norm = (p: string) => p.replace(/\\/g, '/')
+/** An absolute path: `/x` on macOS and Linux, `C:/x` on Windows. */
+const isAbs = (p: string) => /^([A-Za-z]:)?\//.test(p)
+const baseName = (p: string) => norm(p).split('/').pop() ?? p
+const dirOf = (p: string) => norm(p).replace(/\/[^/]+$/, '')
 
 /** The files a capture writes, in the order a person reads them. */
 const OUTPUTS = [
@@ -244,9 +243,11 @@ async function findBrands($: any, extra: readonly string[] = []): Promise<{ fold
   for (const dir of extra) if (dir) await add(dir)
   let cwd = ''
   try { cwd = String((await $.session.cwd()) ?? '') } catch { /* no session folder */ }
-  if (!cwd.startsWith('/')) cwd = String((await $.env.get('PWD')) ?? '')
-  if (cwd.startsWith('/')) await add(cwd)   // an absolute path, so progress is never shared between projects
-  const base = (await $.env.get('BRAND_AI_HOME')) || `${await $.env.get('HOME')}/.brand-ai`
+  cwd = norm(cwd)
+  if (!isAbs(cwd)) cwd = norm(String((await $.env.get('PWD')) ?? ''))
+  if (isAbs(cwd)) await add(cwd)   // an absolute path, so progress is never shared between projects
+  const userHome = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE')) || ''
+  const base = norm((await $.env.get('BRAND_AI_HOME')) || `${userHome}/.brand-ai`)
   try {
     for (const e of await $.fs.list(`${base}/brands`)) if (e.kind === 'dir') await add(`${base}/brands/${e.name}`)
   } catch { /* no central folder yet */ }
@@ -385,13 +386,16 @@ const withDefaults = (s: Skill, v: Record<string, string>) => {
 }
 
 function matches(s: Skill, q: string) {
-  const hay = `${s.title} ${s.desc} ${s.id}`.toLowerCase()
+  const hay = `${s.title} ${s.desc} ${s.id} ${s.via}`.toLowerCase()
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))
 }
 
 // ---------------------------------------------------------------- the guided flow
 
-/** The brand score: each kind of work is worth points, bigger work more. They add up to 100. */
+/**
+ * The brand score: each kind of work is worth points, bigger work more. They add up to 100.
+ * Scored by the skills that do the work (a door hands each request to one of them), by short name.
+ */
 const SCORE = [
   { id: 'capture', label: 'Learn your brand', points: 20, skills: ['brand-capture'] },
   { id: 'landing', label: 'Build an on-brand landing page', points: 18, skills: ['page-create', 'campaign-page'] },
@@ -404,7 +408,7 @@ const SCORE = [
   { id: 'cro', label: 'Find lost sales', points: 5, skills: ['cro-audit'] },
   { id: 'voice', label: 'Define how you sound', points: 4, skills: ['voice-builder', 'copywriter'] },
   { id: 'edit', label: 'Edit a page', points: 4, skills: ['page-edit-content', 'page-edit-design'] },
-  { id: 'checks', label: 'Check facts and search', points: 3, skills: ['fact-check', 'seo-audit'] },
+  { id: 'checks', label: 'Check facts and search', points: 3, skills: ['fact-check', 'fact-checker', 'seo-audit'] },
   { id: 'tracking', label: 'Check your tracking', points: 2, skills: ['analytics-audit', 'analytics-setup', 'analytics-cleanup', 'analytics-guardrails'] },
 ] as const
 
@@ -416,7 +420,7 @@ const scoreOf = (reached: ReadonlySet<string>) => Math.min(100, SCORE.reduce((n,
 const QUESTIONS = [
   { id: 'site', title: "What's your brand's website?", help: 'Your store or website address. Claude reads its public pages.', placeholder: 'example.com', required: true },
   { id: 'book', title: 'Do you have a brand book?', help: 'A link or file path to brand guidelines. Skip if you have none.', placeholder: 'A link or a file path' },
-  { id: 'staging', title: 'Which theme should changes go to?', help: 'An unpublished staging theme. Skip and Claude helps you pick or make one.', placeholder: 'Its name or ID' },
+  { id: 'staging', title: 'Which theme should changes go to?', help: 'The preview: an unpublished copy of your theme where every change lands first. Skip and Claude helps you pick or make one.', placeholder: 'Its name or ID' },
   { id: 'competitors', title: 'Who are your top 3 competitors?', help: 'Brands your customers compare you with.', placeholder: 'For example: Brand A, Brand B, Brand C' },
   { id: 'inspirations', title: 'Which brands do you admire?', help: '2 or 3 brands outside your market whose style you like.', placeholder: 'For example: Aesop, Glossier' },
   { id: 'approvers', title: 'Who approves brand decisions and copy?', help: 'So Claude knows whose sign-off a change needs.', placeholder: 'For example: Dana (owner) approves both' },
@@ -433,20 +437,20 @@ type Preset = {
 }
 
 const PRESETS: readonly Preset[] = [
-  { id: 'theme', milestone: 'theme', title: 'Apply my brand to the theme', desc: 'Your colours, fonts and buttons, set on a staging copy of your theme.',
-    prompt: () => "Set up the brand's colors and fonts in the staging theme. When it is done, give me the preview link." },
-  { id: 'landing', milestone: 'landing', title: 'Build an on-brand landing page', desc: "A new page from your theme's own sections, in your voice, on the staging theme.",
+  { id: 'theme', milestone: 'theme', title: 'Apply my brand to the theme', desc: 'Your colours, fonts and buttons, set on the preview of your theme.',
+    prompt: () => 'Make the site match our brand. When it is done, give me the preview link.' },
+  { id: 'landing', milestone: 'landing', title: 'Build an on-brand landing page', desc: "A new page from your theme's own sections, in your voice, on the preview.",
     field: { label: 'What is the page for?', placeholder: 'For example: the winter gift guide', required: true },
-    prompt: v => `Build a landing page for ${v}. Put it on the staging theme and give me the preview link.` },
+    prompt: v => `Make a page for ${v}. When it is done, give me the preview link.` },
   { id: 'audit', milestone: 'audit', title: 'Audit a page', desc: 'What holds a page back, and what to fix first. Changes nothing.',
     field: { label: 'Which page?', placeholder: 'the homepage', fallback: 'the homepage' },
-    prompt: v => `Audit ${v}.` },
+    prompt: v => `What should we fix on ${v}?` },
   { id: 'blog', milestone: 'blog', title: 'Write a blog post', desc: 'Researched, in your voice, saved as a hidden draft.',
     field: { label: 'Topic', placeholder: 'For example: how to choose a facial', required: true },
-    prompt: v => `Write a blog post for my store about ${v}. Guided mode, delivered as a hidden Shopify draft.` },
+    prompt: v => `Write a blog post about ${v}. Guided mode, delivered as a hidden Shopify draft.` },
   { id: 'campaign', milestone: 'campaign', title: 'Plan a campaign', desc: 'A plan, banner, sale page and email drafts from one sentence.',
-    field: { label: 'The campaign', placeholder: 'For example: 20% off for Black Friday', required: true },
-    prompt: v => `Plan a campaign: ${v}.` },
+    field: { label: 'The campaign', placeholder: 'For example: a Black Friday sale, 25% off sitewide', required: true },
+    prompt: v => `Launch ${v}.` },
 ]
 
 const PREVIEW_RE = /https?:\/\/[^\s)<>"'`\]]*preview_theme_id=\d+[^\s)<>"'`\]]*/
@@ -457,9 +461,9 @@ function describeTool(tool: string, e: Record<string, unknown>): string {
     case 'WebFetch': return 'Reading ' + clip(s('url').replace(/^https?:\/\//, ''), 48)
     case 'WebSearch': return 'Searching: ' + clip(s('query'), 44)
     case 'Bash': return clip(s('description') || 'Running a command', 56)
-    case 'Write': return 'Writing ' + (s('file_path').split('/').pop() ?? '')
-    case 'Edit': return 'Updating ' + (s('file_path').split('/').pop() ?? '')
-    case 'Read': return 'Reading ' + (s('file_path').split('/').pop() ?? '')
+    case 'Write': return 'Writing ' + baseName(s('file_path'))
+    case 'Edit': return 'Updating ' + baseName(s('file_path'))
+    case 'Read': return 'Reading ' + baseName(s('file_path'))
     case 'Glob': case 'Grep': return 'Looking through the files'
     case 'Skill': return 'Using ' + short(s('skill'))
     case 'AskUserQuestion': return 'Asking you something in the chat'
@@ -658,27 +662,95 @@ function doneSvg(t: TaskRun, thumb: string): string {
   ${t.isError ? `<text x="36" y="47" text-anchor="middle" ${FONT} font-size="16" font-weight="700" fill="#fff">!</text>` : `<path d="M29 42 l5 5 l9 -10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}
   <text x="62" y="37" ${FONT} font-size="10" font-weight="700" letter-spacing="1.2" fill="${t.isError ? '#b4532c' : GREEN}">${t.isError ? 'STOPPED' : 'READY TO REVIEW'}</text>
   <text x="62" y="56" ${FONT} font-size="15" font-weight="700" fill="${INK}">${esc(clip(t.title, 34))}</text>
-  <text x="62" y="80" ${FONT} font-size="10.5" fill="${MUTE}">${t.isError ? 'See the chat for what happened.' : hasPage ? 'On your staging theme. Your live store is untouched.' : 'See the files below and the chat.'}</text>
+  <text x="62" y="80" ${FONT} font-size="10.5" fill="${MUTE}">${t.isError ? 'See the chat for what happened.' : hasPage ? 'On the preview. Your live store has not changed.' : 'See the files below and the chat.'}</text>
   ${hasPage ? windowSvg(20, 98, 320, 196, t.preview, thumb) : ''}
 </svg>`
 }
 
 // ---------------------------------------------------------------- page pictures
 
+/** The operating system the engine runs on: macos, windows, wsl, linux or unknown. */
+async function platformOf($: any): Promise<string> {
+  try { return String((await $.session.info())?.platform ?? '') } catch { return '' }
+}
+
+const toWin = (p: string) => p.replace(/\//g, '\\')
+
+/** The command that opens a file, a folder (reveal) or a link with the system's own app. */
+function openArgv(os: string, path: string, reveal: boolean): string[] {
+  const isUrl = /^https?:\/\//.test(path)
+  if (os === 'windows') {
+    if (isUrl) return ['rundll32.exe', 'url.dll,FileProtocolHandler', path]
+    return reveal ? ['explorer.exe', `/select,${toWin(path)}`] : ['explorer.exe', toWin(path)]
+  }
+  if (os === 'linux' || os === 'wsl') return ['xdg-open', reveal && !isUrl ? dirOf(path) : path]
+  return reveal && !isUrl ? ['open', '-R', path] : ['open', path]
+}
+
+/** Chrome, else Edge: both take headless screenshots. Linux looks the name up on the PATH. */
+async function browserPath($: any, os: string): Promise<string> {
+  const local = norm(String((await $.env.get('LOCALAPPDATA')) ?? ''))
+  const candidates: Record<string, string[]> = {
+    macos: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'],
+    windows: [
+      'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+      ...(local ? [`${local}/Google/Chrome/Application/chrome.exe`] : []),
+      'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    ],
+  }
+  for (const p of candidates[os] ?? []) {
+    try { if ((await $.fs.stat(p)).kind === 'file') return p } catch { /* not here */ }
+  }
+  if (os === 'linux' || os === 'wsl') {
+    for (const name of ['google-chrome', 'chromium', 'chromium-browser']) {
+      try { if ((await $.process.run(['which', name])).exitCode === 0) return name } catch { /* not on the PATH */ }
+    }
+  }
+  return ''
+}
+
+/** Shrinks a PNG to a 640 px JPEG: sips on macOS, PowerShell's System.Drawing on Windows, ImageMagick on Linux. */
+function shrinkArgv(os: string, png: string, jpg: string): string[] {
+  if (os === 'windows') {
+    const q = (p: string) => toWin(p).replace(/'/g, "''")
+    const ps = [
+      'Add-Type -AssemblyName System.Drawing',
+      `$i = [System.Drawing.Image]::FromFile('${q(png)}')`,
+      '$w = 640; $h = [int]($i.Height * $w / $i.Width)',
+      '$b = New-Object System.Drawing.Bitmap $w, $h',
+      '$g = [System.Drawing.Graphics]::FromImage($b)',
+      "$g.InterpolationMode = 'HighQualityBicubic'",
+      '$g.DrawImage($i, 0, 0, $w, $h)',
+      "$c = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }",
+      '$p = New-Object System.Drawing.Imaging.EncoderParameters 1',
+      '$p.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]55)',
+      `$b.Save('${q(jpg)}', $c, $p)`,
+      '$g.Dispose(); $b.Dispose(); $i.Dispose()',
+    ].join('; ')
+    return ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', ps]
+  }
+  if (os === 'linux' || os === 'wsl') return ['convert', png, '-resize', '640x', '-quality', '55', jpg]
+  return ['sips', '-Z', '640', '-s', 'format', 'jpeg', '-s', 'formatOptions', '55', png, '--out', jpg]
+}
+
 const shooting = new Set<string>()
 
-/** Takes a small picture of a page with Chrome, once per address, and keeps it for the session. */
+/** Takes a small picture of a page with Chrome or Edge, once per address, and keeps it for the session. */
 async function takeThumb($: any, url: string) {
   if (!/^https?:\/\//.test(url) || shooting.has(url)) return
   if ((await read($, thumbs))[url]) return
   shooting.add(url)
   try {
-    const tmp = String((await $.env.get('TMPDIR')) || '/tmp').replace(/\/$/, '')
+    const os = await platformOf($)
+    const browser = await browserPath($, os)
+    if (!browser) return
+    const tmp = norm(String((await $.env.get('TMPDIR')) || (await $.env.get('TEMP')) || '/tmp')).replace(/\/$/, '')
     const stamp = String(Date.now())
     const png = `${tmp}/brand-ai-${stamp}.png`, jpg = `${tmp}/brand-ai-${stamp}.jpg`
-    const shot = await $.process.run(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=1280,900', `--screenshot=${png}`, url], { timeoutMs: 60000 })
+    const out = os === 'windows' ? toWin(png) : png
+    const shot = await $.process.run([browser, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=1280,900', `--screenshot=${out}`, url], { timeoutMs: 60000 })
     if (shot.exitCode !== 0) return
-    const small = await $.process.run(['sips', '-Z', '640', '-s', 'format', 'jpeg', '-s', 'formatOptions', '55', png, '--out', jpg], { timeoutMs: 30000 })
+    const small = await $.process.run(shrinkArgv(os, png, jpg), { timeoutMs: 30000 })
     if (small.exitCode !== 0) return
     const got = await $.fs.read(jpg, { as: 'bytes' })
     const base64 = typeof got === 'object' && got ? String((got as { base64?: string }).base64 ?? '') : ''
@@ -730,7 +802,7 @@ export const register: Register = on => {
       const saved = await $.store.get('milestones')
       if (saved && typeof saved === 'object') await update($, milestones, () => saved as Milestones)
     } catch { /* nothing saved yet */ }
-    await $.command.register({ name: 'brand-ai', description: 'Open the Brand AI panel: guided brand capture and tasks' })
+    await $.command.register({ name: 'brand-ai', description: 'Open the Brand AI panel: the doors, guided brand capture and tasks' })
     return ran
   })
 
@@ -775,12 +847,12 @@ export const register: Register = on => {
         await update($, task, x => ({ ...x, isAsking: false }))
       }
       if ((tool === 'Write' || tool === 'Edit') && !isError) {
-        const path = String(ev.file_path ?? '')
+        const path = norm(String(ev.file_path ?? ''))
         const file = BRAND_FILES.find(f => path.endsWith('/' + f) || path === f)
         if (file) {
           await update($, tick, n => n + 1)
-          if (file === 'BRAND.md' && path.startsWith('/')) await update($, home, () => dirOf(path))
-          await update($, run, x => (x.isActive ? { ...x, written: x.written.includes(file) ? x.written : [...x.written, file], folder: path.startsWith('/') ? dirOf(path) : x.folder } : x))
+          if (file === 'BRAND.md' && isAbs(path)) await update($, home, () => dirOf(path))
+          await update($, run, x => (x.isActive ? { ...x, written: x.written.includes(file) ? x.written : [...x.written, file], folder: isAbs(path) ? dirOf(path) : x.folder } : x))
         }
         if (/\.(md|html)$/.test(path)) await update($, task, x => (x.isActive && !x.files.includes(path) ? { ...x, files: [...x.files, path] } : x))
       }
@@ -850,9 +922,11 @@ export const register: Register = on => {
     const submit = async (text: string) => { await $.prompt.submit({ text, asUser: true }) }
     const openPath = async (path: string, reveal = false) => {
       try {
-        const res = await $.process.run(reveal ? ['open', '-R', path] : ['open', path])
-        if (res.exitCode !== 0) toast('Could not open ' + (path.split('/').pop() ?? path))
-      } catch { toast('Could not open ' + (path.split('/').pop() ?? path)) }
+        const os = await platformOf($)
+        const res = await $.process.run(openArgv(os, path, reveal))
+        // explorer.exe exits 1 even when it opened the file, so only macOS and Linux report a failure by exit code
+        if (res.exitCode !== 0 && os !== 'windows') toast('Could not open ' + baseName(path))
+      } catch { toast('Could not open ' + baseName(path)) }
     }
     const row = (key: string, kids: unknown[]) => <Box key={key} flexDirection="row" gap={1} flexWrap="wrap">{kids}</Box>
 
@@ -923,7 +997,7 @@ export const register: Register = on => {
               </Box>
             )
           })}
-          <Button key="all-skills" label="Browse all 24 skills" variant="secondary" onPress={go('skills')} />
+          <Button key="all-skills" label="All doors and helpers" variant="secondary" onPress={go('skills')} />
         </Box>
       )
     }
@@ -941,7 +1015,7 @@ export const register: Register = on => {
 
     if (screen === 'q') {
       const i = Math.min(await read($, qi), QUESTIONS.length - 1)
-      const q = QUESTIONS[i]!
+      const q: (typeof QUESTIONS)[number] & { required?: boolean } = QUESTIONS[i]!
       const a = all['capture'] ?? {}
       const val = a[q.id] ?? ''
       const last = i === QUESTIONS.length - 1
@@ -949,7 +1023,7 @@ export const register: Register = on => {
         const v = (k: string) => (a[k] ?? '').trim()
         if (!v('site')) { await update($, qi, () => 0); toast('Add your website first.'); return }
         const parts = [
-          `Capture the brand for ${v('site')}.`,
+          `Set up my brand from ${v('site')}.`,
           'I already answered the setup questions here, so use these and do not ask them again:',
           `- Brand book: ${v('book') || 'none'}`,
           `- Staging theme: ${v('staging') || 'not chosen yet; help me pick or create one'}`,
@@ -1024,7 +1098,7 @@ export const register: Register = on => {
           {Svg ? <Svg source={doneSvg(t, pics[t.preview] ?? '')} alt={`${t.isError ? 'Stopped' : 'Ready'}: ${t.title}${t.preview ? ', preview ' + t.preview : ''}`} /> : <Text bold>{`Ready: ${t.title}`}</Text>}
           {row('done-actions', [
             t.preview ? <Button key="open-preview" label="Open the preview" variant="primary" onPress={() => openPath(t.preview)} /> : null,
-            ...t.files.map(f => <Button key={'tfo-' + f} label={`Open ${f.split('/').pop() ?? f}`} variant="secondary" onPress={() => openPath(f)} />),
+            ...t.files.map(f => <Button key={'tfo-' + f} label={`Open ${baseName(f)}`} variant="secondary" onPress={() => openPath(f)} />),
           ])}
           {t.summary ? <Text dimColor>{t.summary}</Text> : null}
           {presetsBlock("What's next?")}
@@ -1059,7 +1133,7 @@ export const register: Register = on => {
   })
 }
 
-/** All skills: the launcher, reached from "Browse all skills". */
+/** The doors and helpers as short forms, reached from "All doors and helpers". */
 async function allSkills($: any, els: Record<string, any>, all: FormValues, setVal: (f: string, k: string) => (v: string) => Promise<void>, toast: (t: string) => void, submit: (t: string) => Promise<void>, go: (s: string) => () => Promise<void>) {
   const { Box, Text, Button, Input, Select } = els
   const tab = await read($, group)
@@ -1073,9 +1147,10 @@ async function allSkills($: any, els: Record<string, any>, all: FormValues, setV
     const preview = gaps.length ? '' : skill.prompt(filled)
     return (
       <Box key="skill" flexDirection="column" gap={1}>
-        <Button key="back" label="← All skills" variant="secondary" onPress={async () => { await update($, open, () => '') }} />
+        <Button key="back" label="← All doors and helpers" variant="secondary" onPress={async () => { await update($, open, () => '') }} />
         <Text bold>{skill.title}</Text>
         <Text dimColor>{skill.desc}</Text>
+        <Text dimColor>{`Answered by ${skill.via}.`}</Text>
         {skill.fields.map(f => f.kind === 'select'
           ? <Select key={`${skill.id}.${f.id}`} label={f.label} options={f.options.map(o => ({ value: o, label: o }))} value={filled[f.id]} onSelect={setVal(skill.id, f.id)} />
           : <Input key={`${skill.id}.${f.id}`} label={f.label} placeholder={f.placeholder} value={v[f.id] ?? ''} rows={f.rows} submitLabel="save" onInput={setVal(skill.id, f.id)} onSubmit={setVal(skill.id, f.id)} />)}
@@ -1094,14 +1169,15 @@ async function allSkills($: any, els: Record<string, any>, all: FormValues, setV
   return (
     <Box key="skills" flexDirection="column" gap={1}>
       <Button key="back-home" label="← Back" variant="secondary" onPress={go('presets')} />
-      <Input key="search" placeholder="Search skills: blog, speed, sale…" value={q} submitLabel="search" onInput={async (val: string) => { await update($, query, () => val) }} onSubmit={async (val: string) => { await update($, query, () => val) }} />
+      <Input key="search" placeholder="Search: blog, speed, sale…" value={q} submitLabel="search" onInput={async (val: string) => { await update($, query, () => val) }} onSubmit={async (val: string) => { await update($, query, () => val) }} />
       {!q.trim()
         ? <Box flexDirection="row" flexWrap="wrap" gap={0}>{GROUPS.map(g => <Button key={'tab-' + g.id} label={g.label} variant={g.id === tab ? 'primary' : 'secondary'} onPress={async () => { await update($, group, () => g.id) }} />)}</Box>
-        : <Text dimColor>{list.length ? `${list.length} skill${list.length > 1 ? 's' : ''} match` : 'No skill matches. Try a simpler word.'}</Text>}
+        : <Text dimColor>{list.length ? `${list.length} match${list.length > 1 ? 'es' : ''}` : 'Nothing matches. Try a simpler word.'}</Text>}
       {list.map(s => (
         <Box key={'row-' + s.id} flexDirection="column" gap={0} paddingX={2} paddingY={1} borderStyle="round" borderColor="subtle">
           <Text bold>{s.title}</Text>
           <Text dimColor>{s.desc}</Text>
+          <Text dimColor>{`Answered by ${s.via}.`}</Text>
           <Button key={'open-' + s.id} label="Open" variant="secondary" onPress={async () => { await update($, open, () => s.id) }} />
         </Box>
       ))}

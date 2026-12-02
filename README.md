@@ -6,16 +6,24 @@ Plugin marketplace for brand-agnostic Shopify content and analytics skills.
 
 1. In Claude Cowork, select **Customize** in the sidebar, then **Plugins**.
 2. Select **Add marketplace** and enter `nylaapp/brand-ai` (or `https://github.com/nylaapp/brand-ai`). Do this once.
-3. Find **brand-ai** under the Brand AI marketplace and click **Install**. It installs every skill its doors use.
-4. Start a Cowork task in the client's project folder and say "What can you do?", or go straight to "Set up my brand from example.com".
+3. Find **brand-ai** under the Brand AI marketplace and click **Install**. Every skill its doors use is inside it, so
+   there is nothing else to install (only the optional `analytics` and `cro-audit` add-ons install on their own).
+4. Start a **new** Cowork task in the client's project folder. A task only sees the plugins that were on when it
+   started, so a task opened before the install says the skill "hasn't been installed": open a new one.
+5. In that task, say "What can you do?", or go straight to "Set up my brand from example.com".
+
+In Claude Code (the terminal or the desktop app's Code tab), type `/brand-ai` to open the visual panel beside the chat
+([plugins/brand-ai/PANEL.md](plugins/brand-ai/PANEL.md)).
 
 To pick up new versions, select **Check for updates** on the marketplace (or turn on **Sync automatically**). To see the documentation from inside Claude, say "Show the documentation". For a demo, see [DEMO.md](DEMO.md).
 
 ## Start here: doors and helpers
 
 Customers type a sentence; a **door** picks the job and hands it on. Doors share six **helpers** for the abilities
-several jobs need. The existing skills (**engines**) do the work. All of it is the `brand-ai` plugin plus the plugins
-it depends on. Helpers and engines are hidden from the `/` menu (`user-invocable: false`) and still run when a door,
+several jobs need. The existing skills (**engines**) do the work. All of it is inside the `brand-ai` plugin: the engines
+are generated copies of the separate plugins' skills (`scripts/build-bundle.py`, run by `scripts/sync-shared.sh`;
+edit the source plugin, never the copy), so one install works in Cowork and claude.ai, which do not install
+dependencies. Helpers and engines are hidden from the `/` menu (`user-invocable: false`) and still run when a door,
 a helper or a direct sentence calls them.
 
 ```

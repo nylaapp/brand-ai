@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 const PANE = {
-  plugin: 'brand-ai-panel',
+  plugin: 'brand-ai',
   component: 'Pane',
   requestId: 'brand-ai',
   props: {
@@ -22,12 +22,15 @@ const VOICE = '## In three words\nBold, sophisticated, welcoming\n'
 const ayaDisk = { [`${AYA}/BRAND.md`]: BRAND, [`${AYA}/design.md`]: DESIGN, [`${AYA}/BRAND-VOICE.md`]: VOICE }
 const PREVIEW = 'https://ayaskin.com/?preview_theme_id=189704732896'
 
+/** A path as the fake disk keys it. On Windows the engine hands fs hooks `C:\Users\test\...` for `/Users/test/...`. */
+const key = (p: string) => p.replace(/\\/g, '/').replace(/^[A-Za-z]:(?=\/)/, '')
+
 /** A computer whose files are `disk` (absolute paths), with the central brands folder listing `dirs`. */
 function computer(on: any, disk: Record<string, string>, dirs: string[] = [], saved?: Record<string, string[]>) {
   on('env.get', (_: unknown, e: { name: string }) => ({ value: e.name === 'HOME' ? '/Users/test' : e.name === 'PWD' ? '/work' : undefined }))
-  on('fs.read', (_: unknown, e: { path: string }) => (e.path in disk ? { value: disk[e.path] } : { deny: 'ENOENT: ' + e.path }))
-  on('fs.stat', (_: unknown, e: { path: string }) => (e.path in disk ? { value: { kind: 'file', size: 10, mtimeMs: Date.UTC(2026, 10, 9), isLink: false } } : { deny: 'ENOENT: ' + e.path }))
-  on('fs.list', (_: unknown, e: { path: string }) => (e.path === CENTRAL ? { value: dirs.map(name => ({ name, kind: 'dir', size: 0, mtimeMs: 0, isLink: false })) } : { deny: 'ENOENT: ' + e.path }))
+  on('fs.read', (_: unknown, e: { path: string }) => (key(e.path) in disk ? { value: disk[key(e.path)] } : { deny: 'ENOENT: ' + e.path }))
+  on('fs.stat', (_: unknown, e: { path: string }) => (key(e.path) in disk ? { value: { kind: 'file', size: 10, mtimeMs: Date.UTC(2026, 10, 9), isLink: false } } : { deny: 'ENOENT: ' + e.path }))
+  on('fs.list', (_: unknown, e: { path: string }) => (key(e.path) === CENTRAL ? { value: dirs.map(name => ({ name, kind: 'dir', size: 0, mtimeMs: 0, isLink: false })) } : { deny: 'ENOENT: ' + e.path }))
   on('fs.exists', () => ({ value: false }))
   on('ui.toast', () => ({ value: undefined }))
   on('store.get', (_: unknown, e: { key: string }) => ({ value: e.key === 'milestones' ? saved : undefined }))
@@ -41,7 +44,7 @@ function computer(on: any, disk: Record<string, string>, dirs: string[] = [], sa
 function capturedBefore(on: any) {
   const sent = computer(on, ayaDisk, ['aya'], { [AYA]: ['capture'] })
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
-  on('command.register', () => ({ value: undefined }))
+  on('command.register', () => ({ value: undefined }) as any)
   return sent
 }
 /** Starts the session, which loads the saved milestones. Call after every on(). */
@@ -76,7 +79,7 @@ test('the questions lead to a brand capture with every answer', async ($, on) =>
   expect((await ui.find({ type: 'Button', key: 'q-next' }))?.props.label).toBe('Start brand capture')
   await ui.press({ key: 'q-next' })
   expect(sent.length).toBe(1)
-  expect(sent[0]).toContain('Capture the brand for ayaskin.com.')
+  expect(sent[0]).toContain('Set up my brand from ayaskin.com.')
   expect(sent[0]).toContain('- Top 3 competitors: SkinSpirit, Ever/Body')
   expect(sent[0]).toContain('- Brand book: none')
   expect((await alts(ui))[1]).toBe('Brand capture: 0 pages read, 0 files written')
@@ -87,7 +90,7 @@ test('a capture that finishes shows the result and the files', async ($, on) => 
   computer(on, ayaDisk)
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
-  await $.tool.call({ tool: 'Skill', skill: 'brand-capture:brand-capture' })
+  await $.tool.call({ tool: 'Skill', skill: 'brand-ai:brand-capture' })
   await $.tool.call({ tool: 'WebFetch', url: 'https://ayaskin.com/', prompt: 'read' })
   await $.tool.call({ tool: 'Write', file_path: `${AYA}/BRAND.md`, content: BRAND })
   await $.turn.complete({ reason: 'answer', answer: 'Your brand files are saved.', durationMs: 1, isAborted: false, turnId: 't1' })
@@ -108,14 +111,14 @@ test('a preset runs, shows its work, then the preview link and what is next', as
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
 
   // presets: the landing page is worth the most, so it is recommended and open
-  expect((await alts(ui)).find((x: string) => x.includes('Recommended'))).toBe("Build an on-brand landing page. A new page from your theme's own sections, in your voice, on the staging theme. Recommended.")
+  expect((await alts(ui)).find((x: string) => x.includes('Recommended'))).toBe("Build an on-brand landing page. A new page from your theme's own sections, in your voice, on the preview. Recommended.")
   expect((await ui.find({ type: 'Button', key: 'go-landing' }))?.props.label).toBe('Run')
   expect((await ui.find({ type: 'Input', key: 'pf-landing' }))?.props.submitLabel).toBe('run')
   await ui.press({ key: 'go-landing' })
   expect(sent).toEqual([])                                        // needs what the page is for
   await ui.input({ key: 'pf-landing', text: 'the winter gift guide', kind: 'change' })
   await ui.press({ key: 'go-landing' })
-  expect(sent).toEqual(['Build a landing page for the winter gift guide. Put it on the staging theme and give me the preview link.'])
+  expect(sent).toEqual(['Make a page for the winter gift guide. When it is done, give me the preview link.'])
 
   // working
   await $.tool.call({ tool: 'Bash', command: 'shopify theme push', description: 'Pushing the page to the staging theme' })
@@ -134,7 +137,8 @@ test('a preset runs, shows its work, then the preview link and what is next', as
 test('Open the preview opens the link', async ($, on) => {
   capturedBefore(on)
   const ran: string[][] = []
-  on('process.run', (_: unknown, e: { argv: string[] }) => { ran.push(e.argv); return { value: { exitCode: 0, stdout: '', stderr: '' } } })
+  on('session.info', () => ({ value: { platform: 'macos', transcriptPath: '' } }))
+  on('process.run', (_: unknown, e: { argv: readonly string[] }) => { ran.push([...e.argv]); return { value: { exitCode: 0, stdout: '', stderr: '' } } as any })
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   await begin($)
@@ -176,10 +180,10 @@ test('using more Brand AI skills raises the score, once per kind of work', async
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   await begin($)
-  await $.tool.call({ tool: 'Skill', skill: 'blog-generator:blog-generator' })
-  await $.tool.call({ tool: 'Skill', skill: 'fact-check:fact-check' })
+  await $.tool.call({ tool: 'Skill', skill: 'brand-ai:blog-generator' })
+  await $.tool.call({ tool: 'Skill', skill: 'brand-ai:fact-checker' })
   await $.turn.complete({ reason: 'answer', answer: 'The draft is saved, hidden.', durationMs: 1, isAborted: false, turnId: 't4' })
-  await $.tool.call({ tool: 'Skill', skill: 'blog-generator:blog-generator' })
+  await $.tool.call({ tool: 'Skill', skill: 'brand-ai:blog-generator' })
   await $.turn.complete({ reason: 'answer', answer: 'Another draft.', durationMs: 1, isAborted: false, turnId: 't5' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await alts(ui))[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 30%')
@@ -191,7 +195,7 @@ test('a turn that ends on a question scores nothing yet', async ($, on) => {
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   await begin($)
-  await $.tool.call({ tool: 'Skill', skill: 'theme-audit:theme-audit' })
+  await $.tool.call({ tool: 'Skill', skill: 'brand-ai:theme-audit' })
   await $.turn.complete({ reason: 'answer', answer: 'Which page should I audit?', durationMs: 1, isAborted: false, turnId: 't6' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await alts(ui))[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 20%')
@@ -214,7 +218,7 @@ test('brand files on the computer that were never captured here start at the wel
 test('Start new puts the bar back to 0%, and the new capture starts its progress over', async ($, on) => {
   const sent = computer(on, ayaDisk, ['aya'], { [AYA]: ['capture', 'landing'] })
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
-  on('command.register', () => ({ value: undefined }))
+  on('command.register', () => ({ value: undefined }) as any)
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   await begin($)
@@ -233,5 +237,46 @@ test('Start new puts the bar back to 0%, and the new capture starts its progress
   await $.turn.complete({ reason: 'answer', answer: 'Your brand files are saved.', durationMs: 1, isAborted: false, turnId: 't7' })
   a = await alts(ui)
   expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 20%')   // the landing page from before no longer counts
+  await ui.unmount()
+})
+
+test('on Windows, Open the preview uses the default browser, files open in their app, and backslash paths count', async ($, on) => {
+  const sent = computer(on, ayaDisk, ['aya'], { [AYA]: ['capture'] })
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }) as any)
+  on('session.info', () => ({ value: { platform: 'windows', transcriptPath: '' } }))
+  const ran: string[][] = []
+  on('process.run', (_: unknown, e: { argv: readonly string[] }) => { ran.push([...e.argv]); return { value: { exitCode: 1, stdout: '', stderr: '' } } as any })
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'sel-theme' })
+  expect(sent).toEqual(['Make the site match our brand. When it is done, give me the preview link.'])
+  await $.tool.call({ tool: 'Write', file_path: 'C:\\work\\notes\\theme-report.md', content: 'x' })
+  await $.turn.complete({ reason: 'answer', answer: `Done: ${PREVIEW}`, durationMs: 1, isAborted: false, turnId: 't9' })
+  await ui.press({ key: 'open-preview' })
+  expect(ran.filter(a => a[0] === 'rundll32.exe')).toEqual([['rundll32.exe', 'url.dll,FileProtocolHandler', PREVIEW]])
+  expect((await ui.find({ type: 'Button', key: 'tfo-C:/work/notes/theme-report.md' }))?.props.label).toBe('Open theme-report.md')
+  await ui.press({ key: 'tfo-C:/work/notes/theme-report.md' })
+  expect(ran.filter(a => a[0] === 'explorer.exe')).toEqual([['explorer.exe', 'C:\\work\\notes\\theme-report.md']])
+  await ui.unmount()
+})
+
+test("All doors and helpers lists the doors as tabs, and each form sends its door's own words", async ($, on) => {
+  const sent = capturedBefore(on)
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Button', key: 'all-skills' }))?.props.label).toBe('All doors and helpers')
+  await ui.press({ key: 'all-skills' })
+  const tabs = (await ui.findAll({ type: 'Button' })).map((n: any) => n.props.label).filter((l: string) => ['Brand', 'Theme', 'Voice', 'Pages', 'Campaigns', 'Blog', 'Helpers'].includes(l))
+  expect(tabs).toEqual(['Brand', 'Theme', 'Voice', 'Pages', 'Campaigns', 'Blog', 'Helpers'])
+  await ui.press({ key: 'tab-page' })
+  await ui.press({ key: 'open-page-tighten' })
+  expect((await ui.find({ type: 'Text', text: /Answered by/ }))?.text).toBe('Answered by the page door.')
+  await ui.input({ key: 'page-tighten.page', text: 'the homepage', kind: 'change' })
+  await ui.press({ key: 'run-page-tighten' })
+  expect(sent).toEqual(['Tighten up the homepage.'])
   await ui.unmount()
 })

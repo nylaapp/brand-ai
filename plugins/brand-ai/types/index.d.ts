@@ -1,15 +1,15 @@
 declare module 'claude-code' {
   interface PluginState {
-    'brand-ai-panel': {
+    'brand-ai': {
       /** Skills that finished in this session, by short name. */
       finished: Shaped<string[]>
       /** Bumped when a brand file is written, so the panel reads the files again. */
       tick: Shaped<number>
-      /** All skills: the category tab shown. */
+      /** Doors and helpers: the door tab shown. */
       group: Shaped<string>
-      /** All skills: the skill whose form is open, or ''. */
+      /** Doors and helpers: the form that is open, or ''. */
       open: Shaped<string>
-      /** All skills: what the search box holds. */
+      /** Doors and helpers: what the search box holds. */
       query: Shaped<string>
       /** Form values: form id, then field id, then the value. */
       values: Shaped<FormValues>

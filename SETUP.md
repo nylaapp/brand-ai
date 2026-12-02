@@ -133,18 +133,17 @@ Then say "Tell me when that's done." and check again.
 
 ### 5c. Skills
 
-The plugins are in the `brand-ai` marketplace. Install `brand-capture` first: every other one builds on it. The rest:
-`brand-voice`, `competitor-research`, `styles-builder`, `blog-generator`, `blog-rewriter`, `blog-autopilot`,
-`fact-check`, `seo-audit`, `page-studio`, `site-reader`, `shopify-storefront`, `theme-audit`, `analytics`, `cro-audit`,
-`brand-docs`. Ask once: "Install all of them, or
-only some?"
+The skills are in the `brand-ai` marketplace, and one plugin, **brand-ai**, carries all of them (the doors, the
+helpers and every skill they use). Install only that. `analytics` and `cro-audit` are optional add-ons: offer them
+only if the person wants tracking or conversion audits. Don't install the separate plugins (`brand-capture`,
+`page-studio` and the rest) next to brand-ai: they are for Claude Code users who want one skill on its own.
 
-- **Claude Code:** ask once, naming the plugins: "I can add the marketplace and install <names>. OK?" Then run
+- **Claude Code:** ask once: "I can add the marketplace and install brand-ai. OK?" Then run
   `claude plugin marketplace add nylaapp/brand-ai` (skip it if the marketplace is already listed) and
-  `claude plugin install <name>@brand-ai` for each. New skills load in a new session.
+  `claude plugin install brand-ai@brand-ai`. New skills load in a new session. `/brand-ai` opens the visual panel.
 - **Cowork:** these are clicks that stay with the person. 1. Select **Customize**, then **Plugins**. 2. Select **Add
-  marketplace**, enter `nylaapp/brand-ai`. 3. Click **Install** on each plugin, **brand-capture** first. 4. Start a
-  new task.
+  marketplace**, enter `nylaapp/brand-ai`. 3. Click **Install** on **brand-ai**. 4. Start a **new** task: a task only
+  sees the plugins that were on when it started.
 
 ## 6. Status file
 
@@ -175,7 +174,7 @@ store: example.myshopify.com
 | shopify-cli | ok | 3.85.0 | 2026-11-07 |
 | shopify-cli-signin:example.myshopify.com | ok | themes listed | 2026-11-07 |
 | shopify-connector:example.myshopify.com | skipped | person chose to skip | 2026-11-07 |
-| plugin:brand-capture | ok | 0.7.0 | 2026-11-07 |
+| plugin:brand-ai | ok | 0.3.0 | 2026-11-07 |
 ```
 
 `Status` is `ok`, `missing`, `skipped` (an optional item they declined) or `unknown`. `store` is `none` with no store.
@@ -197,7 +196,7 @@ A plain chat cannot check or install anything. Give this list:
 
 1. Use the **Claude desktop app** (https://claude.ai/download) and start a **Cowork** task or a **Claude Code**
    session in a folder on your computer.
-2. Add the marketplace and install the skills (the Cowork steps in 5c). Install **brand-capture** first.
+2. Add the marketplace and install **brand-ai** (the Cowork steps in 5c), then start a new task.
 3. In that task, say **"Set up Brand AI"**.
 
 What a prompt cannot do: in Cowork, adding the marketplace and installing plugins are your clicks; in every app,
