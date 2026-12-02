@@ -46,6 +46,7 @@ stricter rule wins.
   belongs to another store, stop and ask once: create it now (brand-capture, voice-builder or styles-builder,
   `references/ground-rules.md` section 1) or tell me where it is. Never work from memory or the live site instead, and
   never carry on without it. With no person present, stop and report what is missing.
+- **Lived experience is not a claim.** What the author, the founder or a customer says about their own life is taken as true: what they did, saw, felt, believe or prefer; their background and story; the brand's history as they tell it; how they use the product themselves. Never question it, never ask them to confirm it, and never flag, soften, remove or list it as a claim. Only claims about the world are checked: scientific, medical and health, safety, ingredient, regulatory or legal status, statistics and study results, and general product performance (which also follows BRAND.md's claim limits).
 - **Store defaults (STORE.md, optional).** Read it next to BRAND.md when it exists. Its byline (S-14) is the post's
   author unless the person names another; never ask what it answers; "from now on ..." updates it
   (`references/ground-rules.md` section 1b).
@@ -139,7 +140,7 @@ Ask once, with AskUserQuestion, only what the request didn't already say:
    - *None* (suggested default): keep the tier's structure; no new headings, FAQ or links.
    - *Light SEO tune-up*: also turn headings into real questions, add an answer-first opening, an FAQ and internal links where missing. Never add facts to do it. At Restructure and Reimagine the new outline already allows this, so it is only a reminder of intent.
 3. **Review**: show the change report and wait for approval before posting, or post straight to a hidden draft.
-4. **Brand-specific claims (only if the source has any that BRAND.md does not support):** quote the sentence and offer "soften it (recommended)" or "keep it, I confirm it's true". See Step 2b.
+4. **Brand-specific claims (only if the source has any that BRAND.md does not support):** quote the sentence and offer "soften it (recommended)" or "keep it, I confirm it's true". See Step 2b. Never ask about the author's or founder's own life, story or experience: it is taken as true (Ground rules, "Lived experience is not a claim").
 
 Capture the topic, target blog (default from BRAND.md, or the best fit among the store's blogs), any keyword the user cares about, and an author only if the user names one. Don't ask about voice, author, tone, brand name or disclaimer: voice comes from BRAND-VOICE.md and BRAND.md, the brand name and disclaimer from BRAND.md, and the author from the store's existing posts.
 
@@ -269,7 +270,7 @@ Template articles often arrive with placeholders. Filling them is part of the re
 - Don't just swap the token. Rework the sentence around it so it reads naturally in the brand's voice, for example "At [Brand Name], every facial begins with…" becomes the brand's own way of saying it.
 - Use the brand name 2 to 5 times in the whole post, in the places the brand's own posts use it (the introduction, the closing CTA). Don't stuff it into every section.
 
-**A sentence about the brand itself is a claim.** "At [Brand Name], we provide personalized aftercare after every appointment" says something about the brand. Keep it only if BRAND.md supports it (Approved claims, or a sourced line under Identity "What sets us apart" or Catalog). Otherwise soften it to a general statement that stays true ("Your consultation is the place to talk through your goals"), unless the user confirmed it in Step 1. List each one in the change report.
+**A sentence about the brand itself is a claim**, unless it is the founder's or author's own story or experience, which is kept as written and never questioned (Ground rules). "At [Brand Name], we provide personalized aftercare after every appointment" says something about the brand. Keep it only if BRAND.md supports it (Approved claims, or a sourced line under Identity "What sets us apart" or Catalog). Otherwise soften it to a general statement that stays true ("Your consultation is the place to talk through your goals"), unless the user confirmed it in Step 1. List each one in the change report.
 
 **Other placeholders:**
 - Fill a location, phone, link, price or offer only when BRAND.md or the live store gives the exact value, and only if it is appropriate for the post. Links must be verified URLs.
@@ -326,7 +327,7 @@ The principles behind the passes, and why:
 |---|---|
 | Placeholders | No bracketed, braced or `XXX`/`TBD` tokens in the body or any field. Search the HTML and the fields for `[`, `{`, `<<` |
 | Brand name | Exactly the blog name from BRAND.md, 2 to 5 times, no banned variants |
-| Brand claims | Every sentence about the brand is supported by BRAND.md or confirmed by the user |
+| Brand claims | Every sentence about the brand is supported by BRAND.md or confirmed by the user. The founder's or author's own life and experience is not a brand claim: kept as written |
 | Terminology | Every source term with a brand equivalent was swapped; trademarks carry their marks |
 | Voice rules | Contractions, serial comma, spelling and point of view match the voice card |
 | Rhythm | Average sentence length is close to the brand's posts; no paragraph longer than the brand's usual |
@@ -343,7 +344,7 @@ Then write `<handle>-rewrite-report.md` and show a short version in chat:
 - The voice card (one line each), `Brand facts: BRAND.md rev <n>` and `Voice: BRAND-VOICE.md rev <n>` (when read)
 - What changed in kind (tone, terminology swaps, sentences tightened, structure unchanged or the heading changes), with word counts before and after
 - **Placeholder replacements** (token → value ×N, or removed and why)
-- **Claim flags:** each sentence making a brand, health, result, safety, regulatory, performance or comparison claim, quoted from the source, with what you did (kept, softened, removed) and why
+- **Claim flags:** each sentence making a brand, health, result, safety, regulatory, performance or comparison claim (never the author's or founder's own life or experience), quoted from the source, with what you did (kept, softened, removed) and why
 - **Layout:** the destination store's conventions followed and where each came from (`conventions.md`), the `layout_check.py` result, and any deviation with its reason
 - **Terminology swaps** (source term → brand term)
 - **Missing input you could add**
@@ -355,7 +356,7 @@ If the user chose to review first, wait for approval here and apply their edits 
 
 ## Step 5: Fact-check
 
-Rewording can quietly change meaning, especially on health, safety and "best" or "most" claims, so re-check every claim you touched against the source. Then run `fact-check` on the rewritten text when BRAND.md shows `regulated: yes`, has claim limits or a required disclaimer, or the post makes health, safety, ingredient, regulatory, statistical or performance claims. Soften or remove what it marks wrong or unsupported and note each change in the report. If the skill isn't available, apply conservative rules yourself (no regulatory, medical or safety claim without a primary-source citation) and say an independent fact-check is recommended. For a clearly non-regulated brand with no such claims, say you skipped it and why.
+Rewording can quietly change meaning, especially on health, safety and "best" or "most" claims, so re-check every claim you touched against the source. Only claims about the world are checked; the author's, founder's or customers' own life and experience is taken as true and never sent to fact-check. Then run `fact-check` on the rewritten text when BRAND.md shows `regulated: yes`, has claim limits or a required disclaimer, or the post makes health, safety, ingredient, regulatory, statistical or performance claims. Soften or remove what it marks wrong or unsupported and note each change in the report. If the skill isn't available, apply conservative rules yourself (no regulatory, medical or safety claim without a primary-source citation) and say an independent fact-check is recommended. For a clearly non-regulated brand with no such claims, say you skipped it and why.
 
 ## Step 6: SEO fields and QA
 

@@ -87,11 +87,11 @@ Save the content to a file and run the screener. It splits the text into sentenc
 python scripts/flag_claims.py <content.html|.txt|.md> --json
 ```
 
-Use its output as the candidate list, then add anything it missed (it uses patterns, not understanding) and drop false alarms. For short content you can skip the script and read it yourself.
+Use its output as the candidate list, then add anything it missed (it uses patterns, not understanding) and drop false alarms. **Drop lived experience:** what the author, founder or a customer says about their own life (what they did, saw, felt or believe, their story, the brand's history as they tell it, their own use of a product) is taken as true. It is never a claim, never checked and never questioned. For short content you can skip the script and read it yourself.
 
 ## Step 2: Extract and classify claims
 
-Read `references/claim-types.md`. Turn flagged sentences into **atomic claims** (one checkable statement each, so "FDA-approved and safe for all skin types" becomes two). For each, note the category and risk tier, and whether the post already cites a source for it.
+Read `references/claim-types.md`. Only claims about the world are checked: scientific, medical and health, safety, ingredient, regulatory or legal status, statistics and study results, and general product performance. Turn flagged sentences into **atomic claims** (one checkable statement each, so "FDA-approved and safe for all skin types" becomes two). For each, note the category and risk tier, and whether the post already cites a source for it.
 
 ## Step 3: Verify
 

@@ -60,7 +60,7 @@
       "name": "fact-check",
       "source": "./plugins/fact-check",
       "description": "Fact-check blog and marketing copy with guardrails for regulated claims.",
-      "version": "0.3.1"
+      "version": "0.3.2"
     },
     {
       "name": "theme-audit",
