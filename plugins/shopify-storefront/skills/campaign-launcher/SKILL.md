@@ -21,6 +21,10 @@ stricter rule wins.
   belongs to another store, stop and ask once: create it now (brand-capture, voice-builder or styles-builder,
   `references/ground-rules.md` section 1) or tell me where it is. Never work from memory or the live site instead, and
   never carry on without it. With no person present, stop and report what is missing.
+- **Store defaults (STORE.md, optional).** Read it next to BRAND.md when it exists. Never ask what it answers
+  (shipping, how discounts apply and combine, exclusions, gifts, countdowns, button links, email tool, approval,
+  required lines); name the defaults used in the plan; a different value in the request is for this job only;
+  "from now on ..." updates it (`references/ground-rules.md` section 1b).
 - **Staging only.** Every change goes to the store's staging theme (an unpublished theme whose name contains
   "staging"), and to the `staging` branch when the theme is in a git repository. If none is remembered, settle
   it before the first change, offering to create "<live theme name> staging" (`references/theme-target.md` sections 3
@@ -82,6 +86,9 @@ stop and say what's blocking.
 1. **Files.** Look for these:
    - `AGENTS.md` / `CLAUDE.md`: the store, the live theme id and the house rules;
    - `BRAND.md`, `BRAND-VOICE.md` and `design.md` (all three required);
+   - `STORE.md` (optional): the store's defaults (shipping, how discounts apply and combine, what's never discounted,
+     gifts with purchase, countdowns, when the site goes back, where buttons go, the email tool, approval, required
+     lines). Every fact it answers is used, never asked (`references/ground-rules.md` section 1b);
    - `THEME-SPECIFICS.md`.
 
    Look where `references/ground-rules.md` section 1 says, in the chat project's files, or in what's attached to the
@@ -131,7 +138,11 @@ Ask nothing else yet. A sentence plus one graphic usually answers everything Ste
 
 ## Step 2: The plan (one screen, one yes)
 
-Work out each fact from what they gave, the project and the store. Ask only for what's still missing or ambiguous.
+Work out each fact from what they gave, the project, STORE.md and the store. Ask only for what's still missing or
+ambiguous. **A fact STORE.md answers is never asked** (shipping, how the discount applies, combining, exclusions, a
+gift, countdown and last chance, stop time, button link, email tool, the required promotion line): use it, and name it
+in the plan's "Defaults" line. A different value in the request applies to this campaign only; "from now on ..."
+updates STORE.md (`ground-rules.md` section 1b).
 
 | Fact | Values | Rule |
 |---|---|---|
@@ -139,13 +150,13 @@ Work out each fact from what they gave, the project and the store. Ask only for 
 | Status | New · Exists, not live (where) · Live now (since when, which channels) | From Step 0.4. Never ask what you can see |
 | Type | **One or more** of: Seasonal · Product launch (a new or changed product or line) · Discount or promotion | Multi-select. A Thanksgiving 35% off sale is Seasonal + Discount |
 | Dates | Start date and time, end date and time, store time zone (Step 0.5) | **Exact calendar dates only.** Turn "a week from now, for three days" into real dates and show them. **Date ranges are inclusive, and this is never asked:** "Nov 27 to Dec 1" runs from Nov 27 at 00:00 through Dec 1 at 23:59 in the store time zone, so the sale is on for the whole of the last day. "Dec 1 at midnight", "through Dec 1" and "ends Dec 1" mean the same end. Only a time the owner states (like "starts at 6am") replaces 00:00 or 23:59. The countdown, the copy and the discount all end at that same moment |
-| Stop time | When the website goes back | The end, by default. If the end is after 9 pm, offer the next morning at 9:00 as an option; the discount and the countdown still end on time |
-| Offer | What, how it applies (automatic or code), exclusions, whether it stacks | Discount type only. Prefer automatic: nothing to copy. For a code, every channel links through Shopify's shareable discount link (`/discount/<CODE>?redirect=<landing path>`) so the code applies itself. Shopify discounts never apply to gift cards, so on any store that sells them say "sitewide", never "everything". A code must appear in the copy, so if neither the materials nor the store show whether there's a code, ask it as an open question (options: "Automatic at checkout" and "A code"). Check the discount exists if the connector can read discounts; otherwise it goes in the owner's to-do. A sale banner over a checkout that charges full price is the worst outcome of this skill |
-| Channels | Website · Email · SMS · Ads, and which ad platforms | **From the brand file** (BRAND.md → Channels), never all four by default: a brand that doesn't text its customers gets no SMS draft, and Ads gets one set per platform the brand runs (for example Instagram and TikTok). If the brand file doesn't say, ask once with the four as options. If it names who runs a channel (a marketer or an agency), the plan's Brief is written for that person. Only the website is connected; the rest are drafts (`references/channels.md`) |
+| Stop time | When the website goes back | STORE.md S-09 when set ("right away" or "next morning at 9:00"). Otherwise the end, by default; if the end is after 9 pm, offer the next morning at 9:00 as an option. The discount and the countdown still end on time |
+| Offer | What, how it applies (automatic or code), exclusions, whether it stacks, any gift | Discount type only. How it applies, whether it stacks, what's excluded and any gift with purchase come from STORE.md (S-04 to S-07) when set; a gift is never added unless STORE.md or the request says so. Prefer automatic: nothing to copy. For a code, every channel links through Shopify's shareable discount link (`/discount/<CODE>?redirect=<landing path>`) so the code applies itself. Shopify discounts never apply to gift cards, so on any store that sells them say "sitewide", never "everything". A code must appear in the copy, so if neither the materials nor the store show whether there's a code, ask it as an open question (options: "Automatic at checkout" and "A code"). Check the discount exists if the connector can read discounts; otherwise it goes in the owner's to-do. A sale banner over a checkout that charges full price is the worst outcome of this skill |
+| Channels | Website · Email · SMS · Ads, and which ad platforms | **From the brand file** (BRAND.md → Channels), never all four by default: a brand that doesn't text its customers gets no SMS draft, and Ads gets one set per platform the brand runs (for example Instagram and TikTok). If the brand file doesn't say, ask once with the four as options. The email tool comes from STORE.md S-11 (the email draft is written for that tool; "We don't send emails" drops Email). If it names who runs a channel (a marketer or an agency), the plan's Brief is written for that person. Only the website is connected; the rest are drafts (`references/channels.md`) |
 | Materials | Final · In progress · None | Decides the route |
-| Link | Where the buttons go: a collection, a product or a campaign page | An existing collection or product: check it exists. **Recommend a campaign page** when ads or email are in the channels, or when the offer needs terms (exclusions, stacking, a shipping cutoff). Paid and email traffic should land on a page that repeats their offer, not on a plain catalog |
-| Phases | None · Coming soon · Early access · Live · Last chance · Ended | Optional, multi-select; Live and Ended are implied. Each phase is a dated swap of the bar, hero and countdown on the same URL, scheduled like Launch and Stop. Early access needs a gated code or customer segment (store data). Offer "Last chance" for a discount of three days or more |
-| Shipping cutoff | "Order by Dec 15 for delivery by Christmas" | Seasonal and gifting campaigns only. From the owner or the store's shipping policy. Never guessed: if unknown, it's an open question or a `[confirm: …]` |
+| Link | Where the buttons go: a collection, a product or a campaign page | STORE.md S-10 is the default when set. An existing collection or product: check it exists. **Recommend a campaign page** when ads or email are in the channels, or when the offer needs terms (exclusions, stacking, a shipping cutoff). Paid and email traffic should land on a page that repeats their offer, not on a plain catalog |
+| Phases | None · Coming soon · Early access · Live · Last chance · Ended | Optional, multi-select; Live and Ended are implied. Each phase is a dated swap of the bar, hero and countdown on the same URL, scheduled like Launch and Stop. Early access needs a gated code or customer segment (store data). Countdown and "Last chance" follow STORE.md S-08 when set; otherwise offer "Last chance" for a discount of three days or more |
+| Shipping | Free shipping line; "Order by Dec 15 for delivery by Christmas" | Free shipping (S-01) and the holiday order-by date (S-03) from STORE.md when set; the cutoff for seasonal and gifting campaigns only. Otherwise from the owner or the store's shipping policy. Never guessed: if unknown, it's an open question or a `[confirm: …]`. A required promotion line (S-13) goes in every channel's copy |
 | Media | What the hero will show | Look at what the live hero already plays first: owners often uploaded a clean cut of the same footage, which works better behind theme text than a video with words burned in. A new file has to be uploaded by the owner to Content → Files (neither the connector nor the CLI uploads local files) |
 
 **When the request and the materials disagree** (for example "Thanksgiving week" in the request, but "Nov 10 to
@@ -187,6 +198,7 @@ Website: homepage hero, announcement bar and campaign page /pages/autumn-stroll 
 Phases: coming soon Nov 3 · live Nov 10 · last chance Nov 16 · ended Nov 18 (leave the line out when there are none)
 Email, Ads (Instagram, TikTok): not connected yet, so I'll draft them for you or your marketer to send
 Launch: Nov 10, 00:00 · Stop: Nov 18, 09:00 (nothing goes live until you ask)
+Defaults: free shipping as always · automatic at checkout · no gift · back to normal next morning (from STORE.md; reply to change one)
 Assumed: <anything not confirmed yet, e.g. whether the discount is automatic or a code>
 ```
 

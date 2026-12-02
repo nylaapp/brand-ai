@@ -5,6 +5,8 @@ Usage:
     python check_post.py post.html --fields post-fields.json [--json]
 
 Prints PASS / WARN / FAIL per check. Exit code 1 if any FAIL.
+Fields JSON `template_provides` (a list of "cta", "date", "author") says what the store's article template already
+shows around the body (references/house-style.md §2b); those checks then don't ask the body to repeat it.
 Stdlib only.
 """
 import argparse
@@ -12,6 +14,9 @@ import json
 import re
 import sys
 from html.parser import HTMLParser
+
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and crash on characters such as "≤"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 STOPWORDS = {"a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "our",
              "your", "you", "with", "is", "are", "that", "this", "at", "by", "we"}
@@ -117,6 +122,9 @@ def main():
         intent = "search"
     lt = fields.get("length_target")
     r.add("INFO", "Post intent", f"{intent}; house style: {fields.get('house_style', 'not set')}")
+    tp = {str(x).lower() for x in fields.get("template_provides", [])}
+    if tp:
+        r.add("INFO", "Template provides", ", ".join(sorted(tp)) + " (shown by the article template, not needed in the body)")
 
     # Intent-aware targets. Search and education follow the full SEO standard;
     # brand journals and promotions relax the parts that only serve ranking.
@@ -199,8 +207,14 @@ def main():
     else:
         r.rng("FAQ questions", faq_count, (3, 6), (2, 8))
 
-    r.add("PASS" if re.search(r"last updated", body_text, re.I) else "FAIL", "Visible 'Last updated' date")
-    r.add("PASS" if re.search(r"about the author|author", body_text, re.I) else "WARN", "Author bio present")
+    if "date" in tp:
+        r.add("INFO", "Visible 'Last updated' date", "the article template shows the date")
+    else:
+        r.add("PASS" if re.search(r"last updated", body_text, re.I) else "FAIL", "Visible 'Last updated' date")
+    if "author" in tp:
+        r.add("INFO", "Author bio present", "the article template shows the byline")
+    else:
+        r.add("PASS" if re.search(r"about the author|author", body_text, re.I) else "WARN", "Author bio present")
 
     # ---------- Links ----------
     prod = [h for h, _ in p.links if re.search(r"/(products|collections)/", h)]
@@ -280,7 +294,12 @@ def main():
 
     # ---------- Call to action, value, tone ----------
     cta = re.search(r'<(div|section|aside|p)[^>]*class="[^"]*post-cta[^"]*"[^>]*>(.*?)</\1>', html, re.I | re.S)
-    if cta and re.search(r"<a\s[^>]*href=", cta.group(2), re.I):
+    if "cta" in tp:
+        if cta:
+            r.add("WARN", "Call to action", "the article template already ends the page with its own call to action; drop the post-cta block")
+        else:
+            r.add("PASS", "Call to action", "provided by the article template after the body; inline links carry the next step")
+    elif cta and re.search(r"<a\s[^>]*href=", cta.group(2), re.I):
         r.add("PASS", "Clear call to action (post-cta block with a link)")
     elif cta:
         r.add("FAIL", "Call to action needs a tangible next step", "post-cta block has no link")
@@ -290,7 +309,7 @@ def main():
             r.add("WARN", "Call to action", "no post-cta block; a link near the end may serve as the CTA. Wrap it in <div class=\"post-cta\">")
         else:
             r.add("FAIL", "Call to action", "no clear next step for the reader (add a post-cta block with a link)")
-    if fields and not fields.get("cta"):
+    if fields and not fields.get("cta") and "cta" not in tp:
         r.add("WARN", "CTA recorded in fields JSON", "add a 'cta' object: {text, url, goal}")
     if fields and not fields.get("net_new_value"):
         r.add("WARN", "Net-new value stated", "add 'net_new_value' (what a reader gets here that a generic article lacks)")

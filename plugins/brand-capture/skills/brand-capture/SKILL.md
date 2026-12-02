@@ -9,7 +9,9 @@ description: >-
   values pages, careers and news, locations, products with prices, types and colors, site colors and
   fonts, blog style, social links, disclaimers) and reads any brand book it is given, asks four
   short setup questions (top 3 competitors, 2 or 3 non-competitive inspiration brands, who approves
-  brand-level decisions and who approves copy before it goes out, anything never to say or claim), studies each inspiration
+  brand-level decisions and who approves copy before it goes out, anything never to say or claim), then the store's
+  defaults that rarely change (shipping, how discounts apply, gifts with purchase, where sale buttons go, the email
+  tool, the blog byline) so campaign and blog skills never ask them again, studies each inspiration
   brand for what the brand can learn from it, then writes BRAND.md (the single
   source of truth for brand identity that every other skill reads) and BRAND-VOICE.md (how the brand
   sounds, kept in its own file), design.md (the brand's complete visual system, measured, stated or
@@ -20,8 +22,8 @@ description: >-
   for the rest of the team. Finally points the project's agent files and skills at
   BRAND.md. Works for any kind of store or business, in Claude Code, Cowork, Claude projects, Codex
   and ChatGPT. Use when the user says "capture the brand", "set up the brand file", "create
-  BRAND.md", "onboard a new client", "brand setup", or applies a client's answers to brand
-  questions; and whenever another skill needs BRAND.md and it doesn't exist.
+  BRAND.md", "onboard a new client", "brand setup", "set up the store defaults", or applies a client's
+  answers to brand questions; and whenever another skill needs BRAND.md and it doesn't exist.
 user-invocable: false
 ---
 
@@ -36,9 +38,9 @@ are written, the person can also ask for a shared copy for the rest of the team;
 source of truth.
 
 ```
-0. Locate → 1. Ask what to work from and where to save, then four setup questions
+0. Locate → 1. Ask what to work from and where to save, then four setup questions and the store defaults
 → 2. Scan the site, read the brand book → 3. Read and judge
-→ 4. Write BRAND.md, BRAND-VOICE.md, design.md + questions
+→ 4. Write BRAND.md, BRAND-VOICE.md, design.md, STORE.md + questions
 → 5. Validate → 6. Client copy (BRAND.html) → 6b. Optional shared copy → 7. Link the project → 8. Report
 ```
 
@@ -239,6 +241,11 @@ each other's files.
      them. (Verify, refresh and upgrade modes come in a later version.) When the request is ambiguous, ask in the
      option window: "Fresh capture (rename the old BRAND.md and start again)" or "Refresh only (check the site, log
      changes in BRAND-REQUESTS.md)".
+   - **store-defaults:** BRAND.md exists and the person asks to set up (or redo) the store defaults, or another skill
+     offered it. Ask only the store questions (`references/store-defaults.md` section 2, prefilled from STORE.md if it
+     exists, from BRAND.md and the site otherwise), write or update `STORE.md` next to BRAND.md, and report. BRAND.md
+     and the other files don't change. A single "from now on" change needs no run: any skill makes it
+     (`references/ground-rules.md` section 1b).
    - **split-voice:** BRAND.md exists from before BRAND-VOICE.md did (no `voice_doc` in its front matter, Voice
      written out in full; the scan's `repo.brand_md.voice_doc` is empty) and the client or reviewer asks for the
      voice to be separated. Move, don't rewrite: create BRAND-VOICE.md from `references/voice-template.md` with the
@@ -325,6 +332,13 @@ Call 1 only.) Then act on the answers to A, B, C and D:
 | Not now, not a Shopify store, or C left unanswered | Carry on and save in the central brand directory (`brand-home.md` §6). The report says "no staging theme yet"; the next skill that changes a theme asks again |
 | A staging branch (D) | Use it, or create `staging` from the live branch on a yes (`theme-target.md` §4, step 3; pushing it is a separate yes). Remember both branches in `THEME-TARGET.md`. Never commit to the live branch |
 
+**Calls 3 to 6: the store defaults** (`references/store-defaults.md` section 2). Say first, in one line, why: "A few
+questions about how your store runs, so I never have to ask them during a campaign. Skip any you'd rather answer
+later." Skip a question the scan or an earlier answer already settles with certainty; offer the scan's answer first
+where it found one ("(what your site shows)"). The approval question copies the approvers answer above. Every answer
+is optional: a skipped one stays `not set` in STORE.md and the first skill that needs it asks then. They are not
+asked in an add-design run, and they never count toward the 4 follow-up questions.
+
 Questions 1 to 4 are not asked in an add-design run. Unanswered or skipped ones become the first follow-up questions
 (they count toward the 4). If the person answers on behalf of the client (an agency kickoff), record who in the Change
 log.
@@ -407,6 +421,9 @@ recent posts (about 2 minutes each), and write 2 or 3 patterns the brand can lea
   state and every Shopify theme settings group has a value. List the proposed values in one "Proposed design values"
   item under Held for later in BRAND-QUESTIONS.md, for the designer or approver to confirm; they are not one of the 4
   client questions.
+- **STORE.md:** next to BRAND.md, following `references/store-defaults.md` section 3: one line per store question,
+  with its answer and source, or `not set`. Revision 1. It is written even when every answer was skipped, so the
+  next skill finds it and fills it in as it goes.
 - **BRAND-QUESTIONS.md:** follow `references/client-questions.md`. **At most 4 questions for the client**,
   chosen with `discovery.md` §3b; every other open item goes under "Held for later" for the reviewer.
 

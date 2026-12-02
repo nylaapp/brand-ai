@@ -38,6 +38,9 @@ stricter rule wins.
   belongs to another store, stop and ask once: create it now (brand-capture, voice-builder or styles-builder,
   `references/ground-rules.md` section 1) or tell me where it is. Never work from memory or the live site instead, and
   never carry on without it. With no person present, stop and report what is missing.
+- **Store defaults (STORE.md, optional).** Read it next to BRAND.md when it exists. Its byline (S-14) is the post's
+  author unless the person names another; never ask what it answers; "from now on ..." updates it
+  (`references/ground-rules.md` section 1b).
 - **Hidden first.** Everything this skill creates in the store is saved hidden (`isPublished: false`), so the
   person can preview it before customers see it. Any theme change goes to the staging theme, never the live one.
 - **Visible only when the person asks.** Never suggest, offer or schedule making a post visible, and never do it
@@ -138,7 +141,7 @@ The user stays in control of the post's purpose, media, format, how involved the
 
 **Call B, only for what is still missing:**
 5. **Topic**: only if the request didn't give one: the topic, or "suggest topics" (then offer researched options right there).
-6. **Format**: should the post match the format of their existing blog posts? Match / match the layout but go deeper for ranking / best-practice format. Ask only if the blog has at least 3 published posts (`references/house-style.md`).
+6. **Format**: should the post match the format of their existing blog posts? Match / match the layout but go deeper for ranking / best-practice format. Ask only if the blog has at least 3 published posts and the project has no blog rules (`references/house-style.md`). Project blog rules, or the article template when the blog is new, set the layout without asking (`house-style.md` §2b).
 
 If the draft will go through the browser, check at once (before research) that the browser is signed in to the right store's Shopify admin (`publishing.md`, Option 1B). If it isn't, ask the user to sign in themselves, and never enter credentials for them. If they can't, switch to HTML.
 
@@ -229,7 +232,7 @@ Follow `references/writing-quality.md` for voice and substance (specifics over v
 - **One original, quotable asset** (framework, checklist, table, rule of thumb) based on brand data or cited sources, never invented numbers.
 - **E-E-A-T**: the brand byline from BRAND.md, a visible "Last updated" date if the house style has one, inline citations, first-hand brand experience only when the user or BRAND.md supplied it.
 - **Internal links** with descriptive anchors: 2–4 product or collection links (promotion: 2–5; brand: 1–3) and 2–3 related posts. Link only URLs you verified exist; leave out any you couldn't verify.
-- **One clear call to action**, matched to the intent (`intents.md`), with a real link: a tangible next step, never a vague "learn more". Follow the house style for how it is formatted. A post without a CTA isn't finished.
+- **One clear call to action**, matched to the intent (`intents.md`), with a real link: a tangible next step, never a vague "learn more". Follow the house style for how it is formatted. A post without a CTA isn't finished. When the article template already ends the page with its own product card or call to action (`house-style.md` §2b), the CTA is an inline link in the text, not a closing block.
 - **Net-new value.** Include at least one thing a reader can't get from a generic article on the topic: a specific angle, a real example, a comparison, a framework, or first-party input. Write it down in the brief. If you can't find one, ask for it in the outline message (guided) or note it as missing input (automated). Avoid press-release tone ("we're excited to announce", "world-class", "cutting-edge"); educational posts teach, they don't announce.
 - **FAQ** with 3–6 real questions for search and education; optional for brand and promotion.
 - **Inspiration brands are for style cues only.** Never copy their wording or structure closely.
@@ -247,13 +250,13 @@ Read `references/images.md`. There are two media options. What happens depends o
 
 For draft delivery, `publishing.md` ("Media slots and the featured image") says how an empty featured image is handled; if it can't be set, say so in the summary. Don't generate AI images. If asked, explain the labeling and brand implications and leave it as an optional extra for the user to set up. Flag where the brand's own photos would be stronger.
 
-If the house style puts the featured image in the article's image field, don't also place it inline.
+If the house style puts the featured image in the article's image field, don't also place it inline. The same when the article template shows the featured image as the page's cover (`house-style.md` §2b): the body never opens with it.
 
 **Image picks (guided, only if the user chose this in the setup menu):** show 2–3 candidates per slot (page link plus a one-line description) and let the user pick.
 
 ## Step 5: Schema and Shopify fields
 
-Using `references/output-templates.md`: fill every editor field (title, SEO title 50–60 chars, meta description 140–155, handle, excerpt, tags, author, blog, featured image + alt); generate JSON-LD (`BlogPosting`, `FAQPage` when there's an FAQ, `HowTo` for step-by-step posts, `Organization` if the brand lacks one); draft link-back suggestions. The `author` field is the brand byline from BRAND.md. Record `intent`, `house_style` and `length_target` in the fields JSON.
+Using `references/output-templates.md`: fill every editor field (title, SEO title 50–60 chars, meta description 140–155, handle, excerpt, tags, author, blog, featured image + alt; when the template shows the excerpt on the page, write it as the post's standfirst in the brand voice, `house-style.md` §2b; fill any article metafield the project's rules name, or list it in the fields sheet); generate JSON-LD (`BlogPosting`, `FAQPage` when there's an FAQ, `HowTo` for step-by-step posts, `Organization` if the brand lacks one); draft link-back suggestions. The `author` field is STORE.md's byline (S-14) when set, else the brand byline from BRAND.md. Record `intent`, `house_style` and `length_target` in the fields JSON.
 
 ## Step 6: QA and fact-check
 
