@@ -72,7 +72,7 @@ converting, offer "Tighten up <page>" (the page door), which needs no add-on.
 Hand to the skill in the table with the Skill tool, by its id, passing what the person or the calling door gave
 (the page, the text, the file, the mode) and anything already known in this conversation (the store, where the
 brand files are). Pass facts only, never approvals. Let it ask its own questions and run its own checks. If it is
-not available, give the install steps in `../start/references/doors.md` section 4 and stop.
+not available, give the install steps in `../start/references/doors.md` section 5 and stop.
 
 When it finishes, keep its result and return to the door that called with one line on what came back. This helper
 never calls a door or another helper.

@@ -4,6 +4,7 @@
 #   scripts/sync-shared.sh --check  exit 1 if any copy is missing or differs (run before every commit)
 #
 # ground-rules.md goes to every skill in every plugin.
+# Then scripts/build-bundle.py copies the engine skills into plugins/brand-ai (see that script).
 # theme-target.md goes to every skill that can change a theme, save files in a theme's folder or commit to a theme's
 # repository. The page-studio sub-skills read ../page-studio/references/theme-target.md, and the brand-ai doors and helpers read
 # ../templates/references/theme-target.md, so they need no copy.
@@ -48,6 +49,15 @@ done
 for f in plugins/*/skills/*/SKILL.md; do
   grep -q 'references/ground-rules.md' "$f" && grep -q '^## Ground rules' "$f" || { echo "no Ground rules block pointing to references/ground-rules.md: $f"; fail=1; }
 done
+
+# brand-ai carries its own copy of every engine skill (one install, no dependencies): rebuild or check the copies.
+# Runs after the shared files above, so the copies carry the synced ground rules.
+PY=python3; "$PY" -c '' 2>/dev/null || PY=python
+if [[ "$mode" == "--check" ]]; then
+  "$PY" scripts/build-bundle.py --check || fail=1
+else
+  "$PY" scripts/build-bundle.py || fail=1
+fi
 
 if [[ "$mode" == "--check" ]]; then
   [[ $fail -eq 0 ]] && echo "shared references in sync" || exit 1

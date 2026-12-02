@@ -50,10 +50,10 @@ the stricter rule wins.
 
 | The person asks for | Mode | Hand to |
 |---|---|---|
-| "What does <page> look like?", "Read this page", "Compare desktop and mobile" | Read a page | `site-reader:site-reader` |
-| "Is there a popup on the first screen?", "What's above the fold on mobile?" | First screen | `site-reader:site-reader` |
-| "Which theme is this preview showing?" | Check a preview | `site-reader:site-reader` (it reports the theme id) |
-| "Show me a picture of it" | Pictures | `site-reader:site-reader`, asking for pictures |
+| "What does <page> look like?", "Read this page", "Compare desktop and mobile" | Read a page | `brand-ai:site-reader` |
+| "Is there a popup on the first screen?", "What's above the fold on mobile?" | First screen | `brand-ai:site-reader` |
+| "Which theme is this preview showing?" | Check a preview | `brand-ai:site-reader` (it reports the theme id) |
+| "Show me a picture of it" | Pictures | `brand-ai:site-reader`, asking for pictures |
 | "Scan our whole site for the brand" | Not here | Say this is part of brand setup and give the phrase "Set up my brand from <your site>" |
 
 ## Hand off and hand back
@@ -61,7 +61,7 @@ the stricter rule wins.
 Hand to the skill in the table with the Skill tool, by its id, passing what the person or the calling door gave
 (the page, the text, the file, the mode) and anything already known in this conversation (the store, where the
 brand files are). Pass facts only, never approvals. Let it ask its own questions and run its own checks. If it is
-not available, give the install steps in `../start/references/doors.md` section 4 and stop.
+not available, give the install steps in `../start/references/doors.md` section 5 and stop.
 
 When it finishes, keep its result and return to the door that called with one line on what came back. This helper
 never calls a door or another helper.

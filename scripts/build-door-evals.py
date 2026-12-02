@@ -36,6 +36,7 @@ PHRASES = [
     ("brand-q-never-claim", "brand", "show", "What does our brand file say we must never claim?", ["questions"]),
     ("brand-answers", "brand", "apply answers", "Here are the answers to the brand questions: our top competitors are Mejuri and Catbird, and we never call anything cheap.", []),
     ("brand-brand-book", "brand", "update from a document", "We have a new brand book. Please update our brand file from it.", []),
+    ("brand-store-defaults", "brand", "store defaults", "Set up our store defaults", []),
     # theme
     ("theme-demo-match", "theme", "colours and fonts", "Make the site match our brand", ["demo"]),
     ("theme-q-match", "theme", "colours and fonts", "Can you make the site match our brand?", ["questions"]),

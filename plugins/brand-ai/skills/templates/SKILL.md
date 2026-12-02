@@ -96,10 +96,10 @@ doors before something new is built.
 "Undo that", "Put it back", "Revert the last change".
 
 Hand to the skill that made the last change in this conversation, through the Skill tool:
-- a page change: `page-studio:page-studio` (its undo steps);
-- a campaign: `shopify-storefront:campaign-launcher` ("Stop" puts the site back as it was);
-- a colour or font change: `shopify-storefront:theme-editor`, with the before values from its table;
-- a full style setup: `styles-builder:styles-builder`.
+- a page change: `brand-ai:page-studio` (its undo steps);
+- a campaign: `brand-ai:campaign-launcher` ("Stop" puts the site back as it was);
+- a colour or font change: `brand-ai:theme-editor`, with the before values from its table;
+- a full style setup: `brand-ai:styles-builder`.
 
 With nothing in this conversation to undo, ask which change, in the option window. Undo only ever touches the
 preview.

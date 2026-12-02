@@ -1,24 +1,8 @@
 {
   "name": "brand-ai",
-  "version": "0.2.0",
-  "description": "Start here. Seven doors a customer types their way into (start, brand, theme, voice, page, campaign, blog) and six helpers the doors share (competitors, scraper, fact-check, templates, analytics, a11y). Each hands the work to the Brand AI skill that does it, and installing this plugin installs those skills too; analytics and cro-audit are optional add-ons.",
+  "version": "0.3.0",
+  "description": "Start here: everything in one install. Seven doors a customer types their way into (start, brand, theme, voice, page, campaign, blog), six helpers they share (competitors, scraper, fact-check, templates, analytics, a11y), and the 21 Brand AI skills that do the work, all inside this plugin, so nothing else has to be installed. analytics and cro-audit stay optional add-ons. Type /brand-ai in the desktop app's Code tab or the terminal to open the visual panel.",
   "author": {
     "name": "Nyla"
-  },
-  "dependencies": [
-    "brand-capture",
-    "competitor-research",
-    "brand-voice",
-    "styles-builder",
-    "shopify-storefront",
-    "page-studio",
-    "blog-generator",
-    "blog-rewriter",
-    "blog-autopilot",
-    "seo-audit",
-    "fact-check",
-    "site-reader",
-    "theme-audit",
-    "brand-docs"
-  ]
+  }
 }

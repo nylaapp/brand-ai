@@ -56,9 +56,9 @@ the stricter rule wins.
 
 | The person says | Mode | Hand to |
 |---|---|---|
-| A campaign in a sentence, with or without materials: "Launch our Black Friday sale: 25% off sitewide, 27 to 30 November", "Launch a campaign", "We're launching a new product" | Plan and ready | Section 2, then `shopify-storefront:campaign-launcher` |
-| One change for a campaign: "Put the sale on the homepage", "Add a countdown" | Quick change | `shopify-storefront:campaign-launcher` (its quick path) |
-| "Launch the campaign", "Stop the campaign", "The sale is over", "Take the sale down" | Launch or Stop | `shopify-storefront:campaign-launcher` |
+| A campaign in a sentence, with or without materials: "Launch our Black Friday sale: 25% off sitewide, 27 to 30 November", "Launch a campaign", "We're launching a new product" | Plan and ready | Section 2, then `brand-ai:campaign-launcher` |
+| One change for a campaign: "Put the sale on the homepage", "Add a countdown" | Quick change | `brand-ai:campaign-launcher` (its quick path) |
+| "Launch the campaign", "Stop the campaign", "The sale is over", "Take the sale down" | Launch or Stop | `brand-ai:campaign-launcher` |
 | "How did the campaign do?" | Results | `brand-ai:analytics` (section 3) |
 
 Pass the person's sentence exactly as written. When it already names the offer and the dates, campaign-launcher skips

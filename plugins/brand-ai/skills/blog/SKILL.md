@@ -52,10 +52,10 @@ the stricter rule wins.
 
 | The person asks for | Mode | Hand to |
 |---|---|---|
-| A new post from a topic: "Write a blog post about …", "Write a buying guide for …", "Make a how-to about …" | Write | `blog-generator:blog-generator` |
-| An existing article in the brand's voice: a link, a document or pasted text; "Rewrite this article in our voice", "Put this guest post on brand" | Rewrite | `blog-rewriter:blog-rewriter` |
-| What to post and when: "What should we blog about this week?", "Set up blogging on a schedule", "Is anything worth a post right now?" | Plan | `blog-autopilot:blog-autopilot` |
-| A post that is now live: "I published the post", "Check my new blog post", "Did the post get indexed?", "How is the post doing in Google?" | Check | `seo-audit:seo-audit` |
+| A new post from a topic: "Write a blog post about …", "Write a buying guide for …", "Make a how-to about …" | Write | `brand-ai:blog-generator` |
+| An existing article in the brand's voice: a link, a document or pasted text; "Rewrite this article in our voice", "Put this guest post on brand" | Rewrite | `brand-ai:blog-rewriter` |
+| What to post and when: "What should we blog about this week?", "Set up blogging on a schedule", "Is anything worth a post right now?" | Plan | `brand-ai:blog-autopilot` |
+| A post that is now live: "I published the post", "Check my new blog post", "Did the post get indexed?", "How is the post doing in Google?" | Check | `brand-ai:seo-audit` |
 
 A request to check facts in a post ("Fact-check this post", "Can we say this?") goes to the fact-check helper
 (`brand-ai:fact-check`); the writing and rewriting skills also check facts themselves.

@@ -51,17 +51,17 @@ the stricter rule wins.
 
 | The person asks for | Mode | Hand to |
 |---|---|---|
-| "Is <page> accessible?", "Run an accessibility audit", "Check contrast across the site" | Accessibility only | `theme-audit:theme-audit`, accessibility lane, read only |
-| "Why is the site slow?", "Page speed", "Core Web Vitals" | Speed | `theme-audit:theme-audit`, speed lane, read only |
-| "Audit the theme", "Run Lighthouse on <page>", "Theme check" | Full audit | `theme-audit:theme-audit`, every lane, read only |
-| "Fix the accessibility issues", "Get this to 100%" | Fixes on the preview | `theme-audit:theme-audit`, fix mode |
+| "Is <page> accessible?", "Run an accessibility audit", "Check contrast across the site" | Accessibility only | `brand-ai:theme-audit`, accessibility lane, read only |
+| "Why is the site slow?", "Page speed", "Core Web Vitals" | Speed | `brand-ai:theme-audit`, speed lane, read only |
+| "Audit the theme", "Run Lighthouse on <page>", "Theme check" | Full audit | `brand-ai:theme-audit`, every lane, read only |
+| "Fix the accessibility issues", "Get this to 100%" | Fixes on the preview | `brand-ai:theme-audit`, fix mode |
 
 ## Hand off and hand back
 
 Hand to the skill in the table with the Skill tool, by its id, passing what the person or the calling door gave
 (the page, the text, the file, the mode) and anything already known in this conversation (the store, where the
 brand files are). Pass facts only, never approvals. Let it ask its own questions and run its own checks. If it is
-not available, give the install steps in `../start/references/doors.md` section 4 and stop.
+not available, give the install steps in `../start/references/doors.md` section 5 and stop.
 
 When it finishes, keep its result and return to the door that called with one line on what came back. This helper
 never calls a door or another helper.

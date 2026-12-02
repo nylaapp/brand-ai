@@ -58,13 +58,13 @@ the stricter rule wins.
 
 | The person asks for | Mode | Hand to |
 |---|---|---|
-| "Tighten up <page>", "Improve <page>", "Make <page> convert better" | Tighten up | `page-studio:page-studio`, with the brief below |
-| "What should we fix on <page>?", "Audit <page>", "Where does <page> fall short?" | Review only | `page-studio:page-audit` |
-| Words, images, links, alt text on something that exists: "Change the headline to …", "Swap the hero image", "Put this copy on the homepage" | Change: content | `page-studio:page-edit-content` |
-| Layout, order, spacing, colour or style of one page or section: "Move the reviews up", "Make the hero shorter on mobile", "Make this button green" | Change: design | `page-studio:page-edit-design` |
-| Content and design together, or "do rows HOME-01 and HOME-02" | Change: both | `page-studio:page-studio` |
-| A campaign layout: sale, launch, seasonal, gift guide, Black Friday: "Make a landing page template for gift guides" | New template | First `brand-ai:templates` (is there one to start from?), then `shopify-storefront:campaign-page` |
-| Anything else new: "Make a page for our new collection", "Add a testimonials section", "Recreate this page from <link>" | New page or section | First `brand-ai:templates`, then `page-studio:page-create` |
+| "Tighten up <page>", "Improve <page>", "Make <page> convert better" | Tighten up | `brand-ai:page-studio`, with the brief below |
+| "What should we fix on <page>?", "Audit <page>", "Where does <page> fall short?" | Review only | `brand-ai:page-audit` |
+| Words, images, links, alt text on something that exists: "Change the headline to …", "Swap the hero image", "Put this copy on the homepage" | Change: content | `brand-ai:page-edit-content` |
+| Layout, order, spacing, colour or style of one page or section: "Move the reviews up", "Make the hero shorter on mobile", "Make this button green" | Change: design | `brand-ai:page-edit-design` |
+| Content and design together, or "do rows HOME-01 and HOME-02" | Change: both | `brand-ai:page-studio` |
+| A campaign layout: sale, launch, seasonal, gift guide, Black Friday: "Make a landing page template for gift guides" | New template | First `brand-ai:templates` (is there one to start from?), then `brand-ai:campaign-page` |
+| Anything else new: "Make a page for our new collection", "Add a testimonials section", "Recreate this page from <link>" | New page or section | First `brand-ai:templates`, then `brand-ai:page-create` |
 | "What does <page> look like on mobile?", "Is there a popup on the first screen?" | Look at a page | `brand-ai:scraper` (the scraper helper) |
 | "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test", "Read these A/B results" | Full conversion audit | `brand-ai:analytics` (the analytics helper; it needs the cro-audit add-on and says how to add it) |
 | "Is <page> accessible?", "Why is <page> slow?" | Accessibility or speed | `brand-ai:a11y` (the a11y helper) |

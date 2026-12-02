@@ -50,16 +50,16 @@ the stricter rule wins.
 
 | The person asks for | Mode | Hand to |
 |---|---|---|
-| "Research our competitors", "Competitor analysis", "Build COMPETITORS.md" | Research | `competitor-research:competitor-research` |
-| "Refresh the competitor research", "Update COMPETITORS.md for the new brand file" | Refresh | `competitor-research:competitor-research` |
-| "How do we compare with <brand> on <price, offers, content>?" | One comparison | `competitor-research:competitor-research`, scoped to that brand and topic |
+| "Research our competitors", "Competitor analysis", "Build COMPETITORS.md" | Research | `brand-ai:competitor-research` |
+| "Refresh the competitor research", "Update COMPETITORS.md for the new brand file" | Refresh | `brand-ai:competitor-research` |
+| "How do we compare with <brand> on <price, offers, content>?" | One comparison | `brand-ai:competitor-research`, scoped to that brand and topic |
 
 ## Hand off and hand back
 
 Hand to the skill in the table with the Skill tool, by its id, passing what the person or the calling door gave
 (the page, the text, the file, the mode) and anything already known in this conversation (the store, where the
 brand files are). Pass facts only, never approvals. Let it ask its own questions and run its own checks. If it is
-not available, give the install steps in `../start/references/doors.md` section 4 and stop.
+not available, give the install steps in `../start/references/doors.md` section 5 and stop.
 
 When it finishes, keep its result and return to the door that called with one line on what came back. This helper
 never calls a door or another helper.

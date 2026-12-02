@@ -1,0 +1,23 @@
+{
+  "brand-capture": "plugins/brand-capture/skills/brand-capture",
+  "competitor-research": "plugins/competitor-research/skills/competitor-research",
+  "copywriter": "plugins/brand-voice/skills/copywriter",
+  "voice-builder": "plugins/brand-voice/skills/voice-builder",
+  "styles-builder": "plugins/styles-builder/skills/styles-builder",
+  "campaign-launcher": "plugins/shopify-storefront/skills/campaign-launcher",
+  "campaign-page": "plugins/shopify-storefront/skills/campaign-page",
+  "theme-editor": "plugins/shopify-storefront/skills/theme-editor",
+  "page-audit": "plugins/page-studio/skills/page-audit",
+  "page-create": "plugins/page-studio/skills/page-create",
+  "page-edit-content": "plugins/page-studio/skills/page-edit-content",
+  "page-edit-design": "plugins/page-studio/skills/page-edit-design",
+  "page-studio": "plugins/page-studio/skills/page-studio",
+  "blog-generator": "plugins/blog-generator/skills/blog-generator",
+  "blog-rewriter": "plugins/blog-rewriter/skills/blog-rewriter",
+  "blog-autopilot": "plugins/blog-autopilot/skills/blog-autopilot",
+  "seo-audit": "plugins/seo-audit/skills/seo-audit",
+  "fact-checker": "plugins/fact-check/skills/fact-check",
+  "site-reader": "plugins/site-reader/skills/site-reader",
+  "theme-audit": "plugins/theme-audit/skills/theme-audit",
+  "brand-docs": "plugins/brand-docs/skills/brand-docs"
+}

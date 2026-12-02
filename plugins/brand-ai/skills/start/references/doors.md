@@ -52,39 +52,42 @@ Customer types a sentence
 
 ## 3. Who does the work
 
-Skill ids are `<plugin>:<skill>`; the helpers are `brand-ai:<helper>`. Where an app lists skills without the plugin
-part, use the part after the colon.
+Every id below is `brand-ai:<skill>`: the doors, the helpers and the skills that do the work all ship inside the
+brand-ai plugin, so one install brings them all. Only the analytics and cro-audit add-ons install on their own
+(`analytics:<skill>`, `cro-audit:cro-audit`). Where an app lists skills without the plugin part, use the part after
+the colon.
 
 | Door | Mode | The person says, for example | Hand to | It requires |
 |---|---|---|---|---|
-| brand | Set up or update | "Set up my brand from example.com", "Here's our brand book", "Here are the answers to the brand questions", "We are rebranding" | `brand-capture:brand-capture` | A person present to answer questions |
+| brand | Set up or update | "Set up my brand from example.com", "Here's our brand book", "Here are the answers to the brand questions", "We are rebranding" | `brand-ai:brand-capture` | A person present to answer questions |
+| brand | Store defaults | "Set up our store defaults", "Add the store questions" | `brand-ai:brand-capture` (store-defaults run: writes STORE.md, never touches the brand file) | A person present to answer questions |
 | brand | Competitors | "Research our competitors", "How do we compare?" | `brand-ai:competitors` | BRAND.md |
 | brand | Show | "Show me our brand", "What's in our brand file?" | No skill: the brand door reads the file itself | BRAND.md |
-| theme | Quick change | "Make the buttons our brand green", "Use our dark green on the newsletter band" | `shopify-storefront:theme-editor` (its quick path) | BRAND.md, design.md |
-| theme | Colours and fonts | "Make the site match our brand", "Apply the new branding", "Use our brand fonts" | `shopify-storefront:theme-editor` | BRAND.md, design.md |
-| theme | Full style setup | "Set up the full style", "Get the theme ready to build on", spacing, type scale, buttons, inputs, logo, favicon | `styles-builder:styles-builder` | BRAND.md, design.md; the Shopify CLI |
+| theme | Quick change | "Make the buttons our brand green", "Use our dark green on the newsletter band" | `brand-ai:theme-editor` (its quick path) | BRAND.md, design.md |
+| theme | Colours and fonts | "Make the site match our brand", "Apply the new branding", "Use our brand fonts" | `brand-ai:theme-editor` | BRAND.md, design.md |
+| theme | Full style setup | "Set up the full style", "Get the theme ready to build on", spacing, type scale, buttons, inputs, logo, favicon | `brand-ai:styles-builder` | BRAND.md, design.md; the Shopify CLI |
 | theme | Accessibility and contrast | "Check contrast across the site", "Is the site accessible?" | `brand-ai:a11y` | Nothing required |
-| voice | Build | "Make it sound like us", "Set up the brand voice", "Refine the voice" | `brand-voice:voice-builder` | BRAND.md |
-| voice | Write | "Write the hero copy", "Write the launch email", "Write captions for …", "The copy is too generic" | `brand-voice:copywriter` | BRAND.md, BRAND-VOICE.md |
+| voice | Build | "Make it sound like us", "Set up the brand voice", "Refine the voice" | `brand-ai:voice-builder` | BRAND.md |
+| voice | Write | "Write the hero copy", "Write the launch email", "Write captions for …", "The copy is too generic" | `brand-ai:copywriter` | BRAND.md, BRAND-VOICE.md |
 | voice | Check a claim | "Can we say …?" about copy | `brand-ai:fact-check` | Nothing required |
-| page | Tighten up | "Tighten up the homepage", "Improve the product page" | `page-studio:page-studio`, asked to review first and then apply only the fixes the person picks | BRAND.md, BRAND-VOICE.md, design.md |
-| page | Review only | "What should we fix on the product page?", "Audit the about page" | `page-studio:page-audit` | as above |
+| page | Tighten up | "Tighten up the homepage", "Improve the product page" | `brand-ai:page-studio`, asked to review first and then apply only the fixes the person picks | BRAND.md, BRAND-VOICE.md, design.md |
+| page | Review only | "What should we fix on the product page?", "Audit the about page" | `brand-ai:page-audit` | as above |
 | page | Look at a page | "What does the homepage look like on mobile?", "Is there a popup on the first screen?" | `brand-ai:scraper` | Nothing required |
-| page | Change | Words, images, links: "Change the headline to …". Layout, order, style of one page or section: "Move the reviews up" | `page-studio:page-edit-content` or `page-studio:page-edit-design`; both at once: `page-studio:page-studio` | as above |
-| page | New template | Sale, launch, seasonal, gift guide or other campaign layout | First `brand-ai:templates` (is there one to start from?), then `shopify-storefront:campaign-page` | BRAND.md, BRAND-VOICE.md, design.md |
-| page | New page or section | "Make a page for our new collection", "Add a testimonials section" | First `brand-ai:templates`, then `page-studio:page-create` | as above |
+| page | Change | Words, images, links: "Change the headline to …". Layout, order, style of one page or section: "Move the reviews up" | `brand-ai:page-edit-content` or `brand-ai:page-edit-design`; both at once: `brand-ai:page-studio` | as above |
+| page | New template | Sale, launch, seasonal, gift guide or other campaign layout | First `brand-ai:templates` (is there one to start from?), then `brand-ai:campaign-page` | BRAND.md, BRAND-VOICE.md, design.md |
+| page | New page or section | "Make a page for our new collection", "Add a testimonials section" | First `brand-ai:templates`, then `brand-ai:page-create` | as above |
 | page | Full conversion audit | "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test" | `brand-ai:analytics` | The cro-audit add-on |
 | page | Accessibility or speed | "Is this page accessible?", "Why is the product page slow?" | `brand-ai:a11y` | Nothing required |
-| campaign | Plan, ready, launch, stop | "Launch a campaign", "Plan our Black Friday sale", "Put the sale on the homepage", "The sale is over" | First `brand-ai:templates` for a new campaign, then `shopify-storefront:campaign-launcher` | BRAND.md, BRAND-VOICE.md, design.md |
+| campaign | Plan, ready, launch, stop | "Launch a campaign", "Plan our Black Friday sale", "Put the sale on the homepage", "The sale is over" | First `brand-ai:templates` for a new campaign, then `brand-ai:campaign-launcher` | BRAND.md, BRAND-VOICE.md, design.md |
 | campaign | Results | "How did the campaign do?" | `brand-ai:analytics` | The cro-audit add-on, or numbers the person shares |
-| blog | Write | "Write a blog post about …", "Write a buying guide for …" | `blog-generator:blog-generator` | BRAND.md |
-| blog | Rewrite | "Rewrite this article in our voice", "Put this guest post on brand" | `blog-rewriter:blog-rewriter` | BRAND.md, BRAND-VOICE.md |
-| blog | Plan | "What should we blog about this week?", "Set up blogging on a schedule" | `blog-autopilot:blog-autopilot` | BRAND.md |
-| blog | Check a live post | "I published the post", "Did the post get indexed?" | `seo-audit:seo-audit` | Nothing required |
+| blog | Write | "Write a blog post about …", "Write a buying guide for …" | `brand-ai:blog-generator` | BRAND.md |
+| blog | Rewrite | "Rewrite this article in our voice", "Put this guest post on brand" | `brand-ai:blog-rewriter` | BRAND.md, BRAND-VOICE.md |
+| blog | Plan | "What should we blog about this week?", "Set up blogging on a schedule" | `brand-ai:blog-autopilot` | BRAND.md |
+| blog | Check a live post | "I published the post", "Did the post get indexed?" | `brand-ai:seo-audit` | Nothing required |
 | blog | Check the facts | "Fact-check this post" | `brand-ai:fact-check` | Nothing required |
 | start | Menu | "What can you do?", "Where do I start?" | Start itself, with `brand_ai.py status` | Nothing required |
 | start | Preview, undo, go live | "Show me the preview", "Undo that", "Go live" | `brand-ai:templates` | Nothing required |
-| start | Documentation | "Show the documentation" | `brand-docs:brand-docs` | Nothing required |
+| start | Documentation | "Show the documentation" | `brand-ai:brand-docs` | Nothing required |
 
 **The line between theme and page.** A change to the whole brand look (every button, the palette, the fonts) is
 theme. A change to one page or one section is page. "Make the buttons our green" is theme; "make this button green"
@@ -97,12 +100,12 @@ hero copy" is voice; "Change the hero headline to …" is page.
 
 | Helper | What it does | Called by | Hands to |
 |---|---|---|---|
-| `brand-ai:competitors` | Dated research on the competitors and inspiration brands in BRAND.md | brand | `competitor-research:competitor-research` |
-| `brand-ai:scraper` | A quick look at a live page at desktop and mobile; which theme a preview shows | page, start | `site-reader:site-reader` |
-| `brand-ai:fact-check` | Checks claims against sources and the brand's claim limits | voice, page, campaign, blog | `fact-check:fact-check` |
+| `brand-ai:competitors` | Dated research on the competitors and inspiration brands in BRAND.md | brand | `brand-ai:competitor-research` |
+| `brand-ai:scraper` | A quick look at a live page at desktop and mobile; which theme a preview shows | page, start | `brand-ai:site-reader` |
+| `brand-ai:fact-check` | Checks claims against sources and the brand's claim limits | voice, page, campaign, blog | `brand-ai:fact-checker` |
 | `brand-ai:templates` | The preview link, the template library and the good-template check, undo, the go-live gate | start, page, campaign | `brand_ai.py`; the skill that made a change, for undo |
 | `brand-ai:analytics` | Tracking audits and fixes, conversion research, campaign results | page, campaign | the `analytics` and `cro-audit` add-ons |
-| `brand-ai:a11y` | Accessibility, speed and theme code checks, safe fixes on the preview | theme, page | `theme-audit:theme-audit` |
+| `brand-ai:a11y` | Accessibility, speed and theme code checks, safe fixes on the preview | theme, page | `brand-ai:theme-audit` |
 
 ## 5. How a door hands off
 
@@ -114,11 +117,15 @@ hero copy" is voice; "Change the hero headline to …" is page.
    store, the preview theme, where the brand files are). Pass facts only; never pass approvals.
 4. **Let it run.** It checks its own brand files, setup and preview theme, and asks its own questions. Don't repeat
    those checks, don't answer its questions for the person, and don't shorten its approval steps.
-5. **If the skill is not available**, it normally installs with brand-ai (the analytics and cro-audit add-ons don't).
-   Give these steps and stop:
-   1. In Claude, open **Customize**, then **Plugins**.
-   2. Find **<plugin>** under the Brand AI marketplace and select **Install**.
-   3. Start a new task and type the same request again.
+5. **If the skill is not available**, say so in one line. Every skill except the two add-ons ships inside brand-ai,
+   so this almost always means the chat was opened before Brand AI was installed or updated: a chat only sees the
+   plugins that were on when it started. Give these steps and stop:
+   1. In Claude, open **Customize**, then **Plugins**. Check that **Brand AI** is installed and switched on.
+   2. Start a **new** chat (or a new task in Cowork). The chat you are in will not pick it up.
+   3. Type the same request again.
+
+   For the analytics or cro-audit add-on, step 1 is: find **analytics** (or **cro-audit**) under the Brand AI
+   marketplace and select **Install**.
 6. **One door per request.** A request that needs two jobs ("set up the brand and restyle the site") is done one door
    at a time: finish the first, then give the phrase for the second.
 

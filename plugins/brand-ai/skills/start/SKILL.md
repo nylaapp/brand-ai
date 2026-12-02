@@ -110,7 +110,7 @@ reply: the person chooses.
 
 - **"Show me the preview", "Is any of this live yet?", "Undo that", "Go live":** hand to `brand-ai:templates` with
   the Skill tool (`references/doors.md` section 7).
-- **"Show the documentation", "How do the skills work?":** invoke `brand-docs:brand-docs` with the Skill tool.
+- **"Show the documentation", "How do the skills work?":** invoke `brand-ai:brand-docs` with the Skill tool.
 - **A request for a job** ("Launch a campaign"): this door should not have been chosen. Say which door does it and
   hand the request to the skill or helper that door uses, exactly as `references/doors.md` sections 3 and 5 say.
 

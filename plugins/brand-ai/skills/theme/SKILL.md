@@ -56,9 +56,9 @@ the stricter rule wins.
 
 | The person asks for | Mode | Hand to |
 |---|---|---|
-| One named change to the whole look: "Make the buttons our brand green", "Use our dark green on the newsletter band" | Quick change | `shopify-storefront:theme-editor`, asking for its quick path |
-| The brand's colours (and fonts, when named) across the site: "Make the site match our brand", "Apply the new branding", "Use our brand fonts", hex codes or a palette | Colours and fonts | `shopify-storefront:theme-editor` |
-| The full style: type scale, spacing, corners, shadows, buttons and their states, inputs, variant pickers, logo, favicon, motion; "Set up the full style", "Get the theme ready to build on", "Generate design tokens", "Match the reference store's look" | Full style setup | `styles-builder:styles-builder` |
+| One named change to the whole look: "Make the buttons our brand green", "Use our dark green on the newsletter band" | Quick change | `brand-ai:theme-editor`, asking for its quick path |
+| The brand's colours (and fonts, when named) across the site: "Make the site match our brand", "Apply the new branding", "Use our brand fonts", hex codes or a palette | Colours and fonts | `brand-ai:theme-editor` |
+| The full style: type scale, spacing, corners, shadows, buttons and their states, inputs, variant pickers, logo, favicon, motion; "Set up the full style", "Get the theme ready to build on", "Generate design tokens", "Match the reference store's look" | Full style setup | `brand-ai:styles-builder` |
 | Accessibility of the look: "Check contrast across the site", "Is the site accessible?" | Accessibility | `brand-ai:a11y` (the a11y helper; read only unless fixes are asked for) |
 
 **When it is unclear**, ask one question in the option window:

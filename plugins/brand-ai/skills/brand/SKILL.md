@@ -5,7 +5,7 @@ description: >-
   new brand from the website and any brand book, applies the client's answers or a new brand book, researches the
   competitors, and shows what the brand file says. Use when the person says "Set up my brand", "Set up my brand from
   example.com", "Onboard a new client", "Here's our brand book", "Here are the answers to the brand questions", "We are
-  rebranding", "Research our competitors", "Show me our brand" or "What's in our brand file?". When Brand AI is
+  rebranding", "Set up our store defaults", "Research our competitors", "Show me our brand" or "What's in our brand file?". When Brand AI is
   installed, use this door instead of calling brand-capture or competitor-research directly.
 ---
 
@@ -55,11 +55,12 @@ the stricter rule wins.
 
 | The person says | Mode | Hand to |
 |---|---|---|
-| "Set up my brand (from <site>)", "Onboard a new client", "Create the brand file" | Set up | `brand-capture:brand-capture` |
-| "Here's our brand book" (attached or linked), "Use our brand guidelines" | Update from a document | `brand-capture:brand-capture` |
-| "Here are the answers to the brand questions", the client's reply pasted in | Apply answers | `brand-capture:brand-capture` |
-| "We are rebranding", a new name or direction | Fresh set up | `brand-capture:brand-capture` (it keeps the old file under a dated name) |
-| "Change <something> in the brand file" | Request | `brand-capture:brand-capture` (it logs requests until the client confirms them) |
+| "Set up my brand (from <site>)", "Onboard a new client", "Create the brand file" | Set up | `brand-ai:brand-capture` |
+| "Here's our brand book" (attached or linked), "Use our brand guidelines" | Update from a document | `brand-ai:brand-capture` |
+| "Here are the answers to the brand questions", the client's reply pasted in | Apply answers | `brand-ai:brand-capture` |
+| "We are rebranding", a new name or direction | Fresh set up | `brand-ai:brand-capture` (it keeps the old file under a dated name) |
+| "Set up our store defaults", "Add the store questions" (shipping, discounts, who approves, the blog byline) | Store defaults | `brand-ai:brand-capture` (its store-defaults run writes STORE.md and leaves the brand file alone) |
+| "Change <something> in the brand file" | Request | `brand-ai:brand-capture` (it logs requests until the client confirms them) |
 | "Research our competitors", "How do we compare?", "Refresh the competitor research" | Competitors | `brand-ai:competitors` (the competitors helper) |
 | "Show me our brand", "What's in our brand file?", "What are our claim limits?" | Show | This door, section 2 |
 

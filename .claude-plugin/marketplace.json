@@ -11,8 +11,8 @@
     {
       "name": "brand-ai",
       "source": "./plugins/brand-ai",
-      "description": "Start here. Seven doors a customer types their way into (start, brand, theme, voice, page, campaign, blog) and six helpers they share (competitors, scraper, fact-check, templates, analytics, a11y). Installing it installs the skills behind them.",
-      "version": "0.2.0"
+      "description": "Start here: the seven doors, six helpers and all 21 Brand AI skills in one install, plus the visual panel (/brand-ai, desktop Code tab and terminal). Install only this; analytics and cro-audit are optional add-ons.",
+      "version": "0.3.0"
     },
     {
       "name": "blog-generator",

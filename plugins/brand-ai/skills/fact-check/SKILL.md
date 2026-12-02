@@ -50,16 +50,16 @@ the stricter rule wins.
 
 | The person asks for | Mode | Hand to |
 |---|---|---|
-| "Can we say <one claim>?" | One claim | `fact-check:fact-check`, with the claim and BRAND.md's Claim limits |
-| "Fact-check this post / this page / this copy", a pasted text, a file or a link | A piece of content | `fact-check:fact-check` |
-| A door finished copy that states facts (numbers, materials, results, safety) | After writing | `fact-check:fact-check`, with the new copy |
+| "Can we say <one claim>?" | One claim | `brand-ai:fact-checker`, with the claim and BRAND.md's Claim limits |
+| "Fact-check this post / this page / this copy", a pasted text, a file or a link | A piece of content | `brand-ai:fact-checker` |
+| A door finished copy that states facts (numbers, materials, results, safety) | After writing | `brand-ai:fact-checker`, with the new copy |
 
 ## Hand off and hand back
 
 Hand to the skill in the table with the Skill tool, by its id, passing what the person or the calling door gave
 (the page, the text, the file, the mode) and anything already known in this conversation (the store, where the
 brand files are). Pass facts only, never approvals. Let it ask its own questions and run its own checks. If it is
-not available, give the install steps in `../start/references/doors.md` section 4 and stop.
+not available, give the install steps in `../start/references/doors.md` section 5 and stop.
 
 When it finishes, keep its result and return to the door that called with one line on what came back. This helper
 never calls a door or another helper.

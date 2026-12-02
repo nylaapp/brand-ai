@@ -54,8 +54,8 @@ the stricter rule wins.
 
 | The person asks for | Mode | Hand to |
 |---|---|---|
-| The voice itself: "Make it sound like us", "Set up the brand voice", "Refine our voice", "Make it sound like me" | Build | `brand-voice:voice-builder` |
-| Words for a surface: hero, banner, product, collection, About, FAQ, email subject and body, social or ad captions, buttons, forms, error and empty states, a whole campaign's copy; "The copy is too generic" | Write | `brand-voice:copywriter` |
+| The voice itself: "Make it sound like us", "Set up the brand voice", "Refine our voice", "Make it sound like me" | Build | `brand-ai:voice-builder` |
+| Words for a surface: hero, banner, product, collection, About, FAQ, email subject and body, social or ad captions, buttons, forms, error and empty states, a whole campaign's copy; "The copy is too generic" | Write | `brand-ai:copywriter` |
 | Whether a line is allowed: "Can we say our case is smell-proof?", "Is this claim OK?" | Check a claim | `brand-ai:fact-check` (the fact-check helper) |
 
 When the person asks for copy and BRAND-VOICE.md is only the first draft from brand setup, copywriter offers the wizard
