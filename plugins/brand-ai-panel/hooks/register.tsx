@@ -810,8 +810,13 @@ export const register: Register = on => {
           await update($, run, x => ({ ...x, isActive: false, isAsking: false, endedAt: Date.now() }))
           await restartMilestones($, folder)
           await update($, stage, () => 'result')
-        } else {
+        } else if (asked) {
           await update($, run, x => ({ ...x, isAsking: true }))      // Claude stopped to ask in the chat
+        } else {
+          // The turn ended with no question and no new BRAND.md (a refresh, an answer, or a capture that
+          // changed nothing): the run is over. Never leave the panel on "Waiting for your answer".
+          await update($, run, () => NO_RUN)
+          await update($, stage, () => '')
         }
       }
       // Points for every Brand AI skill this turn used, once the turn ends without a question.

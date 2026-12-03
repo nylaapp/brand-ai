@@ -250,6 +250,19 @@ test('a capture that is stopped ends, so the panel is not stuck on the capturing
   await ui.unmount()
 })
 
+test('a capture turn that ends with no question and no new brand file does not wait for an answer', async ($, on) => {
+  computer(on, {})
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await $.tool.call({ tool: 'Skill', skill: 'brand-capture:brand-capture' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await $.turn.complete({ reason: 'answer', answer: 'Refresh done. Nothing in BRAND.md changed.', durationMs: 1, isAborted: false, turnId: 't9' })
+  const a = await alts(ui)
+  expect(a.some(x => /Waiting for your answer/.test(x))).toBe(false)
+  expect(a.some(x => /^Brand capture:/.test(x))).toBe(false)
+  await ui.unmount()
+})
+
 test('Start over on the capturing screen leaves it', async ($, on) => {
   computer(on, {})
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
