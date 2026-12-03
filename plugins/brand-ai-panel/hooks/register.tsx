@@ -799,7 +799,11 @@ export const register: Register = on => {
       const asked = /\?\s*$/.test(text.trim())
       const reason = String(ev.reason ?? 'answer')
       const r = await read($, run)
-      if (r.isActive) {
+      if (r.isActive && reason !== 'answer') {
+        // The turn was stopped or failed: the capture is over, so the panel goes back to its start screen.
+        await update($, run, () => NO_RUN)
+        await update($, stage, () => '')
+      } else if (r.isActive) {
         const folder = r.folder || (await read($, home))
         const hasBrand = !!folder && !!(await readOr($, `${folder}/BRAND.md`))
         if (hasBrand && !asked) {
@@ -988,6 +992,11 @@ export const register: Register = on => {
         <Box key="cap" flexDirection="column" gap={1}>
           {Svg ? <Svg source={progressSvg(r)} alt={`Brand capture: ${r.pages} pages read, ${r.written.length} files written`} /> : <Text bold>Capturing your brand…</Text>}
           <Text dimColor>{r.isAsking ? 'Claude needs an answer from you in the chat. Answer it there and the capture carries on.' : 'Claude is working in the chat. Each file ticks off as it is saved.'}</Text>
+          <Button key="cap-restart" label="Start over" variant="secondary" onPress={async () => {
+            await update($, run, () => NO_RUN)       // leave the capture screen; stop Claude in the chat if it is still working
+            await update($, qi, () => 0)
+            await update($, stage, () => '')
+          }} />
         </Box>,
       )
     }

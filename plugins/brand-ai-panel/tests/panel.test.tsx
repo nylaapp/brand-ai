@@ -235,3 +235,30 @@ test('Start new puts the bar back to 0%, and the new capture starts its progress
   expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 20%')   // the landing page from before no longer counts
   await ui.unmount()
 })
+
+test('a capture that is stopped ends, so the panel is not stuck on the capturing screen', async ($, on) => {
+  computer(on, ayaDisk)
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await $.tool.call({ tool: 'Skill', skill: 'brand-capture:brand-capture' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await alts(ui)).some(x => /^Brand capture:/.test(x))).toBe(true)
+  await $.turn.complete({ reason: 'aborted', answer: '', durationMs: 1, isAborted: true, turnId: 't8' })
+  const a = await alts(ui)
+  expect(a.some(x => /^Brand capture:/.test(x))).toBe(false)
+  expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 0%')
+  await ui.unmount()
+})
+
+test('Start over on the capturing screen leaves it', async ($, on) => {
+  computer(on, {})
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  await $.tool.call({ tool: 'Skill', skill: 'brand-capture:brand-capture' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Button', key: 'cap-restart' }))?.props.label).toBe('Start over')
+  await ui.press({ key: 'cap-restart' })
+  const a = await alts(ui)
+  expect(a.some(x => /^Brand capture:/.test(x))).toBe(false)
+  expect(a[1]).toMatch(/^Welcome to Brand AI/)
+  await ui.unmount()
+})
