@@ -25,6 +25,9 @@ import os
 import re
 import sys
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and crash on characters such as "≤"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 WEIGHTS = {"demand": 0.25, "business_value": 0.25, "winnability": 0.20,
            "uniqueness": 0.15, "urgency": 0.15}
 FAMILY = {  # trigger -> source family, for the multi-signal bonus

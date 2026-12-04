@@ -12,6 +12,9 @@ Python 3 standard library plus the system `curl`. Exit codes: 0 uploaded, 2 bad 
 import argparse, json, shutil, subprocess, sys
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and crash on characters such as "≤"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])

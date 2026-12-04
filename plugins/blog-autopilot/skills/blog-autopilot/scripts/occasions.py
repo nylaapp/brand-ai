@@ -22,6 +22,9 @@ import json
 import os
 import sys
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and crash on characters such as "≤"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 DOW = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
 NORTH = ["US", "CA", "GB", "IE", "DE", "FR", "NL", "ES", "IT", "SE", "NO", "DK", "FI", "JP", "KR", "CN", "IN"]
 SOUTH = ["AU", "NZ", "ZA", "AR", "CL", "BR"]

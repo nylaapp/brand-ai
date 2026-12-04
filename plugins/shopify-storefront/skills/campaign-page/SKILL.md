@@ -19,6 +19,10 @@ stricter rule wins.
   belongs to another store, stop and ask once: create it now (brand-capture, voice-builder or styles-builder,
   `references/ground-rules.md` section 1) or tell me where it is. Never work from memory or the live site instead, and
   never carry on without it. With no person present, stop and report what is missing.
+- **Store defaults (STORE.md, optional).** Read it next to BRAND.md when it exists. Never ask what it answers
+  (shipping, how discounts apply and combine, exclusions, gifts, countdowns, button links, email tool, approval,
+  required lines); name the defaults used in the plan; a different value in the request is for this job only;
+  "from now on ..." updates it (`references/ground-rules.md` section 1b).
 - **Staging only.** Every change goes to the store's staging theme (an unpublished theme whose name contains
   "staging"), and to the `staging` branch when the theme is in a git repository. If none is remembered, settle
   it before the first change, offering to create "<live theme name> staging" (`references/theme-target.md` sections 3
