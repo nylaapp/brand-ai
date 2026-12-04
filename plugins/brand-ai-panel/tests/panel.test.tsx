@@ -276,6 +276,18 @@ test('Start over on the capturing screen leaves it', async ($, on) => {
   await ui.unmount()
 })
 
+test('the home shows the six doors, and each opens All skills on its own door', async ($, on) => {
+  capturedBefore(on)
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const doors = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('door-'))
+  expect(doors.map((b: any) => b.props.label)).toEqual(['Brand analysis', 'Brand voice', 'Theme styling', 'Page editor', 'Campaign builder', 'Blog writer'])
+  await ui.press({ key: 'door-campaign' })
+  const tabs = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('tab-'))
+  expect(tabs.find((b: any) => b.props.variant === 'primary')?.props.label).toBe('Campaign builder')
+  await ui.unmount()
+})
+
 test('All skills has six doors, and each opens its own skills', async ($, on) => {
   capturedBefore(on)
   await begin($)

@@ -1062,6 +1062,14 @@ export const register: Register = on => {
             await update($, stage, () => 'q')
           }} />,
         ])}
+        <Box key="doors" flexDirection="row" flexWrap="wrap" gap={0}>
+          {GROUPS.map(g => <Button key={'door-' + g.id} label={g.label} variant="secondary" onPress={async () => {
+            await update($, group, () => g.id)   // the All skills screen opens on this door
+            await update($, open, () => '')
+            await update($, query, () => '')
+            await update($, stage, () => 'skills')
+          }} />)}
+        </Box>
         {brand ? presetsBlock('What would you like to do?') : <Button key="cap-first" label="Learn my brand first" variant="primary" onPress={go('welcome')} />}
       </Box>,
     )
