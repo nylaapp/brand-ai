@@ -14,6 +14,9 @@ them for ordering. Read the real publish date from each article when it is fetch
 import argparse, json, re, shutil, ssl, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, urllib.robotparser
 import xml.etree.ElementTree as ET
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252 and crash on characters such as "≤"
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 UA = "Mozilla/5.0 (compatible; brand-ai-blog-transfer/1.0)"
 SKIP_PATH = re.compile(r"/(tag|tags|category|categories|author|authors|page|search|cart|account|products?|collections?|"
                        r"pages?|locations?|wp-content|wp-json|feed|amp|cdn-cgi|wp-admin)(/|$)|\.(jpg|jpeg|png|gif|webp|svg|pdf|xml|css|js)$", re.I)
