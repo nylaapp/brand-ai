@@ -108,7 +108,9 @@ test('a preset runs, shows its work, then the preview link and what is next', as
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
 
   // presets: the landing page is worth the most, so it is recommended and open
-  expect((await alts(ui)).find((x: string) => x.includes('Recommended'))).toBe("Build an on-brand landing page. A new page from your theme's own sections, in your voice, on the staging theme. Recommended.")
+  const rec = (await alts(ui)).filter((x: string) => x.includes('Recommended'))
+  expect(rec[0]).toMatch(/^Page editor\./)   // the door that holds the most unfinished work
+  expect(rec[1]).toBe("Build an on-brand landing page. A new page from your theme's own sections, in your voice, on the staging theme. Recommended.")
   expect((await ui.find({ type: 'Button', key: 'go-landing' }))?.props.label).toBe('Run')
   expect((await ui.find({ type: 'Input', key: 'pf-landing' }))?.props.submitLabel).toBe('run')
   await ui.press({ key: 'go-landing' })
@@ -281,7 +283,9 @@ test('the home shows the six doors, and each opens All skills on its own door', 
   await begin($)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const doors = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('door-'))
-  expect(doors.map((b: any) => b.props.label)).toEqual(['Brand analysis', 'Brand voice', 'Theme styling', 'Page editor', 'Campaign builder', 'Blog writer'])
+  expect(doors.map((b: any) => b.props.key)).toEqual(['door-analysis', 'door-voice', 'door-theme', 'door-pages', 'door-campaign', 'door-blog'])
+  const cards = (await alts(ui)).filter(x => /^(Brand analysis|Brand voice|Theme styling|Page editor|Campaign builder|Blog writer)\./.test(x))
+  expect(cards.length).toBe(6)   // each door is a card with its own title and line, like the other tiles
   await ui.press({ key: 'door-campaign' })
   const tabs = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('tab-'))
   expect(tabs.find((b: any) => b.props.variant === 'primary')?.props.label).toBe('Campaign builder')
@@ -320,7 +324,7 @@ test('answering in the chat ends the wait, and the task screen always has a way 
   expect((await ui.find({ type: 'Button', key: 'task-leave' }))?.props.label).toBe('Back to home')
   await ui.press({ key: 'task-leave' })
   expect((await ui.find({ type: 'Text', text: /asked you something/ }))).toBeFalsy()
-  expect((await ui.find({ type: 'Button', key: 'door-analysis' }))?.props.label).toBe('Brand analysis')
+  expect(await ui.find({ type: 'Button', key: 'door-analysis' })).toBeTruthy()
   await ui.unmount()
 })
 

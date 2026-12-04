@@ -52,6 +52,16 @@ const GROUPS = [
   { id: 'blog', label: 'Blog writer' },
 ] as const
 
+/** What each door shows as a card on the home screen: its icon, one line, and the score work it holds. */
+const DOORS: Record<string, { icon: string; desc: string; milestones: readonly string[] }> = {
+  analysis: { icon: 'capture', desc: 'Learn your brand from your site, read pages, and research your competitors.', milestones: ['capture', 'competitors'] },
+  voice: { icon: 'voice', desc: 'Define how you sound, write copy in it, and check every claim.', milestones: ['voice', 'checks'] },
+  theme: { icon: 'theme', desc: 'Your colours, fonts and buttons on a staging copy, plus speed and tracking checks.', milestones: ['theme', 'speed', 'tracking'] },
+  pages: { icon: 'landing', desc: "Build, edit and audit pages from your theme's own sections, on the staging theme.", milestones: ['landing', 'audit', 'edit', 'cro'] },
+  campaign: { icon: 'campaign', desc: 'A plan, banner, sale page and email drafts from one sentence.', milestones: ['campaign'] },
+  blog: { icon: 'blog', desc: 'Researched posts in your voice, saved as hidden drafts, then checked for search.', milestones: ['blog'] },
+}
+
 const opt = (v: string | undefined, text: string) => (v ? text : '')
 
 const SKILLS: readonly Skill[] = [
@@ -485,7 +495,7 @@ const lines = (arr: string[], x: number, y: number, step: number, attrs: string)
 function iconSvg(id: string, x: number, y: number): string {
   const tint: Record<string, [string, string]> = {
     capture: ['#e8ecff', BLUE], theme: ['#fdeedd', '#b5651d'], landing: ['#e2f4ee', GREEN],
-    audit: ['#efe9fb', '#6a42c2'], blog: ['#fff3d6', '#9a6b00'], campaign: ['#fde6ea', '#b4233f'],
+    audit: ['#efe9fb', '#6a42c2'], blog: ['#fff3d6', '#9a6b00'], campaign: ['#fde6ea', '#b4233f'], voice: ['#e6f1fb', '#1f6aa5'],
   }
   const [bg, fg] = tint[id] ?? ['#eef0f5', MUTE]
   const s = `stroke="${fg}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"`
@@ -496,6 +506,7 @@ function iconSvg(id: string, x: number, y: number): string {
     audit: `<circle cx="18.5" cy="18.5" r="6.5" ${s}/><path d="M23.5 23.5 L29 29" ${s}/>`,
     blog: `<path d="M12 28 l2-6 l10-10 l4 4 l-10 10 Z M22 14 l4 4" ${s}/>`,
     campaign: `<path d="M12 18 v4 h4 l8 5 V13 l-8 5 Z M27 17 c1.5 1 1.5 5 0 6" ${s}/>`,
+    voice: `<rect x="17" y="10" width="6" height="12" rx="3" ${s}/><path d="M13 20 c0 5 3 7 7 7 s7-2 7-7 M20 27 v3" ${s}/>`,
   }
   return `<g transform="translate(${x} ${y})"><rect width="40" height="40" rx="11" fill="${bg}"/>${glyph[id] ?? ''}</g>`
 }
@@ -600,7 +611,7 @@ function filesSvg(b: BrandInfo): string {
 </svg>`
 }
 
-function tileSvg(id: string, title: string, desc: string, state: 'done' | 'selected' | 'idle', isRecommended: boolean): string {
+function tileSvg(icon: string, title: string, desc: string, state: 'done' | 'selected' | 'idle', isRecommended: boolean): string {
   const d = wrap(desc, 46, 2), H = 58 + d.length * 14
   const border = state === 'selected' ? `stroke="url(#tb)" stroke-width="2"` : `stroke="${LINE}"`
   const pill = state === 'done'
@@ -609,7 +620,7 @@ function tileSvg(id: string, title: string, desc: string, state: 'done' | 'selec
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 ${H}">
   <defs><linearGradient id="tb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${BLUE}"/><stop offset="1" stop-color="${GREEN}"/></linearGradient></defs>
   <rect x="1" y="1" width="358" height="${H - 2}" rx="15" fill="#ffffff" ${border}/>
-  ${iconSvg(id, 18, 16)}
+  ${iconSvg(icon, 18, 16)}
   ${isRecommended && state !== 'done' ? `<text x="70" y="25" ${FONT} font-size="8.5" font-weight="700" letter-spacing="1.1" fill="${BLUE}">RECOMMENDED</text>` : ''}
   <text x="70" y="${isRecommended && state !== 'done' ? 41 : 34}" ${FONT} font-size="13" font-weight="700" fill="${state === 'done' ? MUTE : INK}">${esc(clip(title, 32))}</text>
   ${lines(d, 70, isRecommended && state !== 'done' ? 56 : 50, 14, `font-size="10.5" fill="${MUTE}"`)}
@@ -938,6 +949,37 @@ export const register: Register = on => {
               </Box>
             )
           })}
+        </Box>
+      )
+    }
+
+    // ---- the six doors, as cards (the home screen)
+    const openDoor = (id: string) => async () => {
+      await update($, group, () => id)   // the All skills screen opens on this door
+      await update($, open, () => '')
+      await update($, query, () => '')
+      await update($, stage, () => 'skills')
+    }
+    const doorsBlock = (heading: string) => {
+      const todo = (id: string) => (DOORS[id]?.milestones ?? []).filter(m => !reached.has(m)).reduce((n, m) => n + pointsOf(m), 0)
+      const best = GROUPS.reduce((a, g) => (todo(g.id) > todo(a.id) ? g : a), GROUPS[0])
+      const recommended = todo(best.id) > 0 ? best.id : ''
+      return (
+        <Box key={'doors-' + heading} flexDirection="column" gap={1}>
+          <Text bold>{heading}</Text>
+          {GROUPS.map(g => {
+            const d = DOORS[g.id]!
+            const isRec = g.id === recommended
+            return (
+              <Box key={'d-' + g.id} flexDirection="column" gap={1}>
+                {Svg
+                  ? <Svg source={tileSvg(d.icon, g.label, d.desc, isRec ? 'selected' : 'idle', isRec)} alt={`${g.label}. ${d.desc}${isRec ? ' Recommended.' : ''}`} />
+                  : <Text bold>{`${g.label}${isRec ? '  · Recommended' : ''}`}</Text>}
+                {!Svg && <Text dimColor>{d.desc}</Text>}
+                <Button key={'door-' + g.id} label="Open" variant={isRec ? 'primary' : 'secondary'} onPress={openDoor(g.id)} />
+              </Box>
+            )
+          })}
           <Button key="all-skills" label="Browse all 24 skills" variant="secondary" onPress={go('skills')} />
         </Box>
       )
@@ -1077,15 +1119,8 @@ export const register: Register = on => {
             await update($, stage, () => 'q')
           }} />,
         ])}
-        <Box key="doors" flexDirection="row" flexWrap="wrap" gap={0}>
-          {GROUPS.map(g => <Button key={'door-' + g.id} label={g.label} variant="secondary" onPress={async () => {
-            await update($, group, () => g.id)   // the All skills screen opens on this door
-            await update($, open, () => '')
-            await update($, query, () => '')
-            await update($, stage, () => 'skills')
-          }} />)}
-        </Box>
-        {brand ? presetsBlock('What would you like to do?') : <Button key="cap-first" label="Learn my brand first" variant="primary" onPress={go('welcome')} />}
+        {brand ? doorsBlock('What would you like to do?') : <Button key="cap-first" label="Learn my brand first" variant="primary" onPress={go('welcome')} />}
+        {brand ? presetsBlock('Quick starts') : null}
       </Box>,
     )
   })
