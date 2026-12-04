@@ -9,7 +9,7 @@ const TITLE = 'Brand AI'
 // Change a tag when the value's shape changes: an earlier version's value is then declined.
 const finished = atom({ plugin: 'brand-ai-panel', key: 'finished' } as const, [] as string[], { shape: 'finished-1' })
 const tick = atom({ plugin: 'brand-ai-panel', key: 'tick' } as const, 0, { shape: 'tick-1' })
-const group = atom({ plugin: 'brand-ai-panel', key: 'group' } as const, 'brand', { shape: 'group-1' })
+const group = atom({ plugin: 'brand-ai-panel', key: 'group' } as const, 'analysis', { shape: 'group-1' })
 const open = atom({ plugin: 'brand-ai-panel', key: 'open' } as const, '', { shape: 'open-1' })
 const query = atom({ plugin: 'brand-ai-panel', key: 'query' } as const, '', { shape: 'query-1' })
 const values = atom({ plugin: 'brand-ai-panel', key: 'values' } as const, {} as FormValues, { shape: 'values-1' })
@@ -42,41 +42,40 @@ type Skill = {
   prompt: (v: Record<string, string>) => string
 }
 
+/** The six doors of the All skills screen, in this order. The first is open by default. */
 const GROUPS = [
-  { id: 'brand', label: 'Brand' },
-  { id: 'content', label: 'Content' },
-  { id: 'pages', label: 'Pages' },
-  { id: 'campaigns', label: 'Campaigns' },
-  { id: 'audits', label: 'Audits' },
-  { id: 'tracking', label: 'Tracking' },
+  { id: 'analysis', label: 'Brand analysis' },
+  { id: 'voice', label: 'Brand voice' },
+  { id: 'theme', label: 'Theme styling' },
+  { id: 'pages', label: 'Page editor' },
+  { id: 'campaign', label: 'Campaign builder' },
+  { id: 'blog', label: 'Blog writer' },
 ] as const
 
 const opt = (v: string | undefined, text: string) => (v ? text : '')
 
 const SKILLS: readonly Skill[] = [
-  // Brand
-  { id: 'brand-capture', group: 'brand', title: 'Learn my brand', desc: 'Reads your website and any brand book, then writes the brand files every other skill uses.',
+  { id: 'brand-capture', group: 'analysis', title: 'Learn my brand', desc: 'Reads your website and any brand book, then writes the brand files every other skill uses.',
     fields: [
       { id: 'site', label: 'Website or store', kind: 'text', placeholder: 'example.com', required: true },
       { id: 'book', label: 'Brand book (optional)', kind: 'text', placeholder: 'A link or a file path' },
       { id: 'staging', label: 'Staging theme (optional)', kind: 'text', placeholder: 'Its name or ID' },
     ],
     prompt: v => `Capture the brand for ${v.site}.${opt(v.book, ` The brand book is ${v.book}.`)}${opt(v.staging, ` The staging theme is ${v.staging}.`)}` },
-  { id: 'voice-builder', group: 'brand', title: 'Define how we sound', desc: 'A short guided wizard that sets your brand voice, one question at a time.', needsBrand: true,
+  { id: 'voice-builder', group: 'voice', title: 'Define how we sound', desc: 'A short guided wizard that sets your brand voice, one question at a time.', needsBrand: true,
     fields: [{ id: 'depth', label: 'How much material to use', kind: 'select', options: ['Regular', 'Minimal', 'Maximal'] }],
     prompt: v => `Set up the brand voice. Use the ${(v.depth ?? 'Regular').toLowerCase()} amount of material.` },
-  { id: 'styles-builder', group: 'brand', title: 'Set up colours and fonts', desc: 'Puts your brand colours, type, spacing and buttons into the staging theme.', needsBrand: true,
+  { id: 'styles-builder', group: 'theme', title: 'Set up colours and fonts', desc: 'Puts your brand colours, type, spacing and buttons into the staging theme.', needsBrand: true,
     fields: [
       { id: 'from', label: 'Based on', kind: 'select', options: ['My brand files', 'A brand book', 'A reference store'] },
       { id: 'ref', label: 'Brand book or store (if any)', kind: 'text', placeholder: 'A link or a file path' },
     ],
     prompt: v => `Set up the brand's colors and fonts in the theme${v.from && v.from !== 'My brand files' && v.ref ? `, based on ${v.from.toLowerCase()}: ${v.ref}` : ''}.` },
-  { id: 'competitor-research', group: 'brand', title: 'Research competitors', desc: 'Compares your top 3 competitors on prices, offers, content and positioning.', needsBrand: true,
+  { id: 'competitor-research', group: 'analysis', title: 'Research competitors', desc: 'Compares your top 3 competitors on prices, offers, content and positioning.', needsBrand: true,
     fields: [{ id: 'names', label: 'Competitors (optional)', kind: 'text', placeholder: 'Leave empty to use the ones in BRAND.md' }],
     prompt: v => `Research the competitors${opt(v.names, `: ${v.names}`)}.` },
 
-  // Content
-  { id: 'blog-generator', group: 'content', title: 'Write a blog post', desc: 'Researches and writes a post in your voice, saved as a hidden draft.', needsBrand: true,
+  { id: 'blog-generator', group: 'blog', title: 'Write a blog post', desc: 'Researches and writes a post in your voice, saved as a hidden draft.', needsBrand: true,
     fields: [
       { id: 'topic', label: 'Topic', kind: 'text', placeholder: 'For example: how to choose a cold brew roast', required: true },
       { id: 'intent', label: 'Purpose', kind: 'select', options: ['Search and AI visibility', 'Education and support', 'Brand and journal', 'Promotion or launch'] },
@@ -85,28 +84,27 @@ const SKILLS: readonly Skill[] = [
       { id: 'mode', label: 'How', kind: 'select', options: ['Guided: show me the outline first', 'Fully automated'] },
     ],
     prompt: v => `Write a blog post for my store about ${v.topic}. Intent: ${v.intent ?? 'Search and AI visibility'}. Media: ${v.media ?? 'Pick free stock photos for me'}. Delivery: ${v.delivery ?? 'Hidden Shopify draft'}. Mode: ${(v.mode ?? 'Guided').startsWith('Guided') ? 'guided' : 'fully automated'}.` },
-  { id: 'blog-rewriter', group: 'content', title: 'Rewrite an article', desc: 'Puts an existing article into your voice and saves it as a hidden draft.', needsBrand: true,
+  { id: 'blog-rewriter', group: 'blog', title: 'Rewrite an article', desc: 'Puts an existing article into your voice and saves it as a hidden draft.', needsBrand: true,
     fields: [
       { id: 'source', label: 'Article', kind: 'text', placeholder: 'A link, Google Doc or file path', required: true },
       { id: 'depth', label: 'How much to change', kind: 'select', options: ['Reword', 'Match', 'Restructure', 'Reimagine'] },
     ],
     prompt: v => `Rewrite this article for the blog in our voice: ${v.source}. Depth: ${v.depth ?? 'Reword'}.` },
-  { id: 'blog-autopilot', group: 'content', title: 'Plan my blog', desc: 'Decides when to post and what to cover next, then hands off to the writer.', needsBrand: true,
+  { id: 'blog-autopilot', group: 'blog', title: 'Plan my blog', desc: 'Decides when to post and what to cover next, then hands off to the writer.', needsBrand: true,
     fields: [], prompt: () => 'What should we blog about this week?' },
-  { id: 'copywriter', group: 'content', title: 'Write copy', desc: 'On-brand words for a page section, an email, ads or captions.', needsBrand: true,
+  { id: 'copywriter', group: 'voice', title: 'Write copy', desc: 'On-brand words for a page section, an email, ads or captions.', needsBrand: true,
     fields: [
       { id: 'surface', label: 'For', kind: 'select', options: ['Homepage hero', 'Product page', 'Collection page', 'Announcement bar', 'About page', 'Email', 'Social captions', 'Ads'] },
       { id: 'about', label: 'About', kind: 'text', placeholder: 'For example: the new Winter Blend', required: true },
     ],
     prompt: v => `Write ${(v.surface ?? 'Homepage hero').toLowerCase()} copy about ${v.about}.` },
-  { id: 'fact-check', group: 'content', title: 'Check the facts', desc: 'Checks every claim in a post or copy, with extra care for regulated claims.',
+  { id: 'fact-check', group: 'voice', title: 'Check the facts', desc: 'Checks every claim in a post or copy, with extra care for regulated claims.',
     fields: [{ id: 'what', label: 'What to check', kind: 'text', placeholder: 'A link, a file path, or paste the text', required: true, rows: 3 }],
     prompt: v => `Fact-check this: ${v.what}` },
-  { id: 'seo-audit', group: 'content', title: 'Check a published post', desc: 'Checks a live post for search and AI answers, then tracks its rankings.',
+  { id: 'seo-audit', group: 'blog', title: 'Check a published post', desc: 'Checks a live post for search and AI answers, then tracks its rankings.',
     fields: [{ id: 'url', label: 'Post link', kind: 'text', placeholder: 'https://', required: true }],
     prompt: v => `I published the post. Run the SEO audit on ${v.url}.` },
 
-  // Pages
   { id: 'page-audit', group: 'pages', title: 'Audit a page', desc: 'Finds where a page falls short for its goal and ranks what to fix. Changes nothing.',
     fields: [
       { id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true },
@@ -131,56 +129,53 @@ const SKILLS: readonly Skill[] = [
       { id: 'about', label: 'For', kind: 'text', placeholder: 'For example: the Winter Blend launch', required: true },
     ],
     prompt: v => `Build a ${(v.kind ?? 'Landing page').toLowerCase()} for ${v.about}.` },
-  { id: 'theme-editor', group: 'pages', title: 'Match the theme to my brand', desc: 'Maps your brand colours (and fonts) onto the theme, with a contrast check.', needsBrand: true,
+  { id: 'theme-editor', group: 'theme', title: 'Match the theme to my brand', desc: 'Maps your brand colours (and fonts) onto the theme, with a contrast check.', needsBrand: true,
     fields: [{ id: 'scope', label: 'Change', kind: 'select', options: ['Colours', 'Colours and fonts'] }],
     prompt: v => `Make the site match our brand guide: ${(v.scope ?? 'Colours').toLowerCase()}.` },
-  { id: 'site-reader', group: 'pages', title: 'Read any web page', desc: "A quick summary of a page's words and layout on desktop and phone. Read-only.",
+  { id: 'site-reader', group: 'analysis', title: 'Read any web page', desc: "A quick summary of a page's words and layout on desktop and phone. Read-only.",
     fields: [{ id: 'url', label: 'Page link', kind: 'text', placeholder: 'https://', required: true }],
     prompt: v => `Read this page: ${v.url}` },
 
-  // Campaigns
-  { id: 'campaign-launcher', group: 'campaigns', title: 'Plan a campaign', desc: 'From one sentence to a plan, banner, landing page and email drafts.', needsBrand: true,
+  { id: 'campaign-launcher', group: 'campaign', title: 'Plan a campaign', desc: 'From one sentence to a plan, banner, landing page and email drafts.', needsBrand: true,
     fields: [
       { id: 'what', label: 'Campaign', kind: 'text', placeholder: 'For example: 20% off for Black Friday', required: true },
       { id: 'when', label: 'Dates (optional)', kind: 'text', placeholder: 'For example: Nov 25 to Dec 1' },
     ],
     prompt: v => `Plan a campaign: ${v.what}.${opt(v.when, ` Dates: ${v.when}.`)}` },
-  { id: 'campaign-page', group: 'campaigns', title: 'Build a sale page', desc: 'A campaign landing page with the offer, end date and one button up front.', needsBrand: true,
+  { id: 'campaign-page', group: 'campaign', title: 'Build a sale page', desc: 'A campaign landing page with the offer, end date and one button up front.', needsBrand: true,
     fields: [
       { id: 'offer', label: 'Offer', kind: 'text', placeholder: 'For example: Winter Blend, 15% off', required: true },
       { id: 'ends', label: 'Ends (optional)', kind: 'text', placeholder: 'For example: Dec 1' },
     ],
     prompt: v => `Build a campaign landing page for ${v.offer}.${opt(v.ends, ` It ends ${v.ends}.`)}` },
 
-  // Audits
-  { id: 'theme-audit', group: 'audits', title: 'Check speed and accessibility', desc: 'Lighthouse, Theme Inspector and Theme Check, as a plain-language scorecard.',
+  { id: 'theme-audit', group: 'theme', title: 'Check speed and accessibility', desc: 'Lighthouse, Theme Inspector and Theme Check, as a plain-language scorecard.',
     fields: [
       { id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true },
       { id: 'lanes', label: 'Check', kind: 'select', options: ['Everything', 'Speed only', 'Accessibility only', 'SEO only'] },
       { id: 'fix', label: 'Then', kind: 'select', options: ['Report only', 'Report, then fix on staging after I approve'] },
     ],
     prompt: v => `Audit ${v.page}: ${(v.lanes ?? 'Everything') === 'Everything' ? 'all lanes' : (v.lanes ?? '').toLowerCase()}. ${(v.fix ?? 'Report only') === 'Report only' ? 'Read-only, no fixes.' : 'Then propose fixes and apply them on the staging theme after I approve.'}` },
-  { id: 'cro-audit', group: 'audits', title: 'Find lost sales', desc: 'A conversion audit that says what to fix, test or research. Changes nothing.',
+  { id: 'cro-audit', group: 'pages', title: 'Find lost sales', desc: 'A conversion audit that says what to fix, test or research. Changes nothing.',
     fields: [
       { id: 'page', label: 'Page or store', kind: 'text', placeholder: 'A link, or "the store"', required: true },
       { id: 'depth', label: 'Depth', kind: 'select', options: ['Quick audit', 'Full audit'] },
     ],
     prompt: v => `Run a ${(v.depth ?? 'Quick audit').toLowerCase()} CRO audit on ${v.page}.` },
 
-  // Tracking
-  { id: 'analytics-audit', group: 'tracking', title: 'Audit tracking', desc: "Lists every tag, what it sends, and what's broken or doubled. Changes nothing.",
+  { id: 'analytics-audit', group: 'theme', title: 'Audit tracking', desc: "Lists every tag, what it sends, and what's broken or doubled. Changes nothing.",
     fields: [
       { id: 'site', label: 'Website', kind: 'text', placeholder: 'example.com', required: true },
       { id: 'depth', label: 'Depth', kind: 'select', options: ['Tagging audit', 'Full audit, across privacy states'] },
     ],
     prompt: v => `Audit the tagging on ${v.site}: ${(v.depth ?? 'Tagging audit').toLowerCase()}.` },
-  { id: 'analytics-setup', group: 'tracking', title: 'Fix tracking', desc: 'Works through your tracking problems with approved, tested fixes.',
+  { id: 'analytics-setup', group: 'theme', title: 'Fix tracking', desc: 'Works through your tracking problems with approved, tested fixes.',
     fields: [{ id: 'issues', label: "What's wrong", kind: 'text', placeholder: 'For example: Meta shows more purchases than Shopify', required: true, rows: 3 }],
     prompt: v => `Fix our analytics. The problems: ${v.issues}` },
-  { id: 'analytics-cleanup', group: 'tracking', title: 'Clean up tags', desc: 'Removes dead, doubled or leftover tags without touching conversions.',
+  { id: 'analytics-cleanup', group: 'theme', title: 'Clean up tags', desc: 'Removes dead, doubled or leftover tags without touching conversions.',
     fields: [{ id: 'depth', label: 'Kind', kind: 'select', options: ['Quick cleanup', 'Deep tag cleanup'] }],
     prompt: v => `${v.depth ?? 'Quick cleanup'} of our tags.` },
-  { id: 'analytics-guardrails', group: 'tracking', title: 'Keep tracking working', desc: 'A register of what depends on what, and checks that catch breakage early.',
+  { id: 'analytics-guardrails', group: 'theme', title: 'Keep tracking working', desc: 'A register of what depends on what, and checks that catch breakage early.',
     fields: [], prompt: () => 'Set up analytics guardrails for the store.' },
 ]
 
@@ -1076,7 +1071,8 @@ export const register: Register = on => {
 /** All skills: the launcher, reached from "Browse all skills". */
 async function allSkills($: any, els: Record<string, any>, all: FormValues, setVal: (f: string, k: string) => (v: string) => Promise<void>, toast: (t: string) => void, submit: (t: string) => Promise<void>, go: (s: string) => () => Promise<void>) {
   const { Box, Text, Button, Input, Select } = els
-  const tab = await read($, group)
+  const savedTab = await read($, group)
+  const tab = GROUPS.some(g => g.id === savedTab) ? savedTab : GROUPS[0].id   // a value from an older version falls back to the first door
   const openId = await read($, open)
   const q = await read($, query)
   const skill = SKILLS.find(s => s.id === openId)

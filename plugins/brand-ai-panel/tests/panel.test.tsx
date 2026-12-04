@@ -275,3 +275,19 @@ test('Start over on the capturing screen leaves it', async ($, on) => {
   expect(a[1]).toMatch(/^Welcome to Brand AI/)
   await ui.unmount()
 })
+
+test('All skills has six doors, and each opens its own skills', async ($, on) => {
+  capturedBefore(on)
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'all-skills' })
+  const doors = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('tab-'))
+  expect(doors.map((b: any) => b.props.label)).toEqual(['Brand analysis', 'Brand voice', 'Theme styling', 'Page editor', 'Campaign builder', 'Blog writer'])
+  const opens = async () => (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.props.key ?? '')).filter((k: string) => k.startsWith('open-'))
+  expect(await opens()).toEqual(['open-brand-capture', 'open-competitor-research', 'open-site-reader'])   // Brand analysis is open first
+  await ui.press({ key: 'tab-blog' })
+  expect(await opens()).toEqual(['open-blog-generator', 'open-blog-rewriter', 'open-blog-autopilot', 'open-seo-audit'])
+  await ui.press({ key: 'tab-voice' })
+  expect(await opens()).toEqual(['open-voice-builder', 'open-copywriter', 'open-fact-check'])
+  await ui.unmount()
+})
