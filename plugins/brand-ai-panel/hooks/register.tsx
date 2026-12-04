@@ -785,6 +785,17 @@ export const register: Register = on => {
     return ran
   })
 
+  // The person writes in the chat: whatever Claude asked has its answer, so the panel stops waiting.
+  on('prompt.submit', async ($, e, next) => {
+    try {
+      if (!e.command && !e.isMeta) {
+        await update($, run, x => (x.isAsking ? { ...x, isAsking: false } : x))
+        await update($, task, x => (x.isAsking ? { ...x, isAsking: false } : x))
+      }
+    } catch { /* the panel never gets in the way of a prompt */ }
+    return next(e)
+  })
+
   // A turn ends: settle the capture or the task.
   on('turn.complete', async ($, e, next) => {
     const ran = await next(e)
@@ -1023,6 +1034,10 @@ export const register: Register = on => {
           {Svg ? <Svg source={workingSvg(t)} alt={`Working on ${t.title}: ${t.activity.slice(-1)[0] ?? 'starting'}`} /> : <Text bold>{`Working on: ${t.title}`}</Text>}
           {!Svg && t.activity.slice(-4).map((a, n) => <Text key={'act-' + n} dimColor>{'· ' + a}</Text>)}
           <Text dimColor>{t.isAsking ? 'Claude asked you something in the chat. Answer it there and the task carries on.' : 'You can keep using Claude while this runs. The preview appears here when it is done.'}</Text>
+          <Button key="task-leave" label="Back to home" variant="secondary" onPress={async () => {
+            await update($, task, x => ({ ...x, isActive: false, isAsking: false, endedAt: Date.now() }))   // never stuck here: Claude carries on in the chat if it is still working
+            await update($, stage, () => 'presets')
+          }} />
         </Box>,
       )
     }
