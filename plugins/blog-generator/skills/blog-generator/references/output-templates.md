@@ -144,6 +144,7 @@ Used by `scripts/check_post.py`. Keep keys exactly. `intent` is `education`, `br
   "stance": "We stopped recommending hot washes; not for people who need sanitizing cycles",
   "net_new_value": "A wash-temperature table tested against our own fabric weights",
   "length_target": [1200, 2500],
+  "template_provides": [],
   "primary_keyword": "how to wash linen sheets",
   "secondary_keywords": ["washing linen bedding", "linen care", "..."],
   "title": "How to Wash Linen Sheets (So They Get Softer, Not Worn Out)",
@@ -172,11 +173,12 @@ Organised in the order the user will meet the fields in Shopify admin (Online St
 |---|---|---|
 | Title | … | Renders as H1 |
 | Content | Paste `<handle>.html` in HTML view (`<>`) | |
-| Excerpt | … | |
-| Featured image | `<file>.webp` — alt: "…" | 1200×630 |
+| Excerpt | … | Shown under the title when the article template displays it: then it is the standfirst (brand voice, plain text) |
+| Featured image | `<file>.webp` — alt: "…" | 1200×630, or the size and crop the project's rules or template give (for example a 16:9 cover at least 2000 px wide) |
 | Blog | <blog handle> | |
 | Author | … | |
-| Tags | …, … | Reuse existing cluster tags |
+| Tags | …, … | Reuse existing cluster tags; when the template shows the first tag as a label, put the label tag first |
+| Article metafields | … | Only those the project's rules or the template name (for example a product for a "shop the story" card) |
 | Visibility | Hidden until reviewed → Visible | |
 | SEO: Page title | … (<n> chars) | Search engine listing → Edit |
 | SEO: Meta description | … (<n> chars) | |
