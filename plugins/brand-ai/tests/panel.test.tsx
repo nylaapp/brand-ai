@@ -111,7 +111,9 @@ test('a preset runs, shows its work, then the preview link and what is next', as
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
 
   // presets: the landing page is worth the most, so it is recommended and open
-  expect((await alts(ui)).find((x: string) => x.includes('Recommended'))).toBe("Build an on-brand landing page. A new page from your theme's own sections, in your voice, on the preview. Recommended.")
+  const rec = (await alts(ui)).filter((x: string) => x.includes('Recommended'))
+  expect(rec[0]).toMatch(/^Page editor\./)   // the door that holds the most unfinished work
+  expect(rec[1]).toBe("Build an on-brand landing page. A new page from your theme's own sections, in your voice, on the preview. Recommended.")
   expect((await ui.find({ type: 'Button', key: 'go-landing' }))?.props.label).toBe('Run')
   expect((await ui.find({ type: 'Input', key: 'pf-landing' }))?.props.submitLabel).toBe('run')
   await ui.press({ key: 'go-landing' })
@@ -240,6 +242,60 @@ test('Start new puts the bar back to 0%, and the new capture starts its progress
   await ui.unmount()
 })
 
+test('a capture that is stopped ends, so the panel is not stuck on the capturing screen', async ($, on) => {
+  computer(on, ayaDisk)
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await $.tool.call({ tool: 'Skill', skill: 'brand-capture:brand-capture' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await alts(ui)).some(x => /^Brand capture:/.test(x))).toBe(true)
+  await $.turn.complete({ reason: 'aborted', answer: '', durationMs: 1, isAborted: true, turnId: 't8' })
+  const a = await alts(ui)
+  expect(a.some(x => /^Brand capture:/.test(x))).toBe(false)
+  expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 0%')
+  await ui.unmount()
+})
+
+test('a capture turn that ends with no question and no new brand file does not wait for an answer', async ($, on) => {
+  computer(on, {})
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await $.tool.call({ tool: 'Skill', skill: 'brand-capture:brand-capture' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await $.turn.complete({ reason: 'answer', answer: 'Refresh done. Nothing in BRAND.md changed.', durationMs: 1, isAborted: false, turnId: 't9' })
+  const a = await alts(ui)
+  expect(a.some(x => /Waiting for your answer/.test(x))).toBe(false)
+  expect(a.some(x => /^Brand capture:/.test(x))).toBe(false)
+  await ui.unmount()
+})
+
+test('Start over on the capturing screen leaves it', async ($, on) => {
+  computer(on, {})
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  await $.tool.call({ tool: 'Skill', skill: 'brand-capture:brand-capture' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Button', key: 'cap-restart' }))?.props.label).toBe('Start over')
+  await ui.press({ key: 'cap-restart' })
+  const a = await alts(ui)
+  expect(a.some(x => /^Brand capture:/.test(x))).toBe(false)
+  expect(a[1]).toMatch(/^Welcome to Brand AI/)
+  await ui.unmount()
+})
+
+test('the home shows the six doors, and each opens All doors and helpers on its own door', async ($, on) => {
+  capturedBefore(on)
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const doors = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('door-'))
+  expect(doors.map((b: any) => b.props.key)).toEqual(['door-brand', 'door-voice', 'door-theme', 'door-page', 'door-campaign', 'door-blog'])
+  const cards = (await alts(ui)).filter(x => /^(Brand analysis|Brand voice|Theme styling|Page editor|Campaign builder|Blog writer)\./.test(x))
+  expect(cards.length).toBe(6)   // each door is a card with its own title and line, like the other tiles
+  await ui.press({ key: 'door-campaign' })
+  const tabs = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('tab-'))
+  expect(tabs.find((b: any) => b.props.variant === 'primary')?.props.label).toBe('Campaign builder')
+  await ui.unmount()
+})
+
 test('on Windows, Open the preview uses the default browser, files open in their app, and backslash paths count', async ($, on) => {
   const sent = computer(on, ayaDisk, ['aya'], { [AYA]: ['capture'] })
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
@@ -263,6 +319,40 @@ test('on Windows, Open the preview uses the default browser, files open in their
   await ui.unmount()
 })
 
+test('answering in the chat ends the wait, and the task screen always has a way back', async ($, on) => {
+  capturedBefore(on)
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.input({ key: 'pf-landing', text: 'the winter gift guide', kind: 'change' })
+  await ui.press({ key: 'go-landing' })
+  await $.turn.complete({ reason: 'answer', answer: 'Which collection should the page lead with?', durationMs: 1, isAborted: false, turnId: 't1' })
+  expect((await ui.find({ type: 'Text', text: /asked you something/ }))).toBeTruthy()
+  await $.prompt.submit({ text: 'The winter collection.' })
+  expect((await ui.find({ type: 'Text', text: /asked you something/ }))).toBeFalsy()
+  await $.turn.complete({ reason: 'answer', answer: 'Which colour should the button be?', durationMs: 1, isAborted: false, turnId: 't2' })
+  expect((await ui.find({ type: 'Button', key: 'task-leave' }))?.props.label).toBe('Back to home')
+  await ui.press({ key: 'task-leave' })
+  expect((await ui.find({ type: 'Text', text: /asked you something/ }))).toBeFalsy()
+  expect(await ui.find({ type: 'Button', key: 'door-brand' })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('a capture that waited for an answer stops waiting once the person answers in the chat', async ($, on) => {
+  computer(on, {})
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await $.tool.call({ tool: 'Skill', skill: 'brand-capture:brand-capture' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await $.turn.complete({ reason: 'answer', answer: 'Which theme should be your staging theme?', durationMs: 1, isAborted: false, turnId: 't1' })
+  expect((await alts(ui)).some((x: string) => /Waiting for your answer/.test(x) || x.startsWith('Brand capture:'))).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /needs an answer from you/ }))).toBeTruthy()
+  await $.prompt.submit({ text: 'Not now.' })
+  expect((await ui.find({ type: 'Text', text: /needs an answer from you/ }))).toBeFalsy()
+  await ui.unmount()
+})
+
 test("All doors and helpers lists the doors as tabs, and each form sends its door's own words", async ($, on) => {
   const sent = capturedBefore(on)
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
@@ -270,8 +360,9 @@ test("All doors and helpers lists the doors as tabs, and each form sends its doo
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await ui.find({ type: 'Button', key: 'all-skills' }))?.props.label).toBe('All doors and helpers')
   await ui.press({ key: 'all-skills' })
-  const tabs = (await ui.findAll({ type: 'Button' })).map((n: any) => n.props.label).filter((l: string) => ['Brand', 'Theme', 'Voice', 'Pages', 'Campaigns', 'Blog', 'Helpers'].includes(l))
-  expect(tabs).toEqual(['Brand', 'Theme', 'Voice', 'Pages', 'Campaigns', 'Blog', 'Helpers'])
+  const tabs = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('tab-'))
+  expect(tabs.map((b: any) => b.props.label)).toEqual([...['Brand analysis', 'Brand voice', 'Theme styling', 'Page editor', 'Campaign builder', 'Blog writer'], 'Helpers'])
+  expect(tabs.find((b: any) => b.props.variant === 'primary')?.props.label).toBe('Brand analysis')   // opens on the brand door
   await ui.press({ key: 'tab-page' })
   await ui.press({ key: 'open-page-tighten' })
   expect((await ui.find({ type: 'Text', text: /Answered by/ }))?.text).toBe('Answered by the page door.')

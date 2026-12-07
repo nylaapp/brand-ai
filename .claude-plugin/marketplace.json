@@ -12,7 +12,7 @@
       "name": "brand-ai",
       "source": "./plugins/brand-ai",
       "description": "Start here: the seven doors, six helpers and all 21 Brand AI skills in one install, plus the visual panel (/brand-ai, desktop Code tab and terminal). Install only this; analytics and cro-audit are optional add-ons.",
-      "version": "0.3.0"
+      "version": "0.3.2"
     },
     {
       "name": "blog-generator",
@@ -42,13 +42,13 @@
       "name": "brand-voice",
       "source": "./plugins/brand-voice",
       "description": "Two skills: voice-builder, a guided wizard that builds BRAND-VOICE.md (one default voice plus channel exceptions) from the owner's words, best-performing ads and picks; and copywriter, which writes effective on-brand copy for store sections, interface text and campaigns.",
-      "version": "0.3.2"
+      "version": "0.4.1"
     },
     {
       "name": "styles-builder",
       "source": "./plugins/styles-builder",
-      "description": "Generate design.md from a brand book or reference store, apply it and the starter setup (logo, favicon, motion, inputs, variant pickers) into the theme's settings, and optionally brand the starter section templates.",
-      "version": "0.8.2"
+      "description": "Generate design.md from a brand book or reference store and apply it to a fresh theme (settings, custom CSS, fonts, logo, favicon, motion, inputs, variant pickers); on a theme that already has a brand look it only finds and fixes the gaps, and it runs once.",
+      "version": "0.9.1"
     },
     {
       "name": "competitor-research",
@@ -84,7 +84,7 @@
       "name": "page-studio",
       "source": "./plugins/page-studio",
       "description": "Page work in focused skills: audit (read-only), create (new pages and sections), edit content (words, images, links) and edit design (layout, order, style), each verifying and pushing only to the staging theme (never live; publishing only when asked, with two confirmations), with the Shopify CLI or, without it, the Shopify connector.",
-      "version": "0.13.3"
+      "version": "0.14.1"
     },
     {
       "name": "analytics",
