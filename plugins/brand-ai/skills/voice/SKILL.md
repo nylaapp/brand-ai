@@ -59,7 +59,9 @@ the stricter rule wins.
 | Whether a line is allowed: "Can we say our case is smell-proof?", "Is this claim OK?" | Check a claim | `brand-ai:fact-check` (the fact-check helper) |
 
 When the person asks for copy and BRAND-VOICE.md is only the first draft from brand setup, copywriter offers the wizard
-first; let it. When copy states facts (numbers, materials, results, safety), offer the fact-check helper in one line.
+first; let it. When copy states facts (numbers, materials, results, safety) and copywriter's answer doesn't already end
+with an offer, offer the fact-check helper in one line. One offer per answer: copy should be usable as it stands, not
+followed by a list of things to do.
 
 **Putting words on the site** ("Change the hero headline to …", "Use this copy on the homepage") belongs to the page
 door: say so and give the phrase.
@@ -67,8 +69,9 @@ door: say so and give the phrase.
 ## 2. Hand off and finish
 
 Hand off as `../start/references/doors.md` section 5 says. Pass the surface, the page or channel, and anything the
-person gave (a brief, the current copy, a link). When the skill finishes, keep its result and add the next step:
-after the wizard, "Write the hero copy for the homepage"; after copy for the site, "Put this copy on the <page>".
+person gave (a brief, the current copy, a link). When the skill finishes, keep its result. If it already ends with an
+offer, add nothing; otherwise add the next step: after the wizard, "Write the hero copy for the homepage"; after copy
+for the site, "Put this copy on the <page>".
 
 ## Checklist before finishing
 

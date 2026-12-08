@@ -57,6 +57,15 @@ stricter rule wins.
 
 - **Words come from the owner and the customer.** Never invent a quote, statistic, review, award, result, deadline or
   scarcity.
+- **Only what was asked.** Write the surfaces the person or the brief names. A surface nobody asked for (a sale line
+  on a product description, a signup line, small print) is offered in one line at the end ("Want a holiday offer line
+  too?"), never drafted unasked: every extra surface brings its own facts to confirm.
+- **Leave out what the store shows live.** Stock, delivery times, prices, variants and options (chain lengths, sizes)
+  and a running promotion or code are shown by the theme and the store, and change. Never write them into copy unless
+  carrying them is the surface's job (an offer line, a hero's small print, a shipping bar). A stable policy from
+  BRAND.md or STORE.md (free returns, a free-shipping threshold) may answer an objection in one line.
+- **The point is copy the person can use now.** Every question you add is work for them. Write lines that are true
+  without the facts you couldn't confirm (C5) before you reach for a question.
 - **BRAND.md owns names, claims and approvers.** Terminology and Claim limits win over the brief and over this skill.
   This skill never edits BRAND.md: requests go to `BRAND-REQUESTS.md`.
 - **Default voice first.** Write in BRAND-VOICE.md's How it sounds, and apply a line from Where it changes only on the
@@ -96,7 +105,8 @@ Ask only for what is missing, in one call (up to 4 questions): **which surfaces*
 interface text), **the offer and facts** (what, exact dates and time zone, the link, exclusions), **the audience and the
 one action** wanted, and **the goal or goals of the page** (sell, reassure, inform, collect an email). If a campaign
 plan, `campaign.md` or the owner's message already has them, skip and say what you took from it. Never ask what
-BRAND.md, BRAND-VOICE.md or the live site can answer.
+BRAND.md, BRAND-VOICE.md or the live site can answer. A product description needs no brief beyond the product: read
+its page and write.
 
 **State of the campaign.** Note today's date against the dates: before it opens, live, or closed. Every line must be
 true on the day it is shown ("is open" is false before the start date), so write "opens Nov 20" until then, and list in
@@ -125,9 +135,10 @@ checked:
 
 Write down, in a few lines, **the customer's words** (exact quotes with their source), **their top objections**
 (sizing, shipping, returns, materials, "will this work for me?") and **what competitors say**. Never invent a quote.
-Nothing to read? Say so, ask the owner for two or three real customer comments or questions, and carry on with what
-exists, labelling the gap. With no customer words, the customer-words check in `copywriting.md` section 8 is "not
-applicable, flagged" for the set, not a failure of every line.
+Nothing to read? Note it in the file's Research notes and carry on with what exists. Don't ask for customer comments
+in the chat: if `BRAND-REQUESTS.md` doesn't already ask for two or three real customer comments, add that request there
+once, so it is asked of the client one time, not with every piece. With no customer words, the customer-words check in
+`copywriting.md` section 8 is "not applicable, flagged" for the set, not a failure of every line.
 
 ## C3. Map the journey and give every piece one job
 
@@ -135,8 +146,10 @@ List where the shopper meets the copy: ad → landing page → product page → 
 only the part the brief covers. For each surface name its **one job** (inform, reassure, persuade or guide to the next
 step) and the stage it belongs to, so the landing page continues the exact promise of the ad and the email asks for
 one thing. A surface that needs two jobs is two pieces. **Give each page goal a surface:** "sell pre-orders and collect
-emails" means naming which surfaces sell and which ask for an email. A goal no surface serves is flagged to the owner
-with a suggested surface (for example an email signup line in the hero), never silently dropped.
+emails" means naming which surfaces sell and which ask for an email. A goal the person gave that no asked surface
+serves is flagged in one line with the surface you would add (for example an email signup line in the hero), never
+silently dropped, and drafted only if they say yes. Goals you infer yourself (a sale running on the site, a gift guide
+the product sits in) are not the person's goals: leave them out, or offer them in that one line.
 
 ## C4. Headline and button first, then three directions
 
@@ -163,32 +176,52 @@ Run each line through the checks in `references/copywriting.md` section 8 (swap 
 do / don't pairs, facts, claim limits, one idea and one job, customer words, accessibility, read aloud) and rewrite any
 line that fails a **voice, banned-list or claim check**. Never show such a line as a recommendation.
 
-A line that is right except for **a fact still to be confirmed** (a sticker rule, a bio link, a shipping fee, a design
-name) is shown with a marker, `[confirm: <what>]`, and listed under Unconfirmed in C6. It is never shown as ready, and a
-marker is not a reason to leave the surface out. The marker may sit inside a table cell.
+**A fact you couldn't confirm.** First ask whether the line needs it. If the copy reads well without it (a carat weight,
+a chain length, which add-ons fit), leave the detail out and write the line so it is true without it; never put in a
+guess. Use a marker, `[confirm: <what>]`, only when the surface can't do its job without the fact and only the owner
+can give it (the end date on an offer line, a sticker rule, a bio link). Such a line is listed under Unconfirmed in C6
+and never shown as ready, and a marker is not a reason to leave the surface out. The marker may sit inside a table
+cell.
+
+**Something wrong on the live site** that you found while reading it (two different delivery times on one page, a sale
+banner with no end date) is a finding for the owner, not a question about the copy: report it in C6 under "Noticed on
+the page" and write the copy so it doesn't depend on it.
 
 ## C6. Deliver and measure
 
 The deliverable has six parts, in this order:
 1. **Table:** surface · job · recommended copy · two alternatives (or "one clear option"). A small-print line under a
-   hero or a signup line suggested for an unserved goal are surfaces too; label the suggested one "suggested".
+   hero, or a signup line the person agreed to add for one of their goals (C3), are surfaces too.
 2. **Reasons:** one line per recommended line saying which customer quote, voice rule or signature phrase it leans on.
 3. **Research notes:** the customer's words with sources, objections answered and unanswered, and what competitors say.
 4. **Journey and jobs:** each surface, its job, and which page goal it serves.
 5. **Unconfirmed:** every `[confirm: …]`, every source conflict from C1, the lines that need swapping when the campaign
-   state changes, every line that fails a check and why, and, in an unattended run, the suggested picks.
+   state changes, every line that fails a check and why, what you noticed on the live page (C5), and, in an unattended
+   run, the suggested picks.
 6. **Measure:** the one number to watch per piece (click-through for a subject line, add-to-cart for a product page,
    checkout completion for cart copy). Suggest an A/B test only where traffic is high enough to finish one; otherwise
    "use the recommended one and review in two weeks".
 
-- **In chat:** parts 1, 2 and 5 only; the rest stays in the file.
-- **The file:** `COPY-<slug>.md` next to the brand files, one file, written when asked **and always in an unattended
-  run** (otherwise parts 3, 4 and 6 are lost). Its headings are `# <Campaign or page> copy`, then one `##` heading per
-  part: `Table`, `Reasons`, `Research notes`, `Journey and jobs`, `Unconfirmed`, `Measure`, with a one-line note at the
-  top giving the date, the campaign state and "test brief" where it is one. Never several files.
-- **Not applied here.** Say how it gets onto the staging theme: `campaign-launcher` for a campaign's bar, hero and
-  page, `page-edit-content` for an existing page, or the owner pastes it into the staging theme in the theme editor.
-  Offer one, don't start it.
+- **In chat**, short and usable now, in this order:
+  1. **The copy, ready to paste.** One surface (a product description, an About page, one email): the copy as it will
+     appear (hook, body, bullets), with no surface or job labels, then the other two hooks as one-line alternatives.
+     Two or more surfaces: the table (part 1).
+  2. **Why it fits:** at most three lines for the whole set. The line-by-line reasons (part 2) go in the file.
+  3. **Before it goes live:** at most three items, and only those that stop a line from going out (a
+     `[confirm: …]`, a source conflict that changes a line), most important first. Where a choice answers one, ask it
+     in the option window. If part 5 holds more, write the file and say "The rest is in COPY-<slug>.md".
+  4. **Noticed on the page:** at most two findings from C5, one line each.
+  5. One line naming who approves the copy (Rules: Copy approver), and at most one offer: an extra surface (C3),
+     putting the copy on the site, or a fact check.
+  The research notes, the journey, the measure and the lines to swap when a campaign ends never go in the chat.
+- **The file:** `COPY-<slug>.md` next to the brand files, one file, written when asked, **always in an unattended
+  run**, and whenever part 5 has more than three items (otherwise those items and parts 3, 4 and 6 are lost). Its
+  headings are `# <Campaign or page> copy`, then one `##` heading per part: `Table`, `Reasons`, `Research notes`,
+  `Journey and jobs`, `Unconfirmed`, `Measure`, with a one-line note at the top giving the date, the campaign state and
+  "test brief" where it is one. Never several files.
+- **Not applied here.** When you offer to put the copy on the site, name the route: `campaign-launcher` for a
+  campaign's bar, hero and page, `page-edit-content` for an existing page, or the owner pastes it into the staging
+  theme in the theme editor. Offer one, don't start it.
 - **Picks.** If the owner picks options, record the picks as `(client)` Do / don't pairs in BRAND-VOICE.md with
   voice-builder's step 6 rules (`../voice-builder/SKILL.md`: 3 to 5 pairs, merge before adding, `revision` +1 and a
   Change log row), so the voice keeps improving with use. Without an owner present (an unattended run), list them as

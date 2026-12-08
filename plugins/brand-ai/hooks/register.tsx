@@ -44,7 +44,7 @@ type Skill = {
 }
 
 /** The six doors (labels from the panel's door cards), then the helpers. Ids are the doors' own names, the same map
- *  as skills/start/references/doors.md, so a tab, a card and a typed sentence reach the same door. */
+ *  as skills/start/references/doors.md, so the dropdown, a card and a typed sentence reach the same door. */
 const GROUPS = [
   { id: 'brand', label: 'Brand analysis' },
   { id: 'voice', label: 'Brand voice' },
@@ -430,16 +430,48 @@ const groupOf = (skill: string) => SCORE.find(g => (g.skills as readonly string[
 const pointsOf = (id: string) => SCORE.find(g => g.id === id)?.points ?? 0
 const scoreOf = (reached: ReadonlySet<string>) => Math.min(100, SCORE.reduce((n, g) => n + (reached.has(g.id) ? g.points : 0), 0))
 
-/** The capture questions, in brand-capture's own order. The first is the site. */
+/** The capture questions, in brand-capture's own order. The first is the site. `guide` is the question's heading in the brand-setup guide. */
 const QUESTIONS = [
-  { id: 'site', title: "What's your brand's website?", help: 'Your store or website address. Claude reads its public pages.', placeholder: 'example.com', required: true },
-  { id: 'book', title: 'Do you have a brand book?', help: 'A link or file path to brand guidelines. Skip if you have none.', placeholder: 'A link or a file path' },
-  { id: 'staging', title: 'Which theme should changes go to?', help: 'The preview: an unpublished copy of your theme where every change lands first. Skip and Claude helps you pick or make one.', placeholder: 'Its name or ID' },
-  { id: 'competitors', title: 'Who are your top 3 competitors?', help: 'Brands your customers compare you with.', placeholder: 'For example: Brand A, Brand B, Brand C' },
-  { id: 'inspirations', title: 'Which brands do you admire?', help: '2 or 3 brands outside your market whose style you like.', placeholder: 'For example: Aesop, Glossier' },
-  { id: 'approvers', title: 'Who approves brand decisions and copy?', help: 'So Claude knows whose sign-off a change needs.', placeholder: 'For example: Dana (owner) approves both' },
-  { id: 'never', title: 'Anything you never want to say or claim?', help: 'Words, promises or claims to avoid.', placeholder: 'For example: "cure", "best in the world"' },
+  { id: 'site', guide: 'your-website', title: "What's your brand's website?", help: 'Your store or website address. Claude reads its public pages.', placeholder: 'example.com', required: true },
+  { id: 'book', guide: 'brand-book', title: 'Do you have a brand book?', help: 'A link or file path to brand guidelines. Skip if you have none.', placeholder: 'A link or a file path' },
+  { id: 'staging', guide: 'the-preview-theme', title: 'Which theme should changes go to?', help: 'The preview: an unpublished copy of your theme where every change lands first. Skip and Claude helps you pick or make one.', placeholder: 'Its name or ID' },
+  { id: 'competitors', guide: 'competitors', title: 'Who are your top 3 competitors?', help: 'Brands your customers compare you with.', placeholder: 'For example: Brand A, Brand B, Brand C' },
+  { id: 'inspirations', guide: 'brands-you-admire', title: 'Which brands do you admire?', help: '2 or 3 brands outside your market whose style you like.', placeholder: 'For example: Aesop, Glossier' },
+  { id: 'approvers', guide: 'who-approves', title: 'Who approves brand decisions and copy?', help: 'So Claude knows whose sign-off a change needs.', placeholder: 'For example: Dana (owner) approves both' },
+  { id: 'never', guide: 'words-and-claims-to-avoid', title: 'Anything you never want to say or claim?', help: 'Words, promises or claims to avoid.', placeholder: 'For example: "cure", "best in the world"' },
 ] as const
+
+// ---------------------------------------------------------------- help
+
+/**
+ * Where the customer guides are published. Their source is guides/brand-ai in this repository, one page per step;
+ * tests/brand_ai/test_guides.py checks that every page and heading the panel links to exists there.
+ * Empty until the guides are published, and with no address there is no Help button. Set it to the published address
+ * (for example https://help.nyla.app/brand-ai). BRAND_AI_GUIDES_URL in the environment overrides it, to try a draft.
+ */
+const GUIDES_URL = ''
+
+/** The guide page behind each screen's Help button. A question, the door picked in the dropdown or a door's form adds its own heading. */
+const HELP: Record<string, string> = {
+  welcome: 'getting-started',
+  q: 'brand-setup',
+  capturing: 'brand-setup#while-it-runs',
+  result: 'brand-files',
+  presets: 'home',
+  task: 'while-claude-works',
+  done: 'preview-and-go-live',
+  skills: 'doors-and-helpers',
+}
+
+/** A heading's anchor, made the way the guide hosts make one: lower case, punctuation dropped, words joined by hyphens. */
+const anchorOf = (heading: string) => heading.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-')
+
+/** A screen's guide page, at one heading of it when `anchor` is given: `<page>#<heading>`, under the guides address. */
+function helpPage(screen: string, anchor = ''): string {
+  const [page, own = ''] = (HELP[screen] ?? HELP['presets']!).split('#')
+  const at = anchor || own
+  return `${page}${at ? '#' + at : ''}`
+}
 
 type Preset = {
   id: string
@@ -793,21 +825,36 @@ async function currentFolder($: any): Promise<string> {
   return brands.find(b => (ms[b.folder] ?? []).includes('capture'))?.folder ?? ''
 }
 
+/**
+ * Saves one brand folder's milestones for the next session without losing what another open session saved since
+ * this one loaded them: read the saved copy with its version, change only this folder, write only if nobody wrote
+ * in between (else read again). This session then sees the merged copy too.
+ */
+async function saveMilestones($: any, folder: string, change: (saved: readonly string[]) => string[]) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const got = (await $.store.get('milestones', { isVersioned: true })) as { value: unknown; version: number }
+      const saved = got.value && typeof got.value === 'object' ? (got.value as Milestones) : {}
+      const next = { ...saved, [folder]: change(saved[folder] ?? []) }
+      const res = (await $.store.set('milestones', next, { ifVersion: got.version })) as { isSet: boolean }
+      if (res.isSet) { await update($, milestones, m => ({ ...m, ...next })); return }
+    } catch { return }   // the store is out of reach: kept for this session
+  }
+}
+
 /** Replaces a brand folder's milestones: a new capture starts its progress over. */
 async function restartMilestones($: any, folder: string) {
   if (!folder) return
   await update($, milestones, m => ({ ...m, [folder]: ['capture'] }))
-  try { await $.store.set('milestones', await read($, milestones)) } catch { /* kept for this session */ }
+  await saveMilestones($, folder, () => ['capture'])
 }
 
 /** Records a milestone for a brand folder, for this session and the next. */
 async function markMilestone($: any, folder: string, id: string) {
   if (!folder || !id) return
-  await update($, milestones, m => {
-    const list = m[folder] ?? []
-    return list.includes(id) ? m : { ...m, [folder]: [...list, id] }
-  })
-  try { await $.store.set('milestones', await read($, milestones)) } catch { /* kept for this session */ }
+  const ours = (await read($, milestones))[folder] ?? []
+  await update($, milestones, m => ({ ...m, [folder]: [...new Set([...ours, id])] }))
+  await saveMilestones($, folder, saved => [...new Set([...saved, ...ours, id])])
 }
 
 export const register: Register = on => {
@@ -891,6 +938,9 @@ export const register: Register = on => {
   // A turn ends: settle the capture or the task.
   on('turn.complete', async ($, e, next) => {
     const ran = await next(e)
+    // A helper agent Claude started (research, a page read) ends its own turns while the person's turn goes on:
+    // only the main loop's turn ends a capture or a task, or scores.
+    if (e.agentId !== undefined) return ran
     try {
       const ev = e as { answer?: unknown; reason?: unknown; isAborted?: boolean }
       const text = String(ev.answer ?? (ran as { text?: unknown })?.text ?? '')
@@ -990,9 +1040,18 @@ export const register: Register = on => {
       ? <Svg key="top" source={topBarSvg(score)} alt={`Alpinist. Your ascent to effortless e-commerce. ${score}%`} />
       : <Text key="top" bold>{`Alpinist ${score}%  ${'█'.repeat(Math.round(score / 5))}${'░'.repeat(20 - Math.round(score / 5))}`}</Text>
 
-    const frame = (body: unknown) => (
+    // Every screen has one Help button, in the same place under the score, opening that step's guide in the browser,
+    // once the guides have an address.
+    let guides = GUIDES_URL
+    try { guides = String((await $.env.get('BRAND_AI_GUIDES_URL')) ?? '').trim().replace(/\/+$/, '') || GUIDES_URL } catch { /* no environment */ }
+    const frame = (body: unknown, help: string) => (
       <Box flexDirection="column" gap={1} paddingX={1}>
         {top}
+        {guides
+          ? <Box key="help-row" flexDirection="row" justifyContent="flex-end">
+              <Button key="help" label="Help" variant="secondary" onPress={() => openPath(`${guides}/${help}`)} />
+            </Box>
+          : null}
         {body}
       </Box>
     )
@@ -1002,8 +1061,8 @@ export const register: Register = on => {
       const pv = all['preset'] ?? {}
       const recommended = [...PRESETS].filter(p => p.milestone && !reached.has(p.milestone)).sort((x, y) => pointsOf(y.milestone ?? '') - pointsOf(x.milestone ?? ''))[0] ?? PRESETS[0]
       const sel = pv['sel'] || recommended?.id || ''
-      const start = (p: Preset) => async () => {
-        const raw = (pv[p.id] ?? '').trim()
+      const start = (p: Preset, typed?: string) => async () => {
+        const raw = (typed ?? pv[p.id] ?? '').trim()   // a submit carries its own text: the saved value may be a keystroke behind
         const val = raw || p.field?.fallback || ''
         if (p.field?.required && !raw) { toast(`Add ${p.field.label.toLowerCase().replace(/\?$/, '')} first.`); return }
         await update($, task, () => ({ ...NO_TASK, id: p.id, title: p.title, isActive: true, startedAt: Date.now() }))
@@ -1022,12 +1081,13 @@ export const register: Register = on => {
                   ? <Svg source={tileSvg(p.id, p.title, p.desc, isDone ? 'done' : isSel ? 'selected' : 'idle', p.id === recommended?.id)} alt={`${p.title}. ${p.desc}${isDone ? ' Done.' : ''}${p.id === recommended?.id && !isDone ? ' Recommended.' : ''}`} />
                   : <Text bold>{`${p.title}${isDone ? '  ✓ done' : ''}${p.id === recommended?.id && !isDone ? '  · Recommended' : ''}`}</Text>}
                 {!Svg && <Text dimColor>{p.desc}</Text>}
+                {/* One Run per quick start: a field's own submit button when it has a field, else a button */}
                 {isSel && p.field && (
-                  <Input key={'pf-' + p.id} label={p.field.label} placeholder={p.field.placeholder} value={pv[p.id] ?? ''} submitLabel="run"
-                    onInput={setVal('preset', p.id)} onSubmit={async (v: string) => { await setVal('preset', p.id)(v); await start(p)() }} />
+                  <Input key={'pf-' + p.id} label={p.field.label} placeholder={p.field.placeholder} value={pv[p.id] ?? ''} submitLabel={isDone ? 'Run again' : 'Run'}
+                    onInput={setVal('preset', p.id)} onSubmit={async (v: string) => { await setVal('preset', p.id)(v); await start(p, v)() }} />
                 )}
                 {isSel
-                  ? <Button key={'go-' + p.id} label={isDone ? 'Run again' : 'Run'} variant="primary" onPress={start(p)} />
+                  ? (p.field ? null : <Button key={'go-' + p.id} label={isDone ? 'Run again' : 'Run'} variant="primary" onPress={start(p)} />)
                   : <Button key={'sel-' + p.id} label="Run this" variant="secondary" onPress={async () => { await setVal('preset', 'sel')(p.id); if (!p.field) await start(p)() }} />}
               </Box>
             )
@@ -1076,6 +1136,7 @@ export const register: Register = on => {
           <Button key="w-go" label="Get started" variant="primary" onPress={async () => { await update($, qi, () => 0); await update($, stage, () => 'q') }} />
           {brands.length > 0 && <Button key="w-skip" label="I already have a brand set up" variant="secondary" onPress={async () => { await update($, home, () => brands[0]?.folder ?? ''); await update($, stage, () => 'presets') }} />}
         </Box>,
+        helpPage('welcome'),
       )
     }
 
@@ -1085,8 +1146,8 @@ export const register: Register = on => {
       const a = all['capture'] ?? {}
       const val = a[q.id] ?? ''
       const last = i === QUESTIONS.length - 1
-      const startCapture = async () => {
-        const v = (k: string) => (a[k] ?? '').trim()
+      const startCapture = async (typed: Record<string, string> = {}) => {
+        const v = (k: string) => (typed[k] ?? a[k] ?? '').trim()   // the last answer may arrive with the submit itself
         if (!v('site')) { await update($, qi, () => 0); toast('Add your website first.'); return }
         const parts = [
           `Set up my brand from ${v('site')}.`,
@@ -1102,24 +1163,25 @@ export const register: Register = on => {
         await update($, stage, () => 'capturing')
         await submit(parts.join('\n'))
       }
-      const nextQ = async () => {
-        if (q.required && !val.trim()) { toast('This one is needed to start.'); return }
-        if (last) await startCapture(); else await update($, qi, n => n + 1)
+      // One Next: the answer field's own submit button (Enter does the same). Skip and Back sit under it.
+      const nextQ = async (typed: string) => {
+        await setVal('capture', q.id)(typed)
+        if (q.required && !typed.trim()) { toast('This one is needed to start.'); return }
+        if (last) await startCapture({ [q.id]: typed }); else await update($, qi, n => n + 1)
       }
       return frame(
         <Box key="q" flexDirection="column" gap={1}>
           {Svg ? <Svg source={questionSvg(i, QUESTIONS.length, q.title, q.help)} alt={`Brand capture, question ${i + 1} of ${QUESTIONS.length}: ${q.title}`} /> : <Text bold>{`BRAND CAPTURE · QUESTION ${i + 1} OF ${QUESTIONS.length}`}</Text>}
           {!Svg && <Text bold>{q.title}</Text>}
           {!Svg && <Text dimColor>{q.help}</Text>}
-          <Input key={'q-' + q.id} placeholder={q.placeholder} value={val} submitLabel={last ? 'start' : 'next'} autoFocus
-            onInput={setVal('capture', q.id)}
-            onSubmit={async (v: string) => { await setVal('capture', q.id)(v); if (!q.required || v.trim()) { if (last) await startCapture(); else await update($, qi, n => n + 1) } }} />
+          <Input key={'q-' + q.id} placeholder={q.placeholder} value={val} submitLabel={last ? 'Start brand capture' : 'Next'} autoFocus
+            onInput={setVal('capture', q.id)} onSubmit={nextQ} />
           {row('q-actions', [
-            <Button key="q-next" label={last ? 'Start brand capture' : 'Next'} variant="primary" onPress={nextQ} />,
             !q.required ? <Button key="q-skip" label="Skip" variant="secondary" onPress={async () => { if (last) await startCapture(); else await update($, qi, n => n + 1) }} /> : null,
             i > 0 ? <Button key="q-back" label="Back" variant="secondary" onPress={async () => { await update($, qi, n => Math.max(0, n - 1)) }} /> : null,
           ])}
         </Box>,
+        helpPage('q', q.guide),
       )
     }
 
@@ -1134,6 +1196,7 @@ export const register: Register = on => {
             await update($, stage, () => '')
           }} />
         </Box>,
+        helpPage('capturing'),
       )
     }
 
@@ -1150,6 +1213,7 @@ export const register: Register = on => {
           {brand.questions > 0 && <Text color="warning">{`${brand.questions} open question${brand.questions > 1 ? 's' : ''} in BRAND-QUESTIONS.md. Answer them any time.`}</Text>}
           <Button key="to-presets" label="Continue: choose what to do next" variant="primary" onPress={go('presets')} />
         </Box>,
+        helpPage('result'),
       )
     }
 
@@ -1164,6 +1228,7 @@ export const register: Register = on => {
             await update($, stage, () => 'presets')
           }} />
         </Box>,
+        helpPage('task'),
       )
     }
 
@@ -1178,11 +1243,18 @@ export const register: Register = on => {
           {t.summary ? <Text dimColor>{t.summary}</Text> : null}
           {presetsBlock("What's next?")}
         </Box>,
+        helpPage('done'),
       )
     }
 
     if (screen === 'skills') {
-      return frame(await allSkills($, els, all, setVal, toast, submit, go))
+      // Help opens the guide at the door being looked at: the open form's door, else the one picked in the dropdown (none while searching)
+      const openId = await read($, open)
+      const form = SKILLS.find(s => s.id === openId)
+      const isSearching = !!(await read($, query)).trim()
+      const tabId = await read($, group)
+      const door = form ? GROUPS.find(g => g.id === form.group) : isSearching ? undefined : GROUPS.find(g => g.id === tabId) ?? GROUPS[0]
+      return frame(await allSkills($, els, all, setVal, toast, submit, go), helpPage('skills', door ? anchorOf(door.label) : ''))
     }
 
     // presets: home once a brand exists
@@ -1205,6 +1277,7 @@ export const register: Register = on => {
         {brand ? doorsBlock('What would you like to do?') : <Button key="cap-first" label="Learn my brand first" variant="primary" onPress={go('welcome')} />}
         {brand ? presetsBlock('Quick starts') : null}
       </Box>,
+      helpPage('presets'),
     )
   })
 }
@@ -1247,8 +1320,9 @@ async function allSkills($: any, els: Record<string, any>, all: FormValues, setV
     <Box key="skills" flexDirection="column" gap={1}>
       <Button key="back-home" label="← Back" variant="secondary" onPress={go('presets')} />
       <Input key="search" placeholder="Search: blog, speed, sale…" value={q} submitLabel="search" onInput={async (val: string) => { await update($, query, () => val) }} onSubmit={async (val: string) => { await update($, query, () => val) }} />
+      {/* One dropdown for the doors and the helpers: closed, it names the one shown; open, it lists the rest */}
       {!q.trim()
-        ? <Box flexDirection="row" flexWrap="wrap" gap={0}>{GROUPS.map(g => <Button key={'tab-' + g.id} label={g.label} variant={g.id === tab ? 'primary' : 'secondary'} onPress={async () => { await update($, group, () => g.id) }} />)}</Box>
+        ? <Select key="door-pick" options={GROUPS.map(g => ({ value: g.id, label: g.label }))} value={tab} onSelect={async (id: string) => { await update($, group, () => id) }} />
         : <Text dimColor>{list.length ? `${list.length} match${list.length > 1 ? 'es' : ''}` : 'Nothing matches. Try a simpler word.'}</Text>}
       {list.map(s => (
         <Box key={'row-' + s.id} flexDirection="column" gap={0} paddingX={2} paddingY={1} borderStyle="round" borderColor="subtle">

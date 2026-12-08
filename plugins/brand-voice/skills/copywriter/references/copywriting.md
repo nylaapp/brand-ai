@@ -50,7 +50,7 @@ Write for the job of the surface, and lead with what the shopper gets, not with 
 | Hero small print | Carry what the line can't: end time and zone, exclusions, ship date | One short line under the button, same wording as the product page |
 | Buttons | Name the next step | 2 or 3 specific words ("Shop the sale", "Get yours"); never "Learn more" or "Click here" |
 | Product title and subtitle | Say what it is and who it is for | The brand's exact product name, then one plain line |
-| Product description | Answer "what is it, why this one, how do I use it" | A one-sentence hook, 3 to 5 benefit lines each with a concrete detail (size, material, use), then care or shipping facts |
+| Product description | Answer "what is it, why this one, how do I use it" | A one-sentence hook, 3 to 5 benefit lines each with a concrete detail (size, material, use), then care facts. No stock, delivery times, prices, options or running offers: the product page shows them live |
 | Collection intro | Orient and point to a starting place | 1 to 2 sentences; name what unites the products |
 | About / story | Make the brand a person | 3 short paragraphs: why it exists, what it believes, what it makes; use the brand's own words from BRAND.md Story |
 | FAQ answers | Remove the last doubt | Answer in the first sentence, then one line of detail; use the shopper's wording for the question |
@@ -61,8 +61,8 @@ Write for the job of the surface, and lead with what the shopper gets, not with 
 | Countdown and "ended" message | Create a real deadline, then close it | State the exact end; the ended message thanks and points to the next step |
 
 **Where the parts of a deal go.** The offer and its end date fit the bar and hero. The end **time and time zone**,
-exclusions, ship date and "estimated" wording go where there is room (the offer section, the product description, the
-email and the FAQ) and must be the same everywhere they appear. If a line can't hold them, drop the ship date first,
+exclusions, ship date and "estimated" wording go where there is room (the offer section, the email, the FAQ, and a
+product description only when the brief puts the offer there) and must be the same everywhere they appear. If a line can't hold them, drop the ship date first,
 then the exclusions, and never the end date. Anything dropped from a short surface must appear on the page it links to.
 
 Buttons, forms, errors, cart, checkout and empty states follow section 5. SMS, TikTok or any channel the brand does
@@ -79,7 +79,7 @@ not use is never written unless BRAND.md lists it.
 - **Specific proof beats adjectives.** A number, a real review, a certification, a guarantee or a press mention the
   owner can show is stronger than "premium" or "high-quality". No proof available: leave it out.
 - **Scannable product pages:** a headline with the main benefit, a short description, key bullets, then details
-  (materials, care, specs).
+  (materials, care, specs). Leave what the page already shows live (price, stock, options, delivery times) to the page.
 - **Match the funnel stage.** Ads: one hook, one offer. Landing pages: continue the exact promise of the ad. Product
   pages: persuade and remove doubt. Emails: a strong subject, one idea, one button. Abandoned-cart emails: remove
   friction (a question answered, shipping or returns stated), never nag.
@@ -145,13 +145,14 @@ For each line, and rewrite any that fails:
 3. **Do / don't:** does it break any "don't" pair?
 4. **Facts and claims:** do the offer, dates, exclusions, names and link match the brief (after the source check in
    SKILL.md C1) exactly, and does anything promise more than Claim limits allow? Judge completeness across the set (the
-   time zone, exclusions and ship date appear on the page that has room), not line by line. A fact still to be confirmed
-   is marked `[confirm: …]`, not failed.
+   time zone, exclusions and ship date appear on the page that has room), not line by line. A fact the line needs and
+   only the owner can give is marked `[confirm: …]`, not failed; a detail the line can do without is left out
+   (SKILL.md C5).
 5. **One idea, one job, one action:** can a shopper say what it wants from them after one read?
 6. **Customer words and proof:** does it use the customer's own wording where we have it, and is every proof point real
    and sourced? With no customer words found, mark this check "not applicable, flagged" for the set.
 7. **Accessible and consistent:** plain language, descriptive link text, the same name for the same thing everywhere.
 8. **Read aloud:** does it sound like the owner talking, or like an ad template?
 
-Under the copy, add one line per recommended line saying which signature phrase or voice rule it leans on, so the
-owner sees why it is on-brand.
+In the file's Reasons, add one line per recommended line saying which signature phrase or voice rule it leans on, so
+the owner sees why it is on-brand. In the chat, sum it up in at most three lines for the set (SKILL.md C6).

@@ -1,6 +1,6 @@
 {
   "name": "brand-ai",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Start here: everything in one install. Seven doors a customer types their way into (start, brand, theme, voice, page, campaign, blog), six helpers they share (competitors, scraper, fact-check, templates, analytics, a11y), and the 21 Brand AI skills that do the work, all inside this plugin, so nothing else has to be installed. analytics and cro-audit stay optional add-ons. Type /brand-ai in the desktop app's Code tab or the terminal to open the visual panel.",
   "author": {
     "name": "Nyla"

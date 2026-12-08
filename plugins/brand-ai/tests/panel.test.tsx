@@ -21,20 +21,31 @@ const DESIGN = '| Name | Hex |\n|---|---|\n| Charcoal | #252525 | x |\n| Cream |
 const VOICE = '## In three words\nBold, sophisticated, welcoming\n'
 const ayaDisk = { [`${AYA}/BRAND.md`]: BRAND, [`${AYA}/design.md`]: DESIGN, [`${AYA}/BRAND-VOICE.md`]: VOICE }
 const PREVIEW = 'https://ayaskin.com/?preview_theme_id=189704732896'
+/** A guides address, given as BRAND_AI_GUIDES_URL: the panel ships with none until the guides are published. */
+const GUIDES = 'https://help.nyla.app/brand-ai'
 
 /** A path as the fake disk keys it. On Windows the engine hands fs hooks `C:\Users\test\...` for `/Users/test/...`. */
 const key = (p: string) => p.replace(/\\/g, '/').replace(/^[A-Za-z]:(?=\/)/, '')
 
+/** The plugin's store across sessions: every write bumps the version, and a write made with an old version is refused. */
+type FakeStore = { data: Record<string, unknown>; version: number }
+
 /** A computer whose files are `disk` (absolute paths), with the central brands folder listing `dirs`. */
-function computer(on: any, disk: Record<string, string>, dirs: string[] = [], saved?: Record<string, string[]>) {
-  on('env.get', (_: unknown, e: { name: string }) => ({ value: e.name === 'HOME' ? '/Users/test' : e.name === 'PWD' ? '/work' : undefined }))
+function computer(on: any, disk: Record<string, string>, dirs: string[] = [], saved?: Record<string, string[]>, store: FakeStore = { data: { milestones: saved }, version: 1 }, guides: string = GUIDES) {
+  const env: Record<string, string> = { HOME: '/Users/test', PWD: '/work', BRAND_AI_GUIDES_URL: guides }
+  on('env.get', (_: unknown, e: { name: string }) => ({ value: env[e.name] || undefined }))
   on('fs.read', (_: unknown, e: { path: string }) => (key(e.path) in disk ? { value: disk[key(e.path)] } : { deny: 'ENOENT: ' + e.path }))
   on('fs.stat', (_: unknown, e: { path: string }) => (key(e.path) in disk ? { value: { kind: 'file', size: 10, mtimeMs: Date.UTC(2026, 10, 9), isLink: false } } : { deny: 'ENOENT: ' + e.path }))
   on('fs.list', (_: unknown, e: { path: string }) => (key(e.path) === CENTRAL ? { value: dirs.map(name => ({ name, kind: 'dir', size: 0, mtimeMs: 0, isLink: false })) } : { deny: 'ENOENT: ' + e.path }))
   on('fs.exists', () => ({ value: false }))
   on('ui.toast', () => ({ value: undefined }))
-  on('store.get', (_: unknown, e: { key: string }) => ({ value: e.key === 'milestones' ? saved : undefined }))
-  on('store.set', () => ({ value: undefined }))
+  on('store.get', (_: unknown, e: { key: string; isVersioned?: true }) => ({ value: store.data[e.key], ...(e.isVersioned ? { version: store.version } : {}) }))
+  on('store.set', (_: unknown, e: { key: string; value: unknown; ifVersion?: number }) => {
+    if (e.ifVersion !== undefined && e.ifVersion !== store.version) return { value: { isSet: false, version: store.version } }
+    store.data[e.key] = e.value
+    store.version++
+    return { value: e.ifVersion !== undefined ? { isSet: true, version: store.version } : undefined }
+  })
   const sent: string[] = []
   on('prompt.submit', (_: unknown, e: { text: string }) => { sent.push(e.text); return { text: e.text } })
   return sent
@@ -68,20 +79,24 @@ test('the questions lead to a brand capture with every answer', async ($, on) =>
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   await ui.press({ key: 'w-go' })
   expect((await alts(ui))[1]).toBe("Brand capture, question 1 of 7: What's your brand's website?")
-  await ui.press({ key: 'q-next' })                               // no site yet: stays
+  expect(await ui.find({ type: 'Button', key: 'q-next' })).toBeFalsy()   // one Next: the answer field's own button
+  expect((await ui.find({ type: 'Input', key: 'q-site' }))?.props.submitLabel).toBe('Next')
+  expect((await ui.findAll({ type: 'Button' })).filter((b: any) => /next/i.test(String(b.props.label ?? ''))).length).toBe(0)
+  await ui.input({ key: 'q-site', text: '', kind: 'submit' })      // no site yet: stays
   expect((await alts(ui))[1]).toMatch(/question 1 of 7/)
-  await ui.input({ key: 'q-site', text: 'ayaskin.com', kind: 'change' })
-  await ui.press({ key: 'q-next' })
+  await ui.input({ key: 'q-site', text: 'ayaskin.com', kind: 'submit' })
   expect((await alts(ui))[1]).toBe('Brand capture, question 2 of 7: Do you have a brand book?')
   for (let i = 0; i < 2; i++) await ui.press({ key: 'q-skip' })
-  await ui.input({ key: 'q-competitors', text: 'SkinSpirit, Ever/Body', kind: 'change' })
-  for (let i = 0; i < 3; i++) await ui.press({ key: 'q-next' })
-  expect((await ui.find({ type: 'Button', key: 'q-next' }))?.props.label).toBe('Start brand capture')
-  await ui.press({ key: 'q-next' })
+  await ui.input({ key: 'q-competitors', text: 'SkinSpirit, Ever/Body', kind: 'submit' })
+  await ui.input({ key: 'q-inspirations', text: '', kind: 'submit' })
+  await ui.input({ key: 'q-approvers', text: '', kind: 'submit' })
+  expect((await ui.find({ type: 'Input', key: 'q-never' }))?.props.submitLabel).toBe('Start brand capture')
+  await ui.input({ key: 'q-never', text: 'cure', kind: 'submit' })   // typed and sent in one go: the answer still counts
   expect(sent.length).toBe(1)
   expect(sent[0]).toContain('Set up my brand from ayaskin.com.')
   expect(sent[0]).toContain('- Top 3 competitors: SkinSpirit, Ever/Body')
   expect(sent[0]).toContain('- Brand book: none')
+  expect(sent[0]).toContain('- Never say or claim: cure')
   expect((await alts(ui))[1]).toBe('Brand capture: 0 pages read, 0 files written')
   await ui.unmount()
 })
@@ -114,12 +129,11 @@ test('a preset runs, shows its work, then the preview link and what is next', as
   const rec = (await alts(ui)).filter((x: string) => x.includes('Recommended'))
   expect(rec[0]).toMatch(/^Page editor\./)   // the door that holds the most unfinished work
   expect(rec[1]).toBe("Build an on-brand landing page. A new page from your theme's own sections, in your voice, on the preview. Recommended.")
-  expect((await ui.find({ type: 'Button', key: 'go-landing' }))?.props.label).toBe('Run')
-  expect((await ui.find({ type: 'Input', key: 'pf-landing' }))?.props.submitLabel).toBe('run')
-  await ui.press({ key: 'go-landing' })
+  expect(await ui.find({ type: 'Button', key: 'go-landing' })).toBeFalsy()   // one Run: the field's own button
+  expect((await ui.find({ type: 'Input', key: 'pf-landing' }))?.props.submitLabel).toBe('Run')
+  await ui.input({ key: 'pf-landing', text: '', kind: 'submit' })
   expect(sent).toEqual([])                                        // needs what the page is for
-  await ui.input({ key: 'pf-landing', text: 'the winter gift guide', kind: 'change' })
-  await ui.press({ key: 'go-landing' })
+  await ui.input({ key: 'pf-landing', text: 'the winter gift guide', kind: 'submit' })   // typed and sent in one go
   expect(sent).toEqual(['Make a page for the winter gift guide. When it is done, give me the preview link.'])
 
   // working
@@ -230,8 +244,7 @@ test('Start new puts the bar back to 0%, and the new capture starts its progress
   let a = await alts(ui)
   expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 0%')
   expect(a[1]).toBe("Brand capture, question 1 of 7: What's your brand's website?")
-  await ui.input({ key: 'q-site', text: 'ayaskin.com', kind: 'change' })
-  await ui.press({ key: 'q-next' })
+  await ui.input({ key: 'q-site', text: 'ayaskin.com', kind: 'submit' })
   for (let i = 0; i < 6; i++) await ui.press({ key: 'q-skip' })
   expect(sent.length).toBe(1)
   expect((await alts(ui))[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 0%')
@@ -291,8 +304,8 @@ test('the home shows the six doors, and each opens All doors and helpers on its 
   const cards = (await alts(ui)).filter(x => /^(Brand analysis|Brand voice|Theme styling|Page editor|Campaign builder|Blog writer)\./.test(x))
   expect(cards.length).toBe(6)   // each door is a card with its own title and line, like the other tiles
   await ui.press({ key: 'door-campaign' })
-  const tabs = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('tab-'))
-  expect(tabs.find((b: any) => b.props.variant === 'primary')?.props.label).toBe('Campaign builder')
+  const pick = await ui.find({ type: 'Select', key: 'door-pick' })
+  expect((pick?.props.options as { value: string; label?: string }[]).find((o: any) => o.value === pick?.props.value)?.label).toBe('Campaign builder')   // what the closed dropdown shows
   await ui.unmount()
 })
 
@@ -325,8 +338,7 @@ test('answering in the chat ends the wait, and the task screen always has a way 
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   await begin($)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.input({ key: 'pf-landing', text: 'the winter gift guide', kind: 'change' })
-  await ui.press({ key: 'go-landing' })
+  await ui.input({ key: 'pf-landing', text: 'the winter gift guide', kind: 'submit' })
   await $.turn.complete({ reason: 'answer', answer: 'Which collection should the page lead with?', durationMs: 1, isAborted: false, turnId: 't1' })
   expect((await ui.find({ type: 'Text', text: /asked you something/ }))).toBeTruthy()
   await $.prompt.submit({ text: 'The winter collection.' })
@@ -353,21 +365,131 @@ test('a capture that waited for an answer stops waiting once the person answers 
   await ui.unmount()
 })
 
-test("All doors and helpers lists the doors as tabs, and each form sends its door's own words", async ($, on) => {
+test("All doors and helpers picks a door from one dropdown, and each form sends its door's own words", async ($, on) => {
   const sent = capturedBefore(on)
   on('tool.call', () => ({ result: { stdout: 'ok' } }))
   await begin($)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await ui.find({ type: 'Button', key: 'all-skills' }))?.props.label).toBe('All doors and helpers')
   await ui.press({ key: 'all-skills' })
-  const tabs = (await ui.findAll({ type: 'Button' })).filter((b: any) => String(b.props.key ?? '').startsWith('tab-'))
-  expect(tabs.map((b: any) => b.props.label)).toEqual([...['Brand analysis', 'Brand voice', 'Theme styling', 'Page editor', 'Campaign builder', 'Blog writer'], 'Helpers'])
-  expect(tabs.find((b: any) => b.props.variant === 'primary')?.props.label).toBe('Brand analysis')   // opens on the brand door
-  await ui.press({ key: 'tab-page' })
+  expect((await ui.findAll({ type: 'Button' })).some((b: any) => String(b.props.key ?? '').startsWith('tab-'))).toBe(false)   // no row of pills
+  const pick = await ui.find({ type: 'Select', key: 'door-pick' })
+  expect((pick?.props.options as { value: string; label?: string }[]).map((o: any) => o.label)).toEqual([...['Brand analysis', 'Brand voice', 'Theme styling', 'Page editor', 'Campaign builder', 'Blog writer'], 'Helpers'])
+  expect(pick?.props.value).toBe('brand')   // opens on the brand door
+  await ui.select({ key: 'door-pick', value: 'page' })
+  expect((await ui.find({ type: 'Select', key: 'door-pick' }))?.props.value).toBe('page')
   await ui.press({ key: 'open-page-tighten' })
   expect((await ui.find({ type: 'Text', text: /Answered by/ }))?.text).toBe('Answered by the page door.')
   await ui.input({ key: 'page-tighten.page', text: 'the homepage', kind: 'change' })
   await ui.press({ key: 'run-page-tighten' })
   expect(sent).toEqual(['Tighten up the homepage.'])
+  await ui.unmount()
+})
+
+/** A Windows computer that records what it opens. */
+function windowsOpener(on: any) {
+  on('session.info', () => ({ value: { platform: 'windows', transcriptPath: '' } }))
+  const ran: string[][] = []
+  on('process.run', (_: unknown, e: { argv: readonly string[] }) => { ran.push([...e.argv]); return { value: { exitCode: 1, stdout: '', stderr: '' } } as any })
+  return async (ui: any) => {
+    expect((await ui.find({ type: 'Button', key: 'help' }))?.props.label).toBe('Help')
+    ran.length = 0
+    await ui.press({ key: 'help' })
+    const urls = ran.filter(a => a[0] === 'rundll32.exe').map(a => a[2])
+    expect(urls.length).toBe(1)
+    return urls[0]
+  }
+}
+
+
+test('every step of the setup has one Help button that opens its own guide', async ($, on) => {
+  computer(on, {})
+  const help = windowsOpener(on)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await help(ui)).toBe(`${GUIDES}/getting-started`)
+  await ui.press({ key: 'w-go' })
+  expect((await ui.findAll({ type: 'Button' })).filter((b: any) => b.props.label === 'Help').length).toBe(1)
+  expect(await help(ui)).toBe(`${GUIDES}/brand-setup#your-website`)
+  await ui.input({ key: 'q-site', text: 'ayaskin.com', kind: 'submit' })
+  expect(await help(ui)).toBe(`${GUIDES}/brand-setup#brand-book`)
+  await ui.press({ key: 'q-skip' })
+  expect(await help(ui)).toBe(`${GUIDES}/brand-setup#the-preview-theme`)
+  for (let i = 0; i < 5; i++) await ui.press({ key: 'q-skip' })
+  expect((await alts(ui))[1]).toMatch(/^Brand capture:/)
+  expect(await help(ui)).toBe(`${GUIDES}/brand-setup#while-it-runs`)
+  await ui.unmount()
+})
+
+test('Help on the home, a task, the result and the doors opens the guide for that screen and door', async ($, on) => {
+  capturedBefore(on)
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  const help = windowsOpener(on)
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await help(ui)).toBe(`${GUIDES}/home`)
+  await ui.press({ key: 'see-brand' })
+  expect(await help(ui)).toBe(`${GUIDES}/brand-files`)
+  await ui.press({ key: 'to-presets' })
+  await ui.press({ key: 'door-campaign' })
+  expect(await help(ui)).toBe(`${GUIDES}/doors-and-helpers#campaign-builder`)
+  await ui.select({ key: 'door-pick', value: 'helpers' })
+  expect(await help(ui)).toBe(`${GUIDES}/doors-and-helpers#helpers`)
+  await ui.select({ key: 'door-pick', value: 'page' })
+  await ui.press({ key: 'open-page-tighten' })
+  expect(await help(ui)).toBe(`${GUIDES}/doors-and-helpers#page-editor`)
+  await ui.input({ key: 'page-tighten.page', text: 'the homepage', kind: 'change' })
+  await ui.press({ key: 'run-page-tighten' })
+  expect(await help(ui)).toBe(`${GUIDES}/while-claude-works`)
+  await $.turn.complete({ reason: 'answer', answer: `Done: ${PREVIEW}`, durationMs: 1, isAborted: false, turnId: 't3' })
+  expect(await help(ui)).toBe(`${GUIDES}/preview-and-go-live`)
+  await ui.unmount()
+})
+
+test('a helper agent that finishes during brand setup does not end it, and the setup still counts', async ($, on) => {
+  const disk: Record<string, string> = {}
+  computer(on, disk)
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await $.tool.call({ tool: 'Skill', skill: 'brand-ai:brand-capture' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  // Claude sends a helper agent to research the brands; it reports back before any brand file exists
+  await $.turn.complete({ reason: 'answer', answer: 'Research on five brands, done.', durationMs: 1, isAborted: false, turnId: 'h1', agentId: 'helper-1' })
+  expect((await alts(ui)).some((x: string) => /^Brand capture:/.test(x))).toBe(true)
+  Object.assign(disk, ayaDisk)
+  await $.tool.call({ tool: 'Write', file_path: `${AYA}/BRAND.md`, content: BRAND })
+  await $.turn.complete({ reason: 'answer', answer: 'Your brand files are saved.', durationMs: 1, isAborted: false, turnId: 't1' })
+  const a = await alts(ui)
+  expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 20%')
+  expect(a[1]).toMatch(/^AYA Medical Spa:/)
+  await ui.unmount()
+})
+
+test('progress another session saved meanwhile is kept, not overwritten', async ($, on) => {
+  const store: FakeStore = { data: { milestones: { [AYA]: ['capture'] } }, version: 1 }
+  computer(on, ayaDisk, ['aya'], undefined, store)
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }) as any)
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await begin($)
+  store.data = { milestones: { [AYA]: ['capture', 'blog'] } }   // another session wrote a blog post for the same brand
+  store.version++
+  await $.tool.call({ tool: 'Skill', skill: 'brand-ai:page-audit' })
+  await $.turn.complete({ reason: 'answer', answer: 'Here is what to fix first.', durationMs: 1, isAborted: false, turnId: 't1' })
+  expect([...((store.data.milestones as Record<string, string[]>)[AYA] ?? [])].sort()).toEqual(['audit', 'blog', 'capture'])
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await alts(ui))[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 35%')   // 20 + 7 + 8
+  await ui.unmount()
+})
+
+test('with no guides address there is no Help button, and nothing else moves', async ($, on) => {
+  computer(on, {}, [], undefined, undefined, '')
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Button', key: 'help' })).toBeFalsy()
+  expect((await alts(ui))[1]).toMatch(/^Welcome to Brand AI/)
+  await ui.press({ key: 'w-go' })
+  expect(await ui.find({ type: 'Button', key: 'help' })).toBeFalsy()
+  expect((await ui.find({ type: 'Input', key: 'q-site' }))?.props.submitLabel).toBe('Next')
   await ui.unmount()
 })

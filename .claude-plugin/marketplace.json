@@ -12,7 +12,7 @@
       "name": "brand-ai",
       "source": "./plugins/brand-ai",
       "description": "Start here: the seven doors, six helpers and all 21 Brand AI skills in one install, plus the visual panel (/brand-ai, desktop Code tab and terminal). Install only this; analytics and cro-audit are optional add-ons.",
-      "version": "0.3.2"
+      "version": "0.3.3"
     },
     {
       "name": "blog-generator",
@@ -42,7 +42,7 @@
       "name": "brand-voice",
       "source": "./plugins/brand-voice",
       "description": "Two skills: voice-builder, a guided wizard that builds BRAND-VOICE.md (one default voice plus channel exceptions) from the owner's words, best-performing ads and picks; and copywriter, which writes effective on-brand copy for store sections, interface text and campaigns.",
-      "version": "0.4.1"
+      "version": "0.4.2"
     },
     {
       "name": "styles-builder",
