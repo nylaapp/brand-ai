@@ -20,11 +20,10 @@ competitors" (competitors), "How did the campaign do?" (analytics). Every phrase
 
 ## Install for the demo
 
-The doors live only on the `feat/brand-ai-doors` branch: `main` has no `brand-ai` plugin at all, so if brand-ai
-installs and its doors show, you are on the branch. Install from PowerShell, once per test folder, scoped to that
-folder so your other sessions don't change. No sign-in is needed to install.
+`brand-ai` is on `main`. Install from PowerShell, once per test folder, scoped to that folder so your other sessions
+don't change. No sign-in is needed to install.
 
-1. Check the branch (it must print `feat/brand-ai-doors`; if not, run `git switch feat/brand-ai-doors` in the repo):
+1. Check the branch (it must print `main`; if not, run `git switch main` and `git pull` in the repo):
    ```
    git -C "C:\Users\juani\OneDrive\Escritorio\Nyla\brand-ai" branch --show-current
    ```
@@ -46,10 +45,10 @@ folder so your other sessions don't change. No sign-in is needed to install.
 6. In the Claude app's Code tab, start a **new** session in that folder. Typing `/` shows the seven doors under
    `brand-ai`, and `/brand-ai` opens the visual panel. That session is the fresh test.
 
-The install is a copy: after the branch changes, run `& $claude plugin marketplace update brand-ai` and
+The install is a copy: after `main` changes, run `& $claude plugin marketplace update brand-ai` and
 `& $claude plugin update brand-ai@brand-ai` in the same folder, then start a new session. The folder-scoped settings
-land in `.claude/settings.local.json`, which git ignores. Once the branch is on GitHub,
-`nylaapp/brand-ai#feat/brand-ai-doors` works as the marketplace source too, including in Cowork.
+land in `.claude/settings.local.json`, which git ignores. `nylaapp/brand-ai` works as the marketplace source too,
+including in Cowork.
 
 ## Two places to try it
 

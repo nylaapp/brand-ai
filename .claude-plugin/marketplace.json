@@ -7,6 +7,9 @@
   "metadata": {
     "description": "Brand-agnostic AI skills for brand setup, research and Shopify content, packaged as plugins."
   },
+  "renames": {
+    "brand-ai-panel": "brand-ai"
+  },
   "plugins": [
     {
       "name": "brand-ai",
