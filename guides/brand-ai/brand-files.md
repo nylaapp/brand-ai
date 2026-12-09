@@ -14,15 +14,28 @@ It also writes a page to share and a list of open questions.
 | BRAND-VOICE.md | How you sound: tone, signature phrases, what you say and never say |
 | design.md | How you look: colours, type, spacing, buttons and your theme's settings |
 | BRAND.html | The brand in one readable page, to share with your team |
-| BRAND-QUESTIONS.md | The few things only you can answer |
+| BRAND-QUESTIONS.md | The few things only you or the client can answer (see Open items below) |
 
 Select **Open BRAND.md** (or another file) to read it, or **Show folder** to see where they are saved.
 
-## Open questions
+## Open items
 
-If Claude could not find something on your site, it asks at most four questions in BRAND-QUESTIONS.md. Answer them in
-the chat whenever you like, for example "Here are the answers to the brand questions: …". Claude updates the brand file
-from your answers.
+Some things only you or the client can settle: a fact the site states two ways, a claim that needs proof, or a change
+to the brand file that another job suggested. Brand AI keeps them in one list. Select **Open items** on the home screen
+to see it. The button shows how many are open, and it is hidden when nothing is.
+
+Each item says who settles it:
+
+- **For the client**: a question to send to the client. There are at most four.
+- **For your team**: something your team can answer, or check with the client later.
+- **A change to the brand file, waiting for an OK**: a change another job suggested. Type "yes" to apply it, or say
+  what to do instead.
+
+Type an answer under any item and select **Send**. If you type answers under several items, the button says
+**Send 2 answers** (or more) and sends them together. Claude updates the brand file and the item leaves the list.
+Nothing changes on your store.
+
+You can also answer in the chat, for example "Here are the answers to the brand questions: …".
 
 ## Changing your brand file
 

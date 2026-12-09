@@ -13,6 +13,7 @@ plain words, the same words the panel and the doors use (brand file, preview, te
 | A job running | while-claude-works |
 | A job done | preview-and-go-live |
 | All doors and helpers | doors-and-helpers, at the door's heading |
+| Open items | brand-files#open-items |
 
 ## Where they are published
 

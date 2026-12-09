@@ -24,7 +24,7 @@ const milestones = atom({ plugin: 'brand-ai', key: 'milestones' } as const, {} a
 const turnSkills = atom({ plugin: 'brand-ai', key: 'turnSkills' } as const, [] as string[], { shape: 'turnSkills-1' })
 const thumbs = atom({ plugin: 'brand-ai', key: 'thumbs' } as const, {} as Record<string, string>, { shape: 'thumbs-1' })
 
-const BRAND_FILES = ['BRAND.md', 'BRAND-VOICE.md', 'design.md', 'COMPETITORS.md', 'BRAND-QUESTIONS.md', 'BRAND-HOME.md', 'BRAND.html']
+const BRAND_FILES = ['BRAND.md', 'BRAND-VOICE.md', 'design.md', 'COMPETITORS.md', 'BRAND-QUESTIONS.md', 'BRAND-REQUESTS.md', 'BRAND-HOME.md', 'BRAND.html']
 
 // ---------------------------------------------------------------- the catalog
 
@@ -223,8 +223,79 @@ type BrandInfo = {
   fonts: string[]
   words: string
   phrase: string
-  questions: number
+  open: OpenItem[]
   files: { file: string; isThere: boolean; updated: string }[]
+}
+
+// ---------------------------------------------------------------- open items
+
+/**
+ * Something only the person or the client can settle. Questions come from BRAND-QUESTIONS.md (brand-capture's
+ * client-questions.md: `**Q-NN · question**` entries, closed by an `Answered <date>: …` line); requested changes from
+ * BRAND-REQUESTS.md (one `- <date> … open …` line each, `done <date>` once applied). One list, oldest first; `who`
+ * says who settles it, so the list never needs more than these three labels.
+ */
+type OpenItem = {
+  key: string                          // stable while the files don't change: the question id, `design`, or `R-<n>`
+  id: string                           // Q-06; empty for a requested change
+  who: 'client' | 'team' | 'change'
+  title: string
+  detail: string                       // one line of context
+  choices: string[]                    // "A) …", "B) …" when the question offers them
+  date: string                         // when a change was asked for
+}
+
+const WHO: Record<OpenItem['who'], string> = {
+  client: 'For the client',
+  team: 'For your team',
+  change: 'A change to the brand file, waiting for an OK',
+}
+
+const plain = (s: string) => s.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim()
+
+/** The open items in a brand folder's BRAND-QUESTIONS.md and BRAND-REQUESTS.md text. */
+function openItems(questions: string, requests: string): OpenItem[] {
+  const items: OpenItem[] = []
+  const [forClient = '', held = ''] = questions.split(/^##\s+Held for later.*$/m)
+  for (const [part, who] of [[forClient, 'client'], [held, 'team']] as const) {
+    for (const entry of part.split(/^(?=\*\*)/m).slice(1)) {          // each entry starts with a bold line
+      const [head = '', ...body] = entry.split(/\r?\n/)
+      const q = head.match(/^\*\*\s*(Q-\d{2,3})\s*[·:.\-–—]?\s*(.*?)\s*\*\*\s*$/)
+      const isDesign = /^\*\*\s*Proposed design values/i.test(head)
+      if (!q && !isDesign) continue                                     // notes for the reviewer are not questions
+      const lines = body.map(l => l.trim()).filter(l => l && !l.startsWith('#'))
+      if (lines.some(l => /^[-*_]*\s*(Answered|Approved)\b/i.test(l))) continue
+      const choices = lines.find(l => /^A\)/.test(l)) ?? ''
+      items.push({
+        key: q ? q[1]! : 'design', id: q ? q[1]! : '', who: isDesign ? 'team' : who,
+        title: q ? plain(q[2] ?? '') || q[1]! : 'Proposed design values',
+        detail: plain(lines.find(l => l !== choices) ?? ''), choices: choices ? choices.split(/\s+(?=[B-H]\)\s)/).map(plain) : [], date: '',
+      })
+    }
+  }
+  // An older layout: one table row per question, `| Q-01 | question | why |`
+  for (const m of questions.matchAll(/^\|\s*(Q-\d{2,3})\s*\|\s*([^|]+?)\s*\|(.*)$/gm)) {
+    if (items.some(i => i.id === m[1]) || /\bAnswered\b/i.test(m[3] ?? '')) continue
+    items.push({ key: m[1]!, id: m[1]!, who: 'client', title: plain(m[2] ?? ''), detail: plain((m[3] ?? '').split('|')[0] ?? ''), choices: [], date: '' })
+  }
+
+  const lines: string[] = []
+  for (const l of requests.split(/\r?\n/)) {
+    if (/^\s?[-*]\s+\d{4}-\d{2}-\d{2}\b/.test(l)) lines.push(l.replace(/^\s?[-*]\s+/, ''))
+    else if (lines.length && /^\s+\S/.test(l)) lines[lines.length - 1] += ' ' + l.trim()
+    else lines.push('')                                                // a blank or other line ends the item
+  }
+  let n = 0
+  for (const line of lines.filter(Boolean)) {
+    const key = `R-${++n}`
+    const fields = line.split(/\s+·\s+|\s*\|\s*/).map(f => f.trim()).filter(Boolean)
+    if (!fields.some(f => /^open$/i.test(f)) || fields.some(f => /^done\b/i.test(f))) continue
+    const date = fields[0] ?? ''
+    const text = plain(fields.slice(1).filter(f => !/^open$/i.test(f) && !/^from\s/i.test(f)).sort((a, b) => b.length - a.length)[0] ?? '')
+    const [first = '', ...rest] = text.split(/(?<=\.)\s+/)
+    items.push({ key, id: '', who: 'change', title: first, detail: rest.join(' '), choices: [], date })
+  }
+  return items
 }
 
 async function readOr($: any, path: string): Promise<string> {
@@ -247,6 +318,15 @@ async function resolveFolder($: any, dir: string): Promise<string> {
   return ''
 }
 
+/** The folder Claude was opened in, as an absolute path, or '' when there is none. */
+async function sessionFolder($: any): Promise<string> {
+  let cwd = ''
+  try { cwd = String((await $.session.cwd()) ?? '') } catch { /* no session folder */ }
+  cwd = norm(cwd)
+  if (!isAbs(cwd)) cwd = norm(String((await $.env.get('PWD')) ?? ''))
+  return isAbs(cwd) ? cwd : ''   // an absolute path, so progress is never shared between projects
+}
+
 /** Every brand this computer has: the working folder, then the central brands folder. */
 async function findBrands($: any, extra: readonly string[] = []): Promise<{ folder: string; name: string }[]> {
   const found: { folder: string; name: string }[] = []
@@ -255,11 +335,8 @@ async function findBrands($: any, extra: readonly string[] = []): Promise<{ fold
     if (folder && !found.some(f => f.folder === folder)) found.push({ folder, name: front(await readOr($, `${folder}/BRAND.md`), 'brand') || folder.split('/').pop() || 'Brand' })
   }
   for (const dir of extra) if (dir) await add(dir)
-  let cwd = ''
-  try { cwd = String((await $.session.cwd()) ?? '') } catch { /* no session folder */ }
-  cwd = norm(cwd)
-  if (!isAbs(cwd)) cwd = norm(String((await $.env.get('PWD')) ?? ''))
-  if (isAbs(cwd)) await add(cwd)   // an absolute path, so progress is never shared between projects
+  const cwd = await sessionFolder($)
+  if (cwd) await add(cwd)
   const userHome = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE')) || ''
   const base = norm((await $.env.get('BRAND_AI_HOME')) || `${userHome}/.brand-ai`)
   try {
@@ -273,6 +350,7 @@ async function loadBrand($: any, folder: string): Promise<BrandInfo> {
   const design = await readOr($, `${folder}/design.md`)
   const voice = await readOr($, `${folder}/BRAND-VOICE.md`)
   const qs = await readOr($, `${folder}/BRAND-QUESTIONS.md`)
+  const asks = await readOr($, `${folder}/BRAND-REQUESTS.md`)
 
   const colours: { name: string; hex: string }[] = []
   for (const m of design.matchAll(/^\|\s*([^|]+?)\s*\|\s*(#[0-9a-fA-F]{6})\b/gm)) {
@@ -286,7 +364,7 @@ async function loadBrand($: any, folder: string): Promise<BrandInfo> {
 
   const words = voice.split(/^##\s+In three words\s*$/m)[1]?.split('\n').map(l => l.trim()).find(l => l && !l.startsWith('#'))?.replace(/\(.*?\)/g, '').trim() ?? ''
   const phrase = voice.split(/^##\s+Signature phrases\s*$/m)[1]?.match(/"([^"]{4,80})"/)?.[1] ?? ''
-  const questions = new Set(qs.match(/\bQ-\d{2,3}\b/g) ?? []).size
+  const open = openItems(qs, asks)
 
   const files: BrandInfo['files'] = []
   for (const o of OUTPUTS) {
@@ -305,7 +383,7 @@ async function loadBrand($: any, folder: string): Promise<BrandInfo> {
     site: front(brand, 'site').replace(/^https?:\/\//, ''),
     status: front(brand, 'status') || 'draft',
     captured: front(brand, 'captured') || front(brand, 'last_updated'),
-    colours: colours.slice(0, 6), fonts, words, phrase, questions, files,
+    colours: colours.slice(0, 6), fonts, words, phrase, open, files,
   }
 }
 
@@ -461,6 +539,7 @@ const HELP: Record<string, string> = {
   task: 'while-claude-works',
   done: 'preview-and-go-live',
   skills: 'doors-and-helpers',
+  open: 'brand-files#open-items',
 }
 
 /** A heading's anchor, made the way the guide hosts make one: lower case, punctuation dropped, words joined by hyphens. */
@@ -822,7 +901,14 @@ async function currentFolder($: any): Promise<string> {
   if (has(ran)) return ran
   if (chosen === NEW_BRAND) return ''   // "Start new": no brand until the new capture writes one
   const ms = await read($, milestones)
-  return brands.find(b => (ms[b.folder] ?? []).includes('capture'))?.folder ?? ''
+  const captured = brands.find(b => (ms[b.folder] ?? []).includes('capture'))?.folder
+  if (captured) return captured
+  // Brand files someone else set up (an agency, a teammate) in the folder Claude was opened in: that is the brand to
+  // work on, so the panel opens on it instead of offering a new setup. The score still starts at 0% here: only work
+  // done through Brand AI on this computer counts. Brands found only in the central folder still start at the welcome.
+  const cwd = await sessionFolder($)
+  const here = cwd ? await resolveFolder($, cwd) : ''
+  return has(here) ? here : ''
 }
 
 /**
@@ -1056,6 +1142,24 @@ export const register: Register = on => {
       </Box>
     )
 
+    // ---- open items: one button wherever the person looks next, and one message for every answer typed
+    const openCount = brand?.open.length ?? 0
+    const openButton = (variant: 'primary' | 'secondary') =>
+      openCount ? <Button key="open-items" label={`Open items · ${openCount}`} variant={variant} onPress={go('open')} /> : null
+    const sendAnswers = async (typed: Record<string, string>) => {
+      const answered = (brand?.open ?? []).filter(i => (typed[i.key] ?? '').trim())
+      if (!answered.length) { toast('Type an answer first.'); return }
+      const lines = answered.map(i => {
+        const a = (typed[i.key] ?? '').trim()
+        if (i.who === 'change') return `- The brand file change asked for on ${i.date} ("${clip(i.title, 160)}"): ${a}`
+        return `- ${i.id ? `${i.id} (${i.title})` : i.title}: ${a}`
+      })
+      await update($, values, x => ({ ...x, open: {} }))
+      await update($, task, () => ({ ...NO_TASK, id: 'answers', title: answered.length > 1 ? `Your ${answered.length} answers` : 'Your answer', isActive: true, startedAt: Date.now() }))
+      await update($, stage, () => 'task')
+      await submit(['Here are the answers to the brand questions:', ...lines].join('\n'))
+    }
+
     // ---- the preset tasks (two screens use them)
     const presetsBlock = (heading: string) => {
       const pv = all['preset'] ?? {}
@@ -1210,7 +1314,8 @@ export const register: Register = on => {
             ...there.map(o => <Button key={'open-' + o.file} label={`Open ${o.file}`} variant="secondary" onPress={() => openPath(`${brand.folder}/${o.file}`)} />),
             <Button key="reveal" label="Show folder" variant="secondary" onPress={() => openPath(`${brand.folder}/BRAND.md`, true)} />,
           ])}
-          {brand.questions > 0 && <Text color="warning">{`${brand.questions} open question${brand.questions > 1 ? 's' : ''} in BRAND-QUESTIONS.md. Answer them any time.`}</Text>}
+          {openCount > 0 && <Text color="warning">{`${openCount} open item${openCount > 1 ? 's' : ''}: things only you or the client can settle. Answer them any time.`}</Text>}
+          {openButton('secondary')}
           <Button key="to-presets" label="Continue: choose what to do next" variant="primary" onPress={go('presets')} />
         </Box>,
         helpPage('result'),
@@ -1241,9 +1346,50 @@ export const register: Register = on => {
             ...t.files.map(f => <Button key={'tfo-' + f} label={`Open ${baseName(f)}`} variant="secondary" onPress={() => openPath(f)} />),
           ])}
           {t.summary ? <Text dimColor>{t.summary}</Text> : null}
+          {openButton('secondary')}
           {presetsBlock("What's next?")}
         </Box>,
         helpPage('done'),
+      )
+    }
+
+    if (screen === 'open' && brand) {
+      const typed = all['open'] ?? {}
+      const filled = brand.open.filter(i => (typed[i.key] ?? '').trim()).length
+      const files = [
+        ...(brand.files.find(x => x.file === 'BRAND-QUESTIONS.md')?.isThere ? ['BRAND-QUESTIONS.md'] : []),
+        ...(brand.open.some(i => i.who === 'change') ? ['BRAND-REQUESTS.md'] : []),
+      ]
+      return frame(
+        <Box key="open" flexDirection="column" gap={1}>
+          <Button key="open-back" label="← Back to home" variant="secondary" onPress={go('presets')} />
+          <Text bold>{openCount ? `Open items · ${openCount}` : 'No open items'}</Text>
+          <Text dimColor>{openCount
+            ? 'Things only you or the client can settle. Type an answer and send it: Claude updates the brand file. Nothing changes on the store.'
+            : 'Everything in the brand file is settled. New questions show up here when Claude finds them.'}</Text>
+          {brand.open.map(i => {
+            const isTyped = !!(typed[i.key] ?? '').trim()
+            const count = filled + (isTyped ? 0 : 1)      // sending this one sends every answer typed so far
+            return (
+              <Box key={'oi-' + i.key} flexDirection="column">
+                <Text bold>{i.title}</Text>
+                <Text dimColor>{`${WHO[i.who]}${i.detail ? ' · ' + clip(i.detail, 220) : ''}`}</Text>
+                {i.choices.map((c, n) => <Text key={`oc-${i.key}-${n}`}>{clip(c, 200)}</Text>)}
+                <Input key={'oa-' + i.key}
+                  placeholder={i.who === 'change' ? 'Yes to apply it, or what to do instead' : i.key === 'design' ? 'Approve, or what to change' : i.choices.length ? 'Your answer, for example B' : 'Your answer'}
+                  value={typed[i.key] ?? ''} submitLabel={count > 1 ? `Send ${count} answers` : 'Send'}
+                  onInput={setVal('open', i.key)}
+                  onSubmit={async (v: string) => {
+                    if (!v.trim()) { toast('Type an answer first.'); return }
+                    await setVal('open', i.key)(v)
+                    await sendAnswers({ ...typed, [i.key]: v })
+                  }} />
+              </Box>
+            )
+          })}
+          {files.length ? row('open-files', files.map(f => <Button key={'oif-' + f} label={`Open ${f}`} variant="secondary" onPress={() => openPath(`${brand.folder}/${f}`)} />)) : null}
+        </Box>,
+        helpPage('open'),
       )
     }
 
@@ -1264,6 +1410,7 @@ export const register: Register = on => {
         {brand && !Svg && <Text bold>{brand.name}</Text>}
         {brand && !Svg && brand.site ? <Text dimColor>{brand.site}</Text> : null}
         {brand && row('brand-actions', [
+          openButton('primary'),
           <Button key="see-brand" label="See brand and files" variant="secondary" onPress={go('result')} />,
           <Button key="new-brand" label="Start new" variant="secondary" onPress={async () => {
             await update($, values, x => ({ ...x, capture: {} }))

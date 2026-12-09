@@ -41,7 +41,7 @@ don't change. No sign-in is needed to install.
    & $claude plugin marketplace add "C:\Users\juani\OneDrive\Escritorio\Nyla\brand-ai" --scope local
    & $claude plugin install brand-ai@brand-ai --scope local
    ```
-5. Check: `& $claude plugin list` shows `brand-ai` at version 0.3.3.
+5. Check: `& $claude plugin list` shows `brand-ai` at version 0.3.4.
 6. In the Claude app's Code tab, start a **new** session in that folder. Typing `/` shows the seven doors under
    `brand-ai`, and `/brand-ai` opens the visual panel. That session is the fresh test.
 

@@ -231,6 +231,23 @@ test('brand files on the computer that were never captured here start at the wel
   await ui.unmount()
 })
 
+test('brand files someone else set up in the folder Claude opened in open on that brand, and work there counts', async ($, on) => {
+  computer(on, { '/work/BRAND.md': BRAND, '/work/design.md': DESIGN, '/work/BRAND-VOICE.md': VOICE })
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  let a = await alts(ui)
+  expect(a[0]).toBe('Alpinist. Your ascent to effortless e-commerce. 0%')   // no setup was done through Brand AI here
+  expect(a[1]).toBe('Your brand: AYA Medical Spa')                           // the home, not the welcome
+  expect(await ui.find({ type: 'Button', key: 'w-go' })).toBeFalsy()
+  expect(await ui.find({ type: 'Button', key: 'see-brand' })).toBeTruthy()
+  await $.tool.call({ tool: 'Skill', skill: 'brand-ai:blog-generator' })
+  await $.turn.complete({ reason: 'answer', answer: 'The draft is saved, hidden.', durationMs: 1, isAborted: false, turnId: 't9' })
+  a = await alts(ui)
+  expect(a[0]).toMatch(/ [1-9]\d*%$/)
+  await ui.unmount()
+})
+
 test('Start new puts the bar back to 0%, and the new capture starts its progress over', async ($, on) => {
   const sent = computer(on, ayaDisk, ['aya'], { [AYA]: ['capture', 'landing'] })
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
@@ -491,5 +508,129 @@ test('with no guides address there is no Help button, and nothing else moves', a
   await ui.press({ key: 'w-go' })
   expect(await ui.find({ type: 'Button', key: 'help' })).toBeFalsy()
   expect((await ui.find({ type: 'Input', key: 'q-site' }))?.props.submitLabel).toBe('Next')
+  await ui.unmount()
+})
+
+// ---- open items: what only the person or the client can settle, from BRAND-QUESTIONS.md and BRAND-REQUESTS.md
+const QUESTIONS_MD = `# AYA Medical Spa: brand file questions (2026-11-09)
+
+## Questions for AYA Medical Spa
+
+We've drafted your brand file. These points only you can settle.
+
+**Q-01 · Which name should copy use by default?**
+Pages use both "AYA Medical Spa" and "AYA Skin".
+A) AYA Medical Spa  B) AYA Skin  C) Other: ____
+
+**Q-02 · How many years in business?**
+The site says "over 25 years"; a 2018 post says 15.
+A) Over 25 years  B) Other: ____
+Answered 2026-11-10: A (from the owner)
+
+## Held for later (not sent to the client)
+
+For whoever reviews BRAND.md.
+
+**Q-03 · Founding year**
+No founding year found. Needed only for anniversary copy.
+
+**Q-04 · Search Console property**
+Not found.
+Answered 2026-11-10: none yet (from the owner)
+
+**Proposed design values (for the designer or approver, not the client)**
+In design.md: focus ring, disabled opacity, caption style.
+
+**Other notes for the reviewer**
+- Only two competitors were named.
+`
+const REQUESTS_MD = `# AYA Medical Spa: brand file requests
+
+- 2026-11-10 · open · from competitor-research (client refresh) · BRAND.md Competitors table: the Overlap column still
+  lists Beverly Hills. Suggested: drop it.
+- 2026-11-10 · done 2026-11-11 · from copywriter · Terminology: always write "medspa" as one word.
+- 2026-11-11 | voice-builder | Claim limits | Never say "pain-free" | said by the owner | open
+`
+const QUESTIONS_DONE = QUESTIONS_MD.replace(/^(\*\*Q-0[13][^\n]*\n[^\n]*\n(?:A\)[^\n]*\n)?)/gm, '$1Answered 2026-11-12: settled\n')
+  .replace('In design.md:', 'Approved 2026-11-12.\nIn design.md:')
+
+function withOpenItems(on: any, questions = QUESTIONS_MD, requests = REQUESTS_MD) {
+  const sent = computer(on, { ...ayaDisk, [`${AYA}/BRAND-QUESTIONS.md`]: questions, [`${AYA}/BRAND-REQUESTS.md`]: requests }, ['aya'], { [AYA]: ['capture'] })
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }) as any)
+  return sent
+}
+const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((n: any) => String(n.text ?? ''))
+
+test('Open items on the home lists only what is still open, and who settles each one', async ($, on) => {
+  withOpenItems(on)
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const btn = await ui.find({ type: 'Button', key: 'open-items' })
+  expect(btn?.props.label).toBe('Open items · 5')
+  expect(btn?.props.variant).toBe('primary')
+
+  await ui.press({ key: 'open-items' })
+  const t = await texts(ui)
+  expect(t).toContain('Open items · 5')
+  for (const title of ['Which name should copy use by default?', 'Founding year', 'Proposed design values',
+    'BRAND.md Competitors table: the Overlap column still lists Beverly Hills.', 'Never say "pain-free"']) expect(t).toContain(title)
+  for (const closed of ['How many years in business?', 'Search Console property', 'Other notes for the reviewer']) expect(t).not.toContain(closed)
+  expect(t.join('\n')).not.toContain('medspa')                                      // a change already applied
+  expect(t).toContain('For the client · Pages use both "AYA Medical Spa" and "AYA Skin".')
+  expect(t).toContain('For your team · No founding year found. Needed only for anniversary copy.')
+  expect(t).toContain('A change to the brand file, waiting for an OK · Suggested: drop it.')
+  for (const choice of ['A) AYA Medical Spa', 'B) AYA Skin', 'C) Other: ____']) expect(t).toContain(choice)   // one line each
+  expect((await ui.find({ type: 'Input', key: 'oa-Q-01' }))?.props.placeholder).toBe('Your answer, for example B')
+  expect((await ui.find({ type: 'Input', key: 'oa-Q-03' }))?.props.placeholder).toBe('Your answer')
+  expect((await ui.find({ type: 'Input', key: 'oa-R-1' }))?.props.placeholder).toBe('Yes to apply it, or what to do instead')
+  expect((await ui.find({ type: 'Input', key: 'oa-design' }))?.props.placeholder).toBe('Approve, or what to change')
+  expect((await ui.find({ type: 'Input', key: 'oa-Q-01' }))?.props.submitLabel).toBe('Send')
+  expect(await ui.find({ type: 'Button', key: 'oif-BRAND-QUESTIONS.md' })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'oif-BRAND-REQUESTS.md' })).toBeTruthy()
+
+  await ui.press({ key: 'open-back' })
+  expect(await ui.find({ type: 'Button', key: 'see-brand' })).toBeTruthy()
+  await ui.press({ key: 'see-brand' })                                              // the brand and files screen offers it too
+  expect((await ui.find({ type: 'Button', key: 'open-items' }))?.props.label).toBe('Open items · 5')
+  expect(await ui.find({ type: 'Text', text: /^5 open items: things only you or the client can settle/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+test('answers typed on several open items go to Claude in one message, then the panel shows the work', async ($, on) => {
+  const sent = withOpenItems(on)
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'open-items' })
+  await ui.input({ key: 'oa-Q-03', text: '   ', kind: 'submit' })                      // nothing typed: nothing sent
+  expect(sent.length).toBe(0)
+  await ui.input({ key: 'oa-Q-01', text: 'B', kind: 'change' })
+  expect((await ui.find({ type: 'Input', key: 'oa-Q-01' }))?.props.submitLabel).toBe('Send')
+  expect((await ui.find({ type: 'Input', key: 'oa-R-1' }))?.props.submitLabel).toBe('Send 2 answers')
+  await ui.input({ key: 'oa-R-1', text: 'yes, apply it', kind: 'submit' })
+  expect(sent).toEqual([[
+    'Here are the answers to the brand questions:',
+    '- Q-01 (Which name should copy use by default?): B',
+    '- The brand file change asked for on 2026-11-10 ("BRAND.md Competitors table: the Overlap column still lists Beverly Hills."): yes, apply it',
+  ].join('\n')])
+  expect((await alts(ui))[1]).toMatch(/^Working on Your 2 answers/)
+
+  await $.turn.complete({ reason: 'answer', answer: 'The brand file is updated.', durationMs: 1, isAborted: false, turnId: 't1' })
+  expect((await ui.find({ type: 'Button', key: 'open-items' }))?.props.label).toBe('Open items · 5')   // the done screen leads back
+  await ui.press({ key: 'open-items' })
+  expect((await ui.find({ type: 'Input', key: 'oa-Q-01' }))?.props.value).toBe('')                    // sent answers are cleared
+  await ui.unmount()
+})
+
+test('with nothing open there is no Open items button', async ($, on) => {
+  withOpenItems(on, QUESTIONS_DONE, REQUESTS_MD.replace(/\bopen\b/g, 'done 2026-11-12'))
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Button', key: 'see-brand' })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', key: 'open-items' })).toBeFalsy()
+  await ui.press({ key: 'see-brand' })
+  expect(await ui.find({ type: 'Button', key: 'open-items' })).toBeFalsy()
+  expect(await ui.find({ type: 'Text', text: /open item/ })).toBeFalsy()
   await ui.unmount()
 })

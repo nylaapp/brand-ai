@@ -39,7 +39,7 @@ class GuideLinks(unittest.TestCase):
         cls.doors = re.findall(r"label: '([^']+)'", block(src, "const GROUPS = ["))
 
     def test_every_screen_has_a_guide_page(self):
-        self.assertEqual(set(self.help), {"welcome", "q", "capturing", "result", "presets", "task", "done", "skills"})
+        self.assertEqual(set(self.help), {"welcome", "q", "capturing", "result", "presets", "task", "done", "skills", "open"})
         for screen, target in self.help.items():
             page, _, at = target.partition("#")
             with self.subTest(screen=screen):
