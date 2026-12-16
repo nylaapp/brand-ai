@@ -5,6 +5,23 @@ failed, or verification of a pushed change found a regression that can't be fixe
 
 A revert is a push, so everything in `ship-to-draft.md` applies: scoped files only, no bare push, no live flag, and never the live theme: a revert happens on the staging theme the change was made on.
 
+**CLI route, a change made with the helper** (its folder has a `record.json`): one command does steps 2 to 5's
+checks, sending and proof:
+
+    python ../scripts/theme_push.py restore --store <store> --theme <staging id> \
+      --copy theme-changes/<YYYY-MM-DD>-<what> --from <working copy>
+
+It checks the role, checks nobody edited the files since the change (exit 4: nothing written; name the files and
+ask whether their edits should be kept; `--overwrite-edits` only on the person's yes), writes the saved copies into
+the working copy, sends them, then deletes the files the change created, pulls them back and compares. "Put it back
+the way you had it" is the same command with `--to change`. Exit codes as in `ship-to-draft.md` step 4. Then step 5,
+item 3 (load the page) and step 6 (log it).
+
+**CLI route, an older change with no `record.json`:** save the files as they are now into a new change folder
+(`theme-changes/<YYYY-MM-DD>-undo-<what>/`, `save`), copy the baseline files into the working copy and remove the
+files the change added from it, then `push` them (`--delete` for the removed ones). That undo can itself be undone
+with `restore`.
+
 On the **connector route** (`connector-route.md`; no CLI, no local copy of the theme) a revert is a
 write too: the same guards apply (role read right before, explicit theme id, only the listed files),
 and the paragraphs marked **Connector route** below say what changes.
@@ -13,7 +30,9 @@ and the paragraphs marked **Connector route** below say what changes.
 
 In order of preference:
 
-1. The change pack's `baseline/` folder (copies of each file from before the first edit).
+1. The change's folder, `theme-changes/<YYYY-MM-DD>-<what>/` next to `THEME-TARGET.md` (`before/` and
+   `record.json`). Older changes: the change pack's `baseline/` folder, or a folder named `baseline-<what>-<date>/` or
+   `undo-<what>-<date>/` next to `THEME-TARGET.md`.
 2. The store repo's git history at the commit before the change, if the store uses one (read the
    files from that commit; don't commit or push the repository for the person).
 3. A saved pull of the theme taken before the work began.
@@ -57,10 +76,8 @@ match its `checksumMd5` when it was taken is not a backup: don't restore from it
 
 ## 5. Prove it
 
-1. Pull the whole target theme to a fresh scratch folder.
-2. Compare it with the baseline, file by file. Ignore files that are not tracked by the store repo
-   (for example theme settings the store keeps out of version control), and say that you ignored
-   them. Differences: list them; the revert is not complete.
+1. CLI route: the helper's read-back (exit 0) proves the restored files. Don't pull the whole theme.
+2. If you restored by hand (an older change), the `push` read-back is the same proof, for the files you named.
 3. Load the page on the theme and confirm the baseline numbers return: section inventory, total
    height, heading outline, tracked links, and the `theme check` count.
 

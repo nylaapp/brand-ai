@@ -67,8 +67,8 @@ the colon.
 | theme | Colours and fonts | "Make the site match our brand", "Apply the new branding", "Use our brand fonts" | `brand-ai:theme-editor` | BRAND.md, design.md |
 | theme | Full style setup | "Set up the full style", "Get the theme ready to build on", spacing, type scale, buttons, inputs, logo, favicon | `brand-ai:styles-builder` | BRAND.md, design.md; the Shopify CLI |
 | theme | Accessibility and contrast | "Check contrast across the site", "Is the site accessible?" | `brand-ai:a11y` | Nothing required |
-| voice | Build | "Make it sound like us", "Set up the brand voice", "Refine the voice" | `brand-ai:voice-builder` | BRAND.md |
-| voice | Write | "Write the hero copy", "Write the launch email", "Write captions for …", "The copy is too generic" | `brand-ai:copywriter` | BRAND.md, BRAND-VOICE.md |
+| voice | Build | "Make it sound like us", "Set up the brand voice", "Refine the voice" (the voice itself, no piece of text named) | `brand-ai:voice-builder` | BRAND.md |
+| voice | Write | "Write the hero copy", "Write the launch email", "Write captions for …", "The copy is too generic"; a named product, collection or page description: "Make the description of <product> sound more like us", "Rewrite the <collection> description" | `brand-ai:copywriter` | BRAND.md, BRAND-VOICE.md |
 | voice | Check a claim | "Can we say …?" about copy | `brand-ai:fact-check` | Nothing required |
 | page | Tighten up | "Tighten up the homepage", "Improve the product page" | `brand-ai:page-studio`, asked to review first and then apply only the fixes the person picks | BRAND.md, BRAND-VOICE.md, design.md |
 | page | Review only | "What should we fix on the product page?", "Audit the about page" | `brand-ai:page-audit` | as above |
@@ -94,7 +94,10 @@ theme. A change to one page or one section is page. "Make the buttons our green"
 is page.
 
 **The line between voice and page.** Voice writes words and hands them back. Page puts words on the site. "Write the
-hero copy" is voice; "Change the hero headline to …" is page.
+hero copy" is voice; "Change the hero headline to …" is page. **Text kept in the Shopify admin** (a product,
+collection or page description) is voice, even when the person starts at the page door: the preview can't show it, so
+copywriter finds the item (asking which when several match), writes the text and gives the steps to paste it. "Make
+the description of <product> sound more like us" names the text, so no review comes first.
 
 ## 4. The helpers
 
@@ -131,8 +134,9 @@ hero copy" is voice; "Change the hero headline to …" is page.
 
 ## 6. After the work finishes
 
-Leave the skill's own hand-over as it is: its preview link and "Your live store has not changed." Then add one line
-with the next step, written as the exact words to type. Never suggest going live.
+Leave the skill's own hand-over as it is: its preview link and "Your live store has not changed." The ending follows
+the "How the job ends" block at the bottom of every SKILL.md. Then add one line with the next step, written as the
+exact words to type, chosen for the job just done. Never suggest going live.
 
 | After | Next, type |
 |---|---|
@@ -140,17 +144,24 @@ with the next step, written as the exact words to type. Never suggest going live
 | Competitors researched | "Tighten up the homepage" |
 | Theme styled | "Tighten up the homepage" |
 | Voice built | "Write the hero copy for the homepage" |
-| Copy written | "Put this copy on the <page>" (the page door places it) |
-| Page tightened or created | "Launch a campaign" |
+| Copy written | "Put this copy on the <page>" (the page door places it); for text pasted in the Shopify admin, none |
+| Page reviewed (nothing changed) | "Do fixes 1 and 2" (the numbers of the top fixes) |
+| Fixes done from a review | "Do fix <n>" for a top fix not done yet; when none is left, "Tighten up <the next page that matters>" |
+| A page changed (words or design) | "Tighten up <that page>" |
+| New page built | Its own last step first (adding its layout, `brand-ai:page-create` step 9); then none |
+| Landing page template made for a campaign | "Launch <that campaign>" |
 | Campaign ready on the preview | "Show me the preview" |
 | Blog post drafted | (no next step: the person reviews the draft) |
 | A helper answered a direct question | (no next step unless the answer points to a job) |
+
+Never point to a campaign after page work unless the person brought one up.
 
 Skip a step the store already has (for example, don't suggest the theme when the start menu shows it done).
 
 ## 7. Preview, undo, go live
 
 The templates helper owns all three. Any door that hears "Show me the preview", "Undo that" or "Go live" hands the
-request to `brand-ai:templates`, which gives the preview link, puts the last change back, or runs the go-live gate
+request to `brand-ai:templates`, which gives the preview link, puts the last change back (itself, from the change's
+saved copy, after saying "Undoing <the change> now."), or runs the go-live gate
 (`../templates/references/theme-target.md` section 7) only when the person asked in their own words. Never suggest,
 offer or schedule going live.

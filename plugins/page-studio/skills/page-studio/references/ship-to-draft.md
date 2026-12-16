@@ -24,8 +24,9 @@ below say what changes. Every rule is the same on both routes.
   theme instead (`theme-target.md` section 3). Never use a flag that allows a live push (`--allow-live`). On the
   connector route, write only when the role read now is `UNPUBLISHED` or `DEVELOPMENT`, with the
   theme id passed explicitly in every call (`connector-route.md` section 3).
-- **Push only what the change pack lists.** Name each file with `--only`; never a bare push that
-  could carry unrelated work; keep other remote files (`--nodelete`) unless the change itself
+- **Push only what the change pack lists, through the helper.** On the CLI route every push goes through
+  `../scripts/theme_push.py` (step 4), never `shopify theme push` typed by hand and never chained after a check.
+  It names each file with `--only`; never a bare push that could carry unrelated work; keep other remote files (`--nodelete`) unless the change itself
   deletes a file. On the connector route, an explicit file list in every write is the same thing,
   and only `themeFilesUpsert` writes (it never deletes).
 - **Verified first.** Push only a change `verify.md` passed. If the person insists on pushing an
@@ -58,7 +59,9 @@ to 4 are filled in, the files in `work/` match section 4, and the pre-write chec
 ## 2. Confirm the target
 
 Name the target theme by id and role, and the live theme by id. Re-read the target's role from the
-store now: a staging theme that has been published since is live. (Connector route: the `theme` query in
+store now: a staging theme that has been published since is live. On the CLI route,
+`python ../scripts/theme_push.py role --store <store> --theme <id>` prints both (the `scripts/` folder next to this
+`references/` folder); exit 0 means writable, exit 3 means live or not on this store. (Connector route: the `theme` query in
 `connector-route.md` section 2; continue only for `UNPUBLISHED` or `DEVELOPMENT`, and the store
 domain still matches.)
 
@@ -68,10 +71,11 @@ domain still matches.)
 
 ## 3. Check nobody edited since the baseline
 
-Pull the touched files from the target theme into a scratch folder and compare each with the
-baseline copy in the change pack. Identical: continue. Different: stop. Someone edited the theme
-(often in the admin) after the baseline, and pushing would overwrite it. Tell the person which
-files differ and re-capture the baseline or reconcile the edits first. Keep the baseline copies: they are the backup that makes a revert exact.
+**CLI route:** the helper's `push` (step 4) does this itself, right before sending: it pulls the files into a new
+folder and compares each with the saved copy, or with what this change last sent. If someone edited the theme
+(often in the admin) since, it writes nothing and exits 4. Tell the person which files differ, and ask whether to
+keep their edits (save a fresh copy in a new change folder and redo the change on top) or overwrite them (run again
+with `--overwrite-edits`, only on their yes). Keep the saved copies: they are the backup that makes an undo exact.
 
 **Connector route:** read the touched files from the target (`connector-route.md` section 2) and
 compare each one's `checksumMd5` (or, if there is none, its body) with the baseline copy. A file the
@@ -79,15 +83,28 @@ change pack says is new must not exist yet. Identical: continue. Different: stop
 
 ## 4. Push only the touched files
 
-Use the theme CLI with an explicit file list and the target theme id: one `--only` per file in
-section 4 of the change pack, and `--nodelete` unless the change deletes a file. Never a bare push.
-Never use the live-theme flag (`--allow-live`). If
-the store repo's workflow names a different command, follow it. Record the exact command (without
-any credentials) and the result.
+Send them with the helper, one command for the drift check, the push and the proof:
+
+    python ../scripts/theme_push.py push --store <store> --theme <staging id> \
+      --copy theme-changes/<YYYY-MM-DD>-<what> --from <working copy> --only <file> [--only <file> ...]
+
+Name every file in section 4 of the change pack, and nothing else. A file the change deletes: remove it from the
+working copy, then name it with `--delete <file>`. Every file must have been saved first (`save`, in the baseline
+step); the helper refuses a file it has no copy of. It reads the role twice (the second time right before writing),
+sends exactly those files with `--nodelete`, and never uses a live-theme flag. If the store repo's workflow names a
+different command, follow it, with the same checks. Record the command (without any credentials) and the result.
+
+| Exit | Meaning | What to do |
+|---|---|---|
+| 0 | Sent, pulled back, identical | Continue |
+| 3 | The theme is live now, or isn't this change's theme | Stop. Nothing was written. Settle a staging theme |
+| 4 | Someone edited these files since | Nothing was written. Step 3 says what to ask |
+| 2 or 5 | The CLI failed, or the theme doesn't hold what was sent | A failed ship. Say what it printed; don't continue. Offer the undo (`revert-mode.md`) |
 
 **Git:** when the theme is in a repository, bring the staging branch up to date with the live branch
 first, then commit only the touched files on `staging` and push only `staging` (`theme-target.md`
-section 4). On a GitHub-connected store, that push is how the change reaches the staging theme.
+section 4). On a GitHub-connected store, that push is how the change reaches the staging theme: don't also send
+the files with the helper (Shopify would commit them back to the branch). `role` still checks the theme.
 
 **Connector route:** send `themeFilesUpsert` with the target theme id and exactly the files in
 section 4 of the change pack, whole files, at most 50 per call, files a template refers to before
@@ -99,9 +116,9 @@ section 2, step 3.
 
 ## 5. Pull back and diff
 
-Pull the same files back from the target theme to a fresh scratch folder and diff them against the
-working copy. They must be identical. That diff is the proof the push landed. Any difference is a
-failed ship: say what differs and don't continue.
+**CLI route:** the helper pulls the same files back into a new folder and compares them with what was sent; exit 0
+means identical. That comparison is the proof the push landed, never the CLI's own success message. Any difference
+is a failed ship (exit 5): say what differs and don't continue.
 
 **Connector route:** read the written files back, retrying for up to about 30 seconds because the
 write is asynchronous, and compare each with what was sent (checksum, then body). Then compare the
@@ -147,5 +164,5 @@ command outside it. Once the staging theme is published, it is live and no longe
 Short and plain: what was pushed and where, how it was proved (pulled back and identical; on the
 connector route, read back and identical), what the page shows, what was logged, anything flagged
 but not done (on the connector route, always that `theme check` could not run), what to re-check and when, and
-the hand-over line: "Done on the staging theme <name> (<id>). Preview: <link>. Your live store has not
+the hand-over line: "Done on the preview (your staging theme, <name>). Preview: <link>. Your live store has not
 changed." (`theme-target.md` section 6).

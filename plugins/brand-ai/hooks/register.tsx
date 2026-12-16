@@ -1,10 +1,13 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { CaptureRun, FormValues, Milestones, TaskRun } from '../types'
+import type { CaptureRun, FormValues, Milestones, ShownResult, TaskRun } from '../types'
 
 const PANE = 'brand-ai'
 const TITLE = 'Brand AI'
+/** The tool every Brand AI skill calls at the end of a job (the "How the job ends" block in each SKILL.md). */
+const RESULT_TOOL = 'show_result'
+const RESULT_TOOL_ID = 'mcp__brand-ai__show_result'
 
 // Change a tag when the value's shape changes: an earlier version's value is then declined.
 const finished = atom({ plugin: 'brand-ai', key: 'finished' } as const, [] as string[], { shape: 'finished-1' })
@@ -23,6 +26,8 @@ const task = atom({ plugin: 'brand-ai', key: 'task' } as const, NO_TASK, { shape
 const milestones = atom({ plugin: 'brand-ai', key: 'milestones' } as const, {} as Milestones, { shape: 'milestones-1' })
 const turnSkills = atom({ plugin: 'brand-ai', key: 'turnSkills' } as const, [] as string[], { shape: 'turnSkills-1' })
 const thumbs = atom({ plugin: 'brand-ai', key: 'thumbs' } as const, {} as Record<string, string>, { shape: 'thumbs-1' })
+const NO_SHOWN: ShownResult = { title: '', summary: '', preview: '', changed: false, options: [], fixes: [], steps: [], checks: [], pictures: [], next: '', record: '', at: 0 }
+const shown = atom({ plugin: 'brand-ai', key: 'shown' } as const, NO_SHOWN, { shape: 'shown-1' })
 
 const BRAND_FILES = ['BRAND.md', 'BRAND-VOICE.md', 'design.md', 'COMPETITORS.md', 'BRAND-QUESTIONS.md', 'BRAND-REQUESTS.md', 'BRAND-HOME.md', 'BRAND.html']
 
@@ -39,6 +44,7 @@ type Skill = {
   title: string         // what a person wants done
   desc: string          // one plain sentence
   needsBrand?: true     // reads BRAND.md first
+  note?: string         // one line under the fields, for what the form can't take
   fields: readonly Field[]
   prompt: (v: Record<string, string>) => string   // the door's own words (skills/start/references/doors.md)
 }
@@ -119,6 +125,7 @@ const SKILLS: readonly Skill[] = [
     ],
     prompt: v => `What should we fix on ${v.page}?${opt(v.goal, ` Its goal is: ${v.goal}.`)}` },
   { id: 'page-change', group: 'page', via: 'the page door', title: 'Change a page', desc: 'Words, images, links, layout or style on one page, on the preview.', needsBrand: true,
+    note: 'Have a document or a screenshot with the changes? Drop it in the chat and say which page it is for.',
     fields: [
       { id: 'page', label: 'Page', kind: 'text', placeholder: 'A link, or "the homepage"', required: true },
       { id: 'change', label: 'What to change', kind: 'text', placeholder: 'For example: move the reviews above the FAQ', required: true, rows: 2 },
@@ -538,6 +545,7 @@ const HELP: Record<string, string> = {
   presets: 'home',
   task: 'while-claude-works',
   done: 'preview-and-go-live',
+  shown: 'preview-and-go-live',
   skills: 'doors-and-helpers',
   open: 'brand-files#open-items',
 }
@@ -793,6 +801,112 @@ function doneSvg(t: TaskRun, thumb: string): string {
 </svg>`
 }
 
+function shownSvg(s: ShownResult, thumb: string): string {
+  const hasPage = !!s.preview
+  const sub = hasPage ? 'On the preview. Your live store has not changed.' : s.changed ? 'Done. Your live store has not changed.' : 'Ready for you to look at.'
+  const H = hasPage ? 312 : 100
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 ${H}">
+  <rect width="360" height="${H}" rx="16" fill="#ffffff"/><rect x=".5" y=".5" width="359" height="${H - 1}" rx="15.5" fill="none" stroke="#bfe3d7"/>
+  <circle cx="36" cy="42" r="15" fill="${GREEN}"/><path d="M29 42 l5 5 l9 -10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="62" y="37" ${FONT} font-size="10" font-weight="700" letter-spacing="1.2" fill="${GREEN}">READY TO REVIEW</text>
+  <text x="62" y="56" ${FONT} font-size="15" font-weight="700" fill="${INK}">${esc(clip(s.title, 34))}</text>
+  <text x="62" y="80" ${FONT} font-size="10.5" fill="${MUTE}">${esc(sub)}</text>
+  ${hasPage ? windowSvg(20, 98, 320, 196, s.preview, thumb) : ''}
+</svg>`
+}
+
+// ---------------------------------------------------------------- the result screen (the show_result tool)
+
+/** What the model reads about the tool. Kept short: it sits in every prompt of a session with Brand AI installed. */
+const RESULT_DESC = [
+  'Shows the person the result of a Brand AI job on a screen in the Brand AI panel: the preview link, options to pick or copy, their steps, what to check, Undo and the next step.',
+  'Call it once at the end of a job the person asked for, just before your last message, with the same result. Never for a step inside another job, never twice for one job.',
+  'Plain words only, as in the chat ending: no file names, pixel sizes, code words or ids in any field but record and pictures.',
+  'Your last message must still say everything: many people never open the panel.',
+].join(' ')
+
+const RESULT_SCHEMA = {
+  type: 'object',
+  properties: {
+    title: { type: 'string', description: 'What the job was, in a few words: "Winter Blend description", "Homepage review", "Appointments page".' },
+    summary: { type: 'string', description: 'One or two plain sentences: what changed, or what was found. Only the final choice.' },
+    preview: { type: 'string', description: 'The preview link, when there is one.' },
+    changed: { type: 'boolean', description: 'True when something on the preview was changed, so the panel offers Undo.' },
+    options: {
+      type: 'array', maxItems: 3, description: 'Text the person picks from and pastes themselves (a product description, a headline): up to three.',
+      items: { type: 'object', properties: {
+        name: { type: 'string', description: '"Option A: warm and short"' },
+        text: { type: 'string', description: 'The whole text, exactly as it should be pasted: plain text, a blank line between paragraphs.' },
+        isRecommended: { type: 'boolean' },
+      }, required: ['name', 'text'] },
+    },
+    fixes: {
+      type: 'array', maxItems: 5, description: 'A review: the top fixes, five at most, ranked. The rest stays in the record.',
+      items: { type: 'object', properties: {
+        n: { type: 'integer', description: 'Its rank, from 1; the number the person types to pick it.' },
+        title: { type: 'string', description: 'What to change, in plain words.' },
+        why: { type: 'string', description: 'Why it matters for the page goal, one short sentence.' },
+        who: { type: 'string', enum: ['brand-ai', 'you', 'other'], description: 'brand-ai: done on the preview by Brand AI. you: the person does it in the Shopify admin. other: an app, a developer or a photographer.' },
+        link: { type: 'string', description: 'For who=you: the Shopify admin page where it is done.' },
+      }, required: ['n', 'title', 'who'] },
+    },
+    steps: {
+      type: 'array', description: "The person's own steps, in order, one action each (in the Shopify admin, for example).",
+      items: { type: 'object', properties: { text: { type: 'string' }, link: { type: 'string', description: 'The page the step happens on, when there is one.' } }, required: ['text'] },
+    },
+    checks: { type: 'array', maxItems: 3, items: { type: 'string' }, description: 'What to check before it goes out: three at most, the most important first.' },
+    pictures: {
+      type: 'array', maxItems: 4, description: 'Before and after pictures saved on this computer.',
+      items: { type: 'object', properties: { label: { type: 'string', description: '"Before, on a phone"' }, path: { type: 'string', description: 'Absolute path.' } }, required: ['label', 'path'] },
+    },
+    next: { type: 'string', description: 'The next step, as the exact words to type. Leave it out when nothing follows.' },
+    record: { type: 'string', description: 'Absolute path of the full record file (the full review, the change pack).' },
+  },
+  required: ['title', 'summary'],
+} as const
+
+const str = (v: unknown, n: number) => clip(typeof v === 'string' ? v.trim() : '', n)
+const listOf = (v: unknown, n: number): Record<string, unknown>[] =>
+  (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object').slice(0, n) as Record<string, unknown>[]
+const httpOnly = (v: unknown) => { const s = str(v, 2000); return /^https?:\/\//.test(s) ? s : '' }
+
+/** The tool's input as the screen draws it: every field there, lists capped, links only http(s). */
+function toShown(e: Record<string, unknown>, at: number): ShownResult {
+  const who = (w: unknown): ShownResult['fixes'][number]['who'] => (w === 'you' || w === 'other' ? w : 'brand-ai')
+  const fixes = listOf(e.fixes, 5).map((f, i) => ({ n: Number.isInteger(f.n) && (f.n as number) > 0 ? (f.n as number) : i + 1, title: str(f.title, 160), why: str(f.why, 240), who: who(f.who), link: httpOnly(f.link) }))
+    .filter(f => f.title)
+  return {
+    title: str(e.title, 80) || 'Done',
+    summary: str(e.summary, 600),
+    preview: httpOnly(e.preview),
+    changed: e.changed === true,
+    options: listOf(e.options, 3).map((o, i) => ({ name: str(o.name, 80) || `Option ${String.fromCharCode(65 + i)}`, text: typeof o.text === 'string' ? o.text.trim().slice(0, 8000) : '', isRecommended: o.isRecommended === true })).filter(o => o.text),
+    fixes,
+    steps: listOf(e.steps, 12).map(s => ({ text: str(s.text, 300), link: httpOnly(s.link) })).filter(s => s.text),
+    checks: (Array.isArray(e.checks) ? e.checks : []).map(c => str(c, 240)).filter(Boolean).slice(0, 3),
+    pictures: listOf(e.pictures, 4).map(p => ({ label: str(p.label, 60) || 'Picture', path: norm(str(p.path, 1000)) })).filter(p => isAbs(p.path)),
+    next: str(e.next, 160),
+    record: isAbs(norm(str(e.record, 1000))) ? norm(str(e.record, 1000)) : '',
+    at,
+  }
+}
+
+/** The sentence the result screen sends for the fixes picked: "Do fix 2: <title>." or "Do these fixes: 1 (<title>), 3 (<title>)." */
+function fixesSentence(picked: ShownResult['fixes']): string {
+  if (picked.length === 1) return `Do fix ${picked[0]!.n}: ${picked[0]!.title.replace(/\.$/, '')}.`
+  return `Do these fixes: ${picked.map(f => `${f.n} (${f.title.replace(/\.$/, '')})`).join(', ')}.`
+}
+
+/** Option text as read on screen: tags taken out, so pasted HTML still reads as words. What Copy copies is untouched. */
+const readable = (s: string) => s.replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/(p|li|h[1-6])>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim()
+
+/** The system clipboard, for a surface whose own copy didn't take: PowerShell on Windows, pbcopy, wl-copy or xclip. */
+function clipArgv(os: string): string[] {
+  if (os === 'windows') return ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', '[Console]::InputEncoding = [Text.Encoding]::UTF8; Set-Clipboard -Value ([Console]::In.ReadToEnd())']
+  if (os === 'linux' || os === 'wsl') return ['sh', '-c', 'if command -v wl-copy >/dev/null 2>&1; then exec wl-copy; elif command -v xclip >/dev/null 2>&1; then exec xclip -selection clipboard; else exec clip.exe; fi']
+  return ['pbcopy']
+}
+
 // ---------------------------------------------------------------- page pictures
 
 /** The operating system the engine runs on: macos, windows, wsl, linux or unknown. */
@@ -950,13 +1064,42 @@ export const register: Register = on => {
       const saved = await $.store.get('milestones')
       if (saved && typeof saved === 'object') await update($, milestones, () => saved as Milestones)
     } catch { /* nothing saved yet */ }
-    await $.command.register({ name: 'brand-ai', description: 'Open the Brand AI panel: the doors, guided brand capture and tasks' })
+    await $.command.register({ name: 'brand-ai', description: 'Open the Brand AI panel: the doors, guided brand capture and tasks', argumentHint: '[what you want done]' })
+    // The result screen: every Brand AI skill calls this at the end of a job (its "How the job ends" block).
+    // In the prompt from the start, not behind ToolSearch, so the skills can count on it where the panel runs.
+    try {
+      await $.tool.register({ name: RESULT_TOOL, title: 'Brand AI result', description: RESULT_DESC, inputSchema: RESULT_SCHEMA as unknown as Record<string, unknown>, isDeferred: false })
+    } catch { /* no result screen: the chat ending carries everything */ }
     return ran
   })
 
-  on('command.run', { command: 'brand-ai' }, async $ => {
+  // `/brand-ai` opens the panel; `/brand-ai <words>` also sends the words, as the person's own message.
+  on('command.run', { command: 'brand-ai' }, async ($, e) => {
     await $.ui.open({ id: PANE, title: TITLE })
-    return { text: 'Brand AI panel opened.' }
+    const words = String(e.args ?? '').trim()
+    if (!words) return { text: 'Brand AI panel opened.' }
+    await update($, task, () => ({ ...NO_TASK, id: 'typed', title: clip(words, 60), isActive: true, startedAt: Date.now() }))
+    await update($, stage, () => 'task')
+    // Not from inside the command: its message would wait on the command itself. Sent the moment the command ends.
+    $.clock.after(0, () => { void $.prompt.submit({ text: words, asUser: true }).catch(() => { /* the panel shows the task; she can type it again */ }) })
+    return { text: 'Brand AI panel opened. Working on it.' }
+  })
+
+  // The model shows a finished job: the panel opens on the result screen. The chat ending still says it all.
+  on('tool.run', { tool: RESULT_TOOL_ID }, async ($, e) => {
+    const s = toShown(e as unknown as Record<string, unknown>, Date.now())
+    await update($, shown, () => s)
+    await update($, values, x => ({ ...x, picks: {} }))
+    await update($, stage, () => 'shown')
+    try { await $.ui.open({ id: PANE, title: TITLE }) } catch { /* no pane here: the screen waits for the next open */ }
+    // The result of a plugin's own tool is text (or content blocks): the engine refuses an object, and the model then
+    // reads a failed call and tells the person "the panel didn't open" (seen in the 2026-12-15 replays). Whether a pane
+    // drew it is not the model's business: the message never mentions the panel.
+    const text = 'Shown in the Brand AI panel. Now write your last message with the same result in plain words: it has to stand on its own. Never mention the panel, whether it opened, or this tool.'
+    return { result: text, content: [{ type: 'text', text }] }
+  }).catch(() => {
+    const text = 'Not shown. Your last message carries the whole result. Never mention the panel or this tool.'
+    return { result: text, content: [{ type: 'text', text }] }
   })
 
   // Every tool call: follow the capture or the task that is running.
@@ -1075,7 +1218,9 @@ export const register: Register = on => {
           if (!isError && preset?.milestone) {
             await markMilestone($, await currentFolder($), preset.milestone)
           }
-          await update($, stage, () => 'done')
+          // A result shown during this task has its own screen; else the plain done screen.
+          const s = await read($, shown)
+          await update($, stage, () => (!isError && s.at && s.at >= t.startedAt ? 'shown' : 'done'))
         }
       }
     } catch { /* the panel never gets in the way */ }
@@ -1090,7 +1235,8 @@ export const register: Register = on => {
 
     const toast = (t: string) => $.ui.toast(t)
     const go = (s: string) => async () => { await update($, stage, () => s) }
-    const submit = async (text: string) => { await $.prompt.submit({ text, asUser: true }) }
+    // Every message the panel sends answers the person's own press or typing, so the turn counts as theirs.
+    const submit = async (text: string) => { await $.prompt.submit({ text, asUser: true, consent: 'Pressed a button in the Brand AI panel' }) }
     const openPath = async (path: string, reveal = false) => {
       try {
         const os = await platformOf($)
@@ -1098,6 +1244,19 @@ export const register: Register = on => {
         // explorer.exe exits 1 even when it opened the file, so only macOS and Linux report a failure by exit code
         if (res.exitCode !== 0 && os !== 'windows') toast('Could not open ' + baseName(path))
       } catch { toast('Could not open ' + baseName(path)) }
+    }
+    // The surface's own clipboard first; where it can't (a desktop pane has no path yet), the computer's.
+    const copy = async (text: string, surface: unknown) => {
+      try {
+        const res = await $.ui.copy({ text, surface: surface as any })
+        if (res?.isCopied) { toast('Copied. Paste it where it goes.'); return }
+      } catch { /* try the computer's clipboard */ }
+      try {
+        const os = await platformOf($)
+        const res = await $.process.run(clipArgv(os), { stdin: text, timeoutMs: 15000, ...(os === 'macos' ? { env: { LANG: 'en_US.UTF-8' } } : {}) })
+        if (res.exitCode === 0) { toast('Copied. Paste it where it goes.'); return }
+      } catch { /* no clipboard */ }
+      toast('Could not copy. Select the text and copy it.')
     }
     const row = (key: string, kids: unknown[]) => <Box key={key} flexDirection="row" gap={1} flexWrap="wrap">{kids}</Box>
 
@@ -1110,9 +1269,11 @@ export const register: Register = on => {
     const reached = new Set((await read($, milestones))[folder] ?? [])   // only work done through Brand AI counts
     const score = scoreOf(reached)
     let screen = await read($, stage)
+    const sh = await read($, shown)
     if (r.isActive) screen = 'capturing'
-    else if (t.isActive) screen = 'task'
+    else if (t.isActive && !(screen === 'shown' && sh.at >= t.startedAt)) screen = 'task'   // a result shown in this task stays up
     else if (!screen) screen = folder ? 'presets' : 'welcome'
+    if (screen === 'shown' && !sh.at) screen = folder ? 'presets' : 'welcome'
     const all = await read($, values)
     const pics = await read($, thumbs)
     const setVal = (form: string, field: string) => async (val: string) => { await update($, values, x => ({ ...x, [form]: { ...(x[form] ?? {}), [field]: val } })) }
@@ -1120,6 +1281,7 @@ export const register: Register = on => {
     const siteUrl = brand?.site ? 'https://' + brand.site.replace(/\/$/, '') + '/' : ''
     if (Svg && siteUrl && !pics[siteUrl]) void takeThumb($, siteUrl)
     if (Svg && t.preview && !pics[t.preview]) void takeThumb($, t.preview)
+    if (Svg && screen === 'shown' && sh.preview && !pics[sh.preview]) void takeThumb($, sh.preview)
 
     // ---- always on top: the score
     const top = Svg
@@ -1353,6 +1515,90 @@ export const register: Register = on => {
       )
     }
 
+    if (screen === 'shown') {
+      // A press here starts the next job: the panel follows it as a task, as for a preset.
+      const follow = async (title: string, text: string) => {
+        await update($, task, () => ({ ...NO_TASK, id: 'typed', title, isActive: true, startedAt: Date.now() }))
+        await update($, stage, () => 'task')
+        await submit(text)
+      }
+      const picks = all['picks'] ?? {}
+      const mine = sh.fixes.filter(f => f.who === 'brand-ai')
+      const picked = mine.filter(f => picks[String(f.n)] === 'yes')
+      const groups = [
+        { who: 'brand-ai', label: 'Brand AI can do these on the preview' },
+        { who: 'you', label: 'You do these in Shopify' },
+        { who: 'other', label: 'For someone else (an app, a developer, a photographer)' },
+      ] as const
+      const linkLabel = (url: string) => (/admin\.shopify\.com|myshopify\.com\/admin/.test(url) ? 'Open in Shopify' : 'Open')
+      const block = (key: string, kids: unknown[]) => <Box key={key} flexDirection="column" gap={1} paddingX={1} paddingY={1} borderStyle="round" borderColor="subtle">{kids}</Box>
+      return frame(
+        <Box key="shown" flexDirection="column" gap={1}>
+          {Svg ? <Svg source={shownSvg(sh, pics[sh.preview] ?? '')} alt={`Ready: ${sh.title}${sh.preview ? ', preview ' + sh.preview : ''}`} /> : <Text bold>{`Ready: ${sh.title}`}</Text>}
+          {sh.summary ? <Text key="sh-summary">{sh.summary}</Text> : null}
+          {(sh.preview || sh.pictures.length) ? row('sh-see', [
+            sh.preview ? <Button key="sh-preview" label="Open the preview" variant="primary" onPress={() => openPath(sh.preview)} /> : null,
+            ...sh.pictures.map((p, i) => <Button key={'sh-pic-' + i} label={`See ${p.label}`} variant="secondary" onPress={() => openPath(p.path)} />),
+          ]) : null}
+
+          {sh.options.length ? <Text key="sh-options-h" bold>{sh.options.length > 1 ? 'Pick one' : 'Your text'}</Text> : null}
+          {sh.options.map((o, i) => block('sh-opt-' + i, [
+            <Text key="name" bold>{`${o.name}${o.isRecommended ? '  · Recommended' : ''}`}</Text>,
+            <Text key="text">{readable(o.text)}</Text>,
+            row('acts', [
+              sh.options.length > 1 ? <Button key={'sh-use-' + i} label="Use this one" variant={o.isRecommended ? 'primary' : 'secondary'} onPress={() => follow(o.name, `Use ${o.name}.`)} /> : null,
+              <Button key={'sh-copy-' + i} label="Copy" variant="secondary" onPress={(press: { surface?: unknown }) => copy(o.text, press?.surface)} />,
+            ]),
+          ]))}
+
+          {sh.fixes.length ? <Text key="sh-fixes-h" bold>{`Top fixes · ${sh.fixes.length}`}</Text> : null}
+          {groups.map(g => {
+            const these = sh.fixes.filter(f => f.who === g.who)
+            if (!these.length) return null
+            return (
+              <Box key={'sh-g-' + g.who} flexDirection="column" gap={1}>
+                <Text dimColor>{g.label}</Text>
+                {these.map(f => {
+                  const isPicked = picks[String(f.n)] === 'yes'
+                  return block('sh-fix-' + f.n, [
+                    <Text key="t" bold>{`${f.n}. ${f.title}`}</Text>,
+                    f.why ? <Text key="w" dimColor>{f.why}</Text> : null,
+                    g.who === 'brand-ai'
+                      ? <Button key={'sh-pick-' + f.n} label={isPicked ? 'Picked ✓' : 'Pick'} variant={isPicked ? 'primary' : 'secondary'} onPress={() => setVal('picks', String(f.n))(isPicked ? '' : 'yes')} />
+                      : f.link ? <Button key={'sh-fixlink-' + f.n} label={linkLabel(f.link)} variant="secondary" onPress={() => openPath(f.link)} /> : null,
+                  ])
+                })}
+              </Box>
+            )
+          })}
+          {mine.length ? <Button key="sh-apply" label={picked.length ? `Do the ${picked.length === 1 ? 'fix' : picked.length + ' fixes'} I picked` : 'Pick the fixes to do'} variant={picked.length ? 'primary' : 'secondary'}
+            onPress={async () => {
+              if (!picked.length) { toast('Pick at least one fix first.'); return }
+              await follow(picked.length === 1 ? `Fix ${picked[0]!.n}` : `Fixes ${picked.map(f => f.n).join(', ')}`, fixesSentence(picked))
+            }} /> : null}
+
+          {sh.steps.length ? <Text key="sh-steps-h" bold>Your steps</Text> : null}
+          {sh.steps.map((s, i) => (
+            <Box key={'sh-step-' + i} flexDirection="column">
+              <Text>{`${i + 1}. ${s.text}`}</Text>
+              {s.link ? <Button key={'sh-steplink-' + i} label={linkLabel(s.link)} variant="secondary" onPress={() => openPath(s.link)} /> : null}
+            </Box>
+          ))}
+
+          {sh.checks.length ? <Text key="sh-checks-h" bold>Check before it goes out</Text> : null}
+          {sh.checks.map((c, i) => <Text key={'sh-check-' + i} color="warning">{`• ${c}`}</Text>)}
+
+          {row('sh-end', [
+            sh.next ? <Button key="sh-next" label={`Next: ${clip(sh.next, 56)}`} variant={sh.options.length || mine.length ? 'secondary' : 'primary'} onPress={() => follow(clip(sh.next, 60), sh.next)} /> : null,
+            sh.changed ? <Button key="sh-undo" label="Undo that" variant="secondary" onPress={() => follow('Undo that', 'Undo that')} /> : null,
+            sh.record ? <Button key="sh-record" label={sh.fixes.length ? 'Full review' : 'Full record'} variant="secondary" onPress={() => openPath(sh.record)} /> : null,
+          ])}
+          <Button key="sh-home" label="Back to home" variant="secondary" onPress={go('presets')} />
+        </Box>,
+        helpPage('shown'),
+      )
+    }
+
     if (screen === 'open' && brand) {
       const typed = all['open'] ?? {}
       const filled = brand.open.filter(i => (typed[i.key] ?? '').trim()).length
@@ -1451,6 +1697,7 @@ async function allSkills($: any, els: Record<string, any>, all: FormValues, setV
         {skill.fields.map(f => f.kind === 'select'
           ? <Select key={`${skill.id}.${f.id}`} label={f.label} options={f.options.map(o => ({ value: o, label: o }))} value={filled[f.id]} onSelect={setVal(skill.id, f.id)} />
           : <Input key={`${skill.id}.${f.id}`} label={f.label} placeholder={f.placeholder} value={v[f.id] ?? ''} rows={f.rows} submitLabel="save" onInput={setVal(skill.id, f.id)} onSubmit={setVal(skill.id, f.id)} />)}
+        {skill.note ? <Text key={'note-' + skill.id}>{skill.note}</Text> : null}
         <Text dimColor>{preview ? 'Claude will be asked:' : `Needs: ${gaps.join(', ')}`}</Text>
         {preview ? <Text italic>{preview}</Text> : null}
         <Button key={'run-' + skill.id} label="Run" variant="primary" onPress={async () => {

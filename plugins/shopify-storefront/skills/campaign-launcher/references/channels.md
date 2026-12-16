@@ -64,7 +64,10 @@ a plain collection. That page repeats the ad's offer in its first screen (`../ca
 ## Links per channel
 
 Every channel gets its own tagged link to the same landing page, so the owner can see in Shopify's or GA4's reports
-what sold. List them in campaign.md and put each one in its stub.
+what sold. List them in campaign.md and put each one in its stub. Only links placed outside the store are tagged: the
+store's own links to the landing page (announcement bar, homepage hero, menu) stay untagged, because a tagged link
+inside the site starts a new visit and credits the sale to the site instead of the email or ad that brought the
+visitor.
 
 | Channel | utm_source | utm_medium |
 |---|---|---|

@@ -39,6 +39,24 @@ text) follows the brand's own voice from `BRAND-VOICE.md`.
 - **Not intimidating.** Do not list everything that could go wrong. When something fails, say what
   happened and what to do next.
 
+<!-- shared:asking (from shared/blocks/asking.md; edit that file and run scripts/sync-shared.sh, never this copy) -->
+## How to ask (every run)
+
+Ask only what the brand files, the request and the page don't already answer.
+
+- **One batch.** Ask everything still missing at once: up to three short questions in one question window (or a
+  numbered list where there is none). Never one question per message.
+- **Multiple choice, with a default.** Each question has two to four options. The one you recommend comes first,
+  marked "(Recommended)", and it is what happens if the person skips that question; say so in one line.
+- **The same names everywhere.** Give each option a letter and a short name once ("A. Short and direct") and use
+  exactly that letter and name in the plan, the question, the change pack and the last message. Never re-letter or
+  reorder options between the plan and the question.
+- **Never a default** for going live, deleting, spending money, or saving straight to the live store (text saved in
+  the Shopify admin, such as a product description, is live at once). Each of these is its own question, asked
+  plainly, with no option preselected.
+- If a later step turns up something new, ask it then, again in one batch.
+<!-- /shared:asking -->
+
 ## Ground rules (every run)
 
 These come before every step below. The full text is `references/ground-rules.md`; where it and a step below disagree, the
@@ -98,13 +116,15 @@ it and carry on. Skip it if it already passed in this conversation.
 Follow `references/intake.md`: brand and theme context, which page and what type, and the
 guided goal questions with the round-2 follow-ups. Echo the answers back in two lines. If
 `PAGE-AUDIT.md` already exists (rules in `references/audit-file.md`), read it first: this is
-a re-audit that updates it.
+a re-audit that updates it, and it still loads the page (step 2).
 
 If the person doesn't answer, state the assumption you are using and continue.
 
 ## 2. Observe
 
-Load the real page at desktop (1440x900) and mobile (375x812) following
+Every run, a re-audit too: an earlier review is what you compare against, never a reason to skip this step, because
+a theme edit changes a page without changing its words. Load the real page at desktop (1440x900) and mobile (375x812)
+following
 `references/observation-recipes.md`: a real viewport, the theme id confirmed, a slow scroll for
 lazy content, overlays noted at 1 s and about 15 s. List the sections top to bottom in plain
 terms. A blocked page is not a failed page: mark those checks "Can't tell" and say what you
@@ -165,12 +185,17 @@ suggestions, never findings, and each cites what was seen.
 1. Create or update `PAGE-AUDIT.md` following `references/audit-file.md` and
    `references/audit-template.md`: brief, observation log, gap report, recommendations with
    stable IDs and `open` status, hand-offs, questions, changelog.
-2. Give the readout in the order set in `references/audit-template.md`: assumptions, counts,
-   the top rows, what couldn't be observed, a recommendation, and where the file is.
+2. Give the readout (`references/audit-template.md`, "Readout to the person"), short and in plain words:
+   one line on the page's goal and what was checked; the **top fixes, five at most**, ranked and numbered 1 to 5,
+   one plain line each, grouped by who does it (Brand AI on the preview, you in the Shopify admin, someone else);
+   one line on what couldn't be checked, only when it changes the advice; then "Which should I do? Type, for
+   example: Do fixes 1 and 2". No tables, grades, check codes, part ids, effort sizes or file names in the chat:
+   they stay in `PAGE-AUDIT.md`, with refresh ideas and anything else noticed. Write each fix's number beside its
+   row in the file (`readout #1`), so "Do fixes 1 and 3" finds the rows later.
 
 ## 8. Hand off
 
-Ask which rows to act on. Do nothing until they pick. Set picked rows to `picked`, parked
+Ask which fixes to do (by their readout numbers). Do nothing until they pick. Set picked rows to `picked`, parked
 ones to `parked`. For each picked row, name the number that should move and when to re-check
 it (typically two to four weeks of traffic), say this audit can't prove impact on its own, and
 suggest an A/B test where traffic allows.
@@ -200,3 +225,46 @@ Then point to the next skill:
 - [ ] `PAGE-AUDIT.md` created or updated, IDs stable, no secrets in it
 - [ ] Nothing was written to a theme or store; no credential was typed
 - [ ] The readout says what wasn't observed and what the person should decide
+
+<!-- shared:ending (from shared/blocks/ending.md; edit that file and run scripts/sync-shared.sh, never this copy) -->
+## How the job ends (every run)
+
+The last message of a job is read by a store owner, not a developer. Only the skill that finishes the job the person
+asked for writes it. When this skill runs as one step of another skill's job, hand its result back to that job.
+
+Write it in this order, short and in plain words:
+
+1. **What changed, or what you found**, in one or two sentences. Name only the final choice, never the options tried
+   on the way.
+2. **Where to see it:** the preview link, with "Your live store has not changed." On a store with its own web
+   address, add once: "The link opens on your usual web address, but it shows the preview." Text the person pastes
+   themselves (a product description, an email) goes in the message itself, never only in a file.
+3. **Their steps**, numbered, one action each, when something is theirs to do (in the Shopify admin, for example).
+   Steps still theirs from earlier in the job are given again, short: never "the steps are in my previous message".
+4. **What to check before it goes out**, three things at most, the most important first. Ask in the second person:
+   "Please read it before it goes out." Name the copy approver from BRAND.md only when you know the person you are
+   talking to is someone else.
+5. **"To undo, type: Undo that"**, when something on the preview changed. When they do, say "Undoing <the change>
+   now." and undo from the change's saved copy (`theme_push.py restore`; the steps are in page-studio's
+   `revert-mode.md`, or the templates helper's section 3 with Brand AI), never by rewriting files from memory.
+   Check the page at the sizes the change was checked at, then end with "Undone on the preview: <link>. Your live
+   store has not changed." and "To redo it, type: Redo that" (`restore --to change`).
+6. **"Next, type:"** one sentence that follows from this job: after a review, "Do fixes 1 and 2"; after a change,
+   "Tighten up <that page>"; after new words, "Put this copy on <the page>"; after an undo, the choice it leaves open
+   in their words ("Make it two thirds of the screen on phones"). Leave it out when nothing follows.
+   Never point to a campaign or to going live unless the person brought it up.
+
+A review lists **five fixes at most** that the person can act on, ranked, grouped by who does each: Brand AI on the
+preview, you in the Shopify admin, someone else (an app, a developer). Everything else stays in the record.
+
+Never in that message: file or folder names, "see the file", pixel sizes or screen widths, code words (CSS, Liquid,
+JSON, section or block ids, check codes, grades), commands or theme ids. They belong in the saved record. Mention the
+record once at most, as "The full record is saved with your brand files."
+
+**The Brand AI panel.** When the tool `mcp__brand-ai__show_result` is available, call it once, just before the last
+message, with the same result: title, summary, preview, options, fixes, steps, checks, next, and the record's path.
+The last message still has to say everything: many people never open the panel. Never mention the panel, whether it
+opened, or the tool in the message.
+
+With no person present (a scheduled run), write the report the run's own steps ask for instead.
+<!-- /shared:ending -->

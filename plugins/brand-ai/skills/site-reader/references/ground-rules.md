@@ -92,7 +92,9 @@ tool, who approves, lines every promotion must carry, the blog byline. brand-cap
   skill creates or changes are saved hidden, unpublished, inactive or as a draft, so the person can preview them
   before customers see them.
 - **The live theme is never edited directly.** No file edit, no settings change, no push. Not for a typo, not in an
-  emergency, not with a yes. The only route to live is section 3.
+  emergency, not with a yes. The only route to live is section 3. The one exception: a new page layout that no
+  customer can see until a page uses it, added after the person approved its preview (`theme-target.md` section
+  7b).
 - **Read-only skills** (audits, research, reading a page) may look at any theme, the live one included, and never
   ask for a staging theme.
 

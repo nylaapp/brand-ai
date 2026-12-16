@@ -51,7 +51,9 @@ stricter rule wins.
   `references/ground-rules.md` section 1) or tell me where it is. Never work from memory or the live site instead, and
   never carry on without it. With no person present, stop and report what is missing.
 - **Words only.** It never changes a theme or the store. Its copy reaches the site through page-edit-content,
-  page-create or campaign-launcher, which put it on the staging theme. Never suggest publishing.
+  page-create or campaign-launcher, which put it on the staging theme. Never suggest publishing. Text kept in the
+  Shopify admin (a product, collection or page description) has no preview: the person pastes it (C6, "Admin
+  text").
 
 ## Rules
 
@@ -105,8 +107,18 @@ Ask only for what is missing, in one call (up to 4 questions): **which surfaces*
 interface text), **the offer and facts** (what, exact dates and time zone, the link, exclusions), **the audience and the
 one action** wanted, and **the goal or goals of the page** (sell, reassure, inform, collect an email). If a campaign
 plan, `campaign.md` or the owner's message already has them, skip and say what you took from it. Never ask what
-BRAND.md, BRAND-VOICE.md or the live site can answer. A product description needs no brief beyond the product: read
-its page and write.
+BRAND.md, BRAND-VOICE.md or the live site can answer. A product description needs no brief beyond the product: find
+it, read its page and write.
+
+**Which product, first.** Unless the person gave the product's link, run `python scripts/find_products.py <the store's
+address from BRAND.md> "<the name they used>"` (read-only: the store's public search) before reading anything, and do what its last line
+says. One match: use it and name it in the message. Two to four: ask which in one question, with its letters and what
+sets each apart, and "All that share description N" when several share the text. More than four: a short lettered
+list in the message, and ask for the letter or the product's link. "Which product" is a fact only the person knows:
+recommend no option, and never pick one yourself, from a title alone (several products can share one), or from an
+earlier run's record. Nothing found, or the store can't be read: say so in one line and ask for the link. With the
+Shopify connection on, a products search there also finds hidden and draft products. The same goes for a collection
+or a page: when the name could mean more than one, ask.
 
 **State of the campaign.** Note today's date against the dates: before it opens, live, or closed. Every line must be
 true on the day it is shown ("is open" is false before the start date), so write "opens Nov 20" until then, and list in
@@ -222,6 +234,13 @@ The deliverable has six parts, in this order:
 - **Not applied here.** When you offer to put the copy on the site, name the route: `campaign-launcher` for a
   campaign's bar, hero and page, `page-edit-content` for an existing page, or the owner pastes it into the staging
   theme in the theme editor. Offer one, don't start it.
+- **Admin text** (a product, collection or page description) has no preview: saving it in the Shopify admin changes
+  the live store at once. Put the text ready to paste in the message, then numbered steps, one action each, with the
+  admin link `find_products.py` printed: open the product, select the Description box, replace the text, select
+  Save, then open the product page to check it. Say in one line that saving changes the live page straight away.
+  Never save it yourself unless the person asks, and then only through the Shopify connection, after a plain yes to
+  "This changes the live <product> page now" with no option preselected ("How to ask"). When several products share
+  the description, the steps say to paste it in each one, named.
 - **Picks.** If the owner picks options, record the picks as `(client)` Do / don't pairs in BRAND-VOICE.md with
   voice-builder's step 6 rules (`../voice-builder/SKILL.md`: 3 to 5 pairs, merge before adding, `revision` +1 and a
   Change log row), so the voice keeps improving with use. Without an owner present (an unattended run), list them as
@@ -234,3 +253,46 @@ The deliverable has six parts, in this order:
   each keeps its own copy; change them together.
 - Brand-agnostic: examples are illustrations, never defaults. Never hard-code a client's channels, platforms or
   phrases.
+
+<!-- shared:ending (from shared/blocks/ending.md; edit that file and run scripts/sync-shared.sh, never this copy) -->
+## How the job ends (every run)
+
+The last message of a job is read by a store owner, not a developer. Only the skill that finishes the job the person
+asked for writes it. When this skill runs as one step of another skill's job, hand its result back to that job.
+
+Write it in this order, short and in plain words:
+
+1. **What changed, or what you found**, in one or two sentences. Name only the final choice, never the options tried
+   on the way.
+2. **Where to see it:** the preview link, with "Your live store has not changed." On a store with its own web
+   address, add once: "The link opens on your usual web address, but it shows the preview." Text the person pastes
+   themselves (a product description, an email) goes in the message itself, never only in a file.
+3. **Their steps**, numbered, one action each, when something is theirs to do (in the Shopify admin, for example).
+   Steps still theirs from earlier in the job are given again, short: never "the steps are in my previous message".
+4. **What to check before it goes out**, three things at most, the most important first. Ask in the second person:
+   "Please read it before it goes out." Name the copy approver from BRAND.md only when you know the person you are
+   talking to is someone else.
+5. **"To undo, type: Undo that"**, when something on the preview changed. When they do, say "Undoing <the change>
+   now." and undo from the change's saved copy (`theme_push.py restore`; the steps are in page-studio's
+   `revert-mode.md`, or the templates helper's section 3 with Brand AI), never by rewriting files from memory.
+   Check the page at the sizes the change was checked at, then end with "Undone on the preview: <link>. Your live
+   store has not changed." and "To redo it, type: Redo that" (`restore --to change`).
+6. **"Next, type:"** one sentence that follows from this job: after a review, "Do fixes 1 and 2"; after a change,
+   "Tighten up <that page>"; after new words, "Put this copy on <the page>"; after an undo, the choice it leaves open
+   in their words ("Make it two thirds of the screen on phones"). Leave it out when nothing follows.
+   Never point to a campaign or to going live unless the person brought it up.
+
+A review lists **five fixes at most** that the person can act on, ranked, grouped by who does each: Brand AI on the
+preview, you in the Shopify admin, someone else (an app, a developer). Everything else stays in the record.
+
+Never in that message: file or folder names, "see the file", pixel sizes or screen widths, code words (CSS, Liquid,
+JSON, section or block ids, check codes, grades), commands or theme ids. They belong in the saved record. Mention the
+record once at most, as "The full record is saved with your brand files."
+
+**The Brand AI panel.** When the tool `mcp__brand-ai__show_result` is available, call it once, just before the last
+message, with the same result: title, summary, preview, options, fixes, steps, checks, next, and the record's path.
+The last message still has to say everything: many people never open the panel. Never mention the panel, whether it
+opened, or the tool in the message.
+
+With no person present (a scheduled run), write the report the run's own steps ask for instead.
+<!-- /shared:ending -->

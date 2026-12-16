@@ -57,19 +57,18 @@ audited_by: page-audit <version>
 
 ## Readout to the person (chat)
 
-Short, plain words, in this order:
+The person reads this, not the file. Short, plain words, no tables, in this order:
 
-1. **Assumptions and scope:** the goal, audience, change appetite and limits used, and the
-   theme and viewports observed. Say which answers were assumed.
-2. **Result:** the page's counts (Pass, Partial, Missing, Can't tell).
-3. **The top rows** (about five) as a table: part, playbook check with grade, what was
-   observed, owner, effort, finding or suggestion. Then "also noticed" in one line each.
-   Then **Ideas to make the page feel fresh** (about three `refresh` rows): what to change,
-   how it looks on desktop and on mobile, size, and the next skill.
-4. **Not observed and why:** blocked access, quotas, missing analytics. Say which checks stay
-   "Can't tell".
-5. **Recommendation:** which rows to take first and why, which need a decision or another
-   owner, and what can't be fixed in the theme.
-6. **Where the file is** and the next skill to run for rows they pick.
+1. **One line on what was checked:** the page, its goal, on a phone and a computer. Mark an assumed goal "(assumed)".
+2. **The top fixes, five at most**, ranked and numbered 1 to 5, one line each: what to change and why it matters
+   for the goal. Group them by who does each, keeping their numbers:
+   - **Brand AI can do these on the preview** (the theme owns them)
+   - **You do these in Shopify** (the admin: products, menus, settings)
+   - **For someone else** (an app, a developer, a photographer)
+3. **What couldn't be checked**, in one line, only when it changes the advice.
+4. **The question:** "Which should I do? Type, for example: Do fixes 1 and 2".
 
-Never present a suggestion as a finding, and quote research with its source and date.
+Everything else stays in the file: grades, check codes, part ids, counts, effort sizes, "also noticed", the refresh
+ideas, research and its sources. Write each fix's readout number beside its row (`readout #1`). Never present a
+suggestion as a finding. When the person asks for more, offer "the full review" and give it from the file in plain
+words.

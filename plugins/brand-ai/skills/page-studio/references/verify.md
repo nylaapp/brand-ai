@@ -14,8 +14,23 @@ Reading the source you just wrote is not verification; loading the rendered page
   can't be loaded, the check is "Can't tell", never a pass.
 - **Same method as the baseline:** same viewports, same recipes, same theme id, so numbers are
   comparable (`../../page-audit/references/observation-recipes.md`).
+- **The theme id first.** Before any picture or measurement, read the theme id the page reports (`Shopify.theme.id`
+  in the page; the site reader's `--expect-theme-id`) and judge nothing until it is the target's. A preview link
+  moves to the store's own web address and keeps the preview through a browser cookie, so the address bar never
+  proves which theme is showing.
+- **After sending, wait for it.** A page loaded straight after an upload can still show the old files. Load it again
+  until it reports the target theme and shows the change, for up to about 30 seconds, before any other check. Still
+  old after that: say so, and don't treat it as a styling bug.
+- **Scroll to the element, not to a position.** A page grows as images and apps load, so a scroll by pixels lands on
+  the wrong part, on mobile most of all. Bring the element itself into view (the browser's scroll to element, or the
+  site reader's section list).
 - **Never type a password or credential** for the person. Follow the blocked-access table in the
   recipes; if the storefront is locked, ask the person or use a local preview.
+- **The local preview (`shopify theme dev`).** After each edit, wait for the CLI's "Synced" line before loading the
+  page: a page loaded earlier shows the old files and looks like a styling bug. If the local preview fails (502,
+  400), open the development theme it made through its own preview link (`?preview_theme_id=<id>`). `theme dev`
+  leaves that development theme on the store, named after this computer: record its name and id in the change pack
+  and tell the person it is there.
 - **A failure is a result, not an obstacle.** Report it with the numbers; don't soften it or re-run
   until it passes. Fix it in the editing step, then verify again.
 - **Don't invent a baseline.** With no change pack, capture the current state now and say what that
@@ -87,7 +102,7 @@ run it; "all" means every change.
 | 8 | `theme check` | Run it on the working copy (connector route: it can't run; see above) | The offense count is not higher than the baseline's (connector route: "Can't tell") | all |
 | 9 | Accessibility basics | One h1, no skipped heading levels, icon-only controls have names, images have alt text, tap targets meet the threshold the playbook states, contrast per colour scheme | No new problem versus the baseline; list any that were already there | all |
 | 10 | New page or section: editor behaviour | Add, remove, reorder and duplicate the new sections in the theme editor; empty fields; a very long heading | Controls work and layout holds. "Can't tell" if there is no editor access | create |
-| 11 | No new overlay or console error from the change | Overlays at 1 s and about 15 s; browser console | Nothing new that the change caused | all |
+| 11 | No new overlay or console error from the change | Overlays at 1 s and about 15 s; page errors and failed requests (the site reader's counts, or the browser console) against the baseline's | Nothing new that the change caused; an error already in the baseline is named as there before | all |
 | 12 | Values come from the spec | Compare changed colours, fonts and sizes with `design.md` or the theme settings | Every value traces to the spec; none invented | design, create |
 
 A baseline captured at different widths than you can observe makes a check "Can't tell"; say which.

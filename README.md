@@ -98,6 +98,8 @@ plugins/brand-ai/evals/<case>/                         # trigger tests, written 
 demo/demo-store/                                       # a fictional store for tests and offline demos
 tests/brand_ai/                                        # tests for brand_ai.py
 shared/references/                                     # ground-rules.md, theme-target.md: edit here, then sync
+shared/scripts/                                        # theme_push.py (safe theme writes), find_products.py (which product): edit here, then sync
+tests/theme_push/, tests/find_products/, tests/site_reader/  # tests for the scripts (python -m unittest discover -s <folder>)
 ```
 
 The `analytics` plugin holds four skills in one plugin (`plugins/analytics/skills/analytics-*/`) because they share a file contract, references and scripts; the shared references and scripts live in `analytics-audit`.
@@ -122,7 +124,10 @@ its required brand files; the full text is `references/ground-rules.md` in every
 2. **Staging first.** Each store has one **staging theme**: an unpublished theme whose name contains "staging", chosen
    at the start of the store project (brand-capture asks in its Step 1) and remembered in `THEME-TARGET.md`. If there
    is none, the skill offers to create "<live theme name> staging". Every skill that changes a theme puts its changes
-   there; the live theme is never edited directly. When the theme is in a git repository, work is committed on the
+   there; the live theme is never edited directly, with one narrow exception: once the person approves a new page's
+   preview, that page's new layout file, and nothing else, is added to the live theme so the page can be created
+   (customers see nothing until the person creates the page and makes it visible; `shared/references/theme-target.md`
+   section 7b). When the theme is in a git repository, work is committed on the
    `staging` branch (kept up to date with the live branch), never on the branch the live theme comes from. Store
    content (blog posts, pages) is created hidden. Read-only skills never ask for a staging theme.
 3. **Going live is the person's decision.** No skill suggests, offers or schedules publishing. The person publishes in

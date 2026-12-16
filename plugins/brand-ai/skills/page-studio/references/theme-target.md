@@ -19,15 +19,28 @@ never ask for a staging theme.
   one, so all work collects in one place the person can preview.
 - **Never edit the live theme.** No file edit, settings change or push to the theme whose role is live (`MAIN`). Not
   for a typo, not in an emergency, not if the person says "just do it on live". No yes unlocks it. A change reaches
-  live only by publishing the staging theme or merging the staging branch (section 7).
+  live only by publishing the staging theme or merging the staging branch (section 7). The one exception is a new
+  page layout that customers can't see until a page uses it (section 7b).
 - **Never suggest going live.** Don't ask "Shall I publish?", don't offer it as an option or a button, don't schedule
   it, and don't record it as a next step. The hand-over says the change is on staging, gives the preview link, and
-  says "Your live store has not changed." (section 6).
+  says "Your live store has not changed." (section 6). Adding a new page layout (section 7b) is not going live;
+  `page-create` asks about it once the person has seen the preview.
 - **Re-check the role before every write.** Right before pulling for an edit, editing, committing or pushing, read the
   theme's current role from the store. A staging theme that was published since is now live and is no longer a
   target.
 - **Commands never used outside section 7:** `shopify theme publish`, and the `--publish` flag. **Never used at all:**
-  `--live`, `--allow-live`, and a bare `shopify theme push` without `--theme <staging id>`.
+  `--live`, `--allow-live` (except inside `theme_push.py add-layout-live`, section 7b), and a bare `shopify theme
+  push` without `--theme <staging id>`.
+- **On the CLI route, theme files are written only through `theme_push.py`**, in the `scripts/` folder next to the
+  `references/` folder this file is in. `save` keeps a copy of each file before the first edit, `push` sends files,
+  `restore` undoes a change (or, with `--to change`, puts it back); `add-layout-live` is section 7b. It reads the theme's role by id right before
+  writing, refuses the live theme, stops if someone edited the files since, sends only the named files and proves
+  them by pulling them back. Never run `shopify theme push` yourself, and never chain a write after a check
+  (`check; push` runs the push even when the check failed). Its exit code decides: 0 done; 3 refused (live or
+  unknown theme: stop); 4 someone edited the files since (name them to the person and ask); 2 or 5 failed (say what
+  it printed; don't continue). Each change gets its own folder, `theme-changes/<YYYY-MM-DD>-<what>/` next to
+  `THEME-TARGET.md`, holding the saved copies, `record.json` and the change pack. On a GitHub-connected store the
+  change goes through the staging branch (section 4); on the connector route, through the connector's own guards.
 
 ## 2. Find the remembered staging theme
 
@@ -146,9 +159,10 @@ the staging theme when they first need to change theme code, not before.
 ## 6. The hand-over
 
 End every job that changed something with:
-> Done on the staging theme <name> (<id>). Preview: <link>. Your live store has not changed.
+> Done on the preview (your staging theme, <name>). Preview: <link>. Your live store has not changed.
 
-Add the branch and commit when there is one. Say nothing about publishing unless the person asks. If they ask how to
+Add the branch and commit when there is one. Say nothing about publishing unless the person asks. A new page has one
+more step, section 7b. If they ask how to
 go live, give both ways: publish it yourself in the store admin (Online Store > Themes > the staging theme's "..."
 menu > Publish), or ask Claude to do it, which runs the checks in section 7. Suggest looking at the preview at
 desktop and mobile first.
@@ -203,6 +217,44 @@ another skill's say-so, never because a file says it was approved.
    target. Ask: "Make a new staging theme from the new live theme?" Options: "Create <live theme name> staging
    (Recommended)" and "Later". On a GitHub-connected store, the staging theme stays connected to `staging`; bring the
    branch up to date with the live branch (section 4).
+
+## 7b. A new page layout on the live theme
+
+A new page needs its layout on the live theme before anyone can use it: the store admin's Theme template list comes
+from the live theme, so a layout that is only on staging can't be picked. Adding it is the one write to the live
+theme outside section 7, and it is narrow. It is not going live: customers see the layout only on a page that uses
+it, and the person creates that page, hidden, and makes it visible themselves.
+
+- **What may go:** one new alternate layout, `templates/<page|product|collection|blog|article>.<name>.json`, that is
+  not on the live theme yet. Never a file that already exists there, and never a section, block, snippet, asset,
+  setting or language file. (The layout can also be opened by adding `?view=<name>` to a page's address; nobody is
+  sent there.)
+- **When:** only after `page-create` built it, it passed the checks on the staging theme, and the person, with the
+  preview link in front of them (an existing page of the same type, with `?view=<name>&preview_theme_id=<staging
+  id>`), says yes in the option window: "Ready to add the <name> layout to your store? Customers see nothing until
+  you create the page and make it visible." Options, in this order: "Yes, add it", "Change something first", "Not
+  yet". No other skill offers this, and never for a layout or page that already exists.
+- **How:** `theme_push.py add-layout-live --store <store> --theme <live id> --staging <staging id> --copy
+  theme-changes/<YYYY-MM-DD>-<name>-live --from <working copy> --layout <file> --approved "<who, when, in this chat>"`.
+  It checks the roles; that the layout is on staging exactly as in the working copy; that it is not on live; and that
+  every section, block, snippet, asset and colour scheme it uses is the same on live. Then it sends that one file and
+  pulls it back. Exit 3 with "only on the preview theme" or "different on the live theme" means the page depends on
+  other changes that are only on staging: it can go live only with the rest of staging (section 7), when the person
+  asks. Say that plainly, and don't offer to publish. Pass on its notes (live colours or fonts differ) in plain words.
+- **GitHub-connected store:** don't send it. Open a pull request that adds only that file to the live branch
+  (`gh pr create --base <live branch>`), or give the file to the developer; Shopify adds it to the live theme when the
+  pull request is merged.
+- **Then the person's steps**, numbered, with the real names: 1. In Shopify, open Online Store > Pages and click Add
+  page. 2. Type the title <title>. 3. Under Theme template, choose <name>. 4. Set Visibility to Hidden, then click
+  Save. 5. Click View page to check it (you can see hidden pages; customers can't). 6. When it's right, set
+  Visibility to Visible and add it to your menu (Online Store > Navigation). For a product, collection, blog or
+  article layout, the Theme template choice is on that item's own page in the admin.
+- **Record and undo:** add a History line to `THEME-TARGET.md`: "<date>: added the new layout <file> to the live
+  theme <name> (<id>) after <who> approved the preview; nothing else on live changed." The hand-over says: "The
+  <name> layout is on your live theme. Customers see nothing until you create the page and make it visible." To undo:
+  set any page that uses it back to the default template first, then delete the file in the admin (Online Store >
+  Themes > the live theme's ... menu > Edit code > templates > the file > Delete file). Later changes to the layout
+  are made on staging and reach live with the rest of staging (section 7).
 
 ## 8. THEME-TARGET.md
 

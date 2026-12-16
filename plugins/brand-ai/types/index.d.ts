@@ -13,7 +13,7 @@ declare module 'claude-code' {
       query: Shaped<string>
       /** Form values: form id, then field id, then the value. */
       values: Shaped<FormValues>
-      /** The screen: '', welcome, q, capturing, result, presets, task, done, skills. */
+      /** The screen: '', welcome, q, capturing, result, presets, task, done, shown, open, skills. */
       stage: Shaped<string>
       /** Which capture question is shown, from 0. */
       qi: Shaped<number>
@@ -29,8 +29,27 @@ declare module 'claude-code' {
       turnSkills: Shaped<string[]>
       /** Small page pictures (JPEG, base64) by page address. */
       thumbs: Shaped<Record<string, string>>
+      /** The last result a Brand AI skill showed with the show_result tool. */
+      shown: Shaped<ShownResult>
     }
   }
+}
+
+/** What a finished job hands the person: the result screen draws it (the show_result tool's input). */
+export type ShownResult = {
+  title: string
+  summary: string
+  preview: string
+  changed: boolean
+  options: { name: string; text: string; isRecommended: boolean }[]
+  fixes: { n: number; title: string; why: string; who: 'brand-ai' | 'you' | 'other'; link: string }[]
+  steps: { text: string; link: string }[]
+  checks: string[]
+  pictures: { label: string; path: string }[]
+  next: string
+  record: string
+  /** When it was shown (ms); 0 for none. */
+  at: number
 }
 
 /** Form values: form id, then field id, then the value. */

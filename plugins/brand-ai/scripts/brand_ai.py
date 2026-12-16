@@ -299,8 +299,42 @@ CAMPAIGN_WORDS = {"sale", "launch", "promo", "promotion", "discount", "seasonal"
                   "mothers", "fathers", "summer", "spring", "winter", "fall", "new", "drop"}
 
 
+# Words that say what kind of thing is wanted, not which one: they never count as a match on their own.
+NOT_A_MATCH = {"page", "pages", "template", "templates", "layout", "layouts", "landing", "the", "and", "for", "with",
+               "new", "make", "create", "build", "our", "your", "this", "that", "product", "products", "collection",
+               "collections", "blog", "article", "index", "home", "homepage"}
+# Words that mean the same thing for picking a template, by their stem (see stem()).
+SAME_AS = {}
+for group, members in {
+        "appointment": ("appoint", "book", "consult", "visit", "schedul", "reserv"),
+        "bridal": ("bridal", "bride", "wedd", "engag", "ceremon", "proposal"),
+        "about": ("about", "story", "mission", "founder"),
+        "faq": ("faq", "question"),
+        "sale": ("sale", "discount", "promo", "promot", "offer", "deal"),
+        "contact": ("contact", "enquir", "inquir")}.items():
+    for member in members:
+        SAME_AS[member] = group
+
+
+def stem(word):
+    """A rough stem, the same on both sides: appointments/appointment -> appoint, booking/book -> book."""
+    for suffix in ("ations", "ation", "ments", "ment", "ings", "ing", "ies", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 4:
+            word = word[:-len(suffix)]
+            break
+    for prefix, group in SAME_AS.items():
+        if word.startswith(prefix):
+            return group
+    return word
+
+
 def words(text):
     return {w for w in WORDS.findall(text.lower()) if len(w) > 2 or w.isdigit()}
+
+
+def match_words(text):
+    """The words that can make a match: no kind words, stemmed, synonyms folded together."""
+    return {stem(w) for w in words(text) if w not in NOT_A_MATCH}
 
 
 def templates(start, request="", kind=None):
@@ -310,7 +344,8 @@ def templates(start, request="", kind=None):
         return {"theme_folder": None, "templates": [],
                 "note": "No local copy of the preview theme was found, so the library can't be read here."}
     campaigns = {c["slug"]: c for c in find_campaigns(start, brand_dir)}
-    asked = words(request)
+    asked_raw = words(request)
+    asked = match_words(request)
     rows = []
     for path in sorted((theme / "templates").glob("*.json")):
         data = load_template(path)
@@ -323,9 +358,12 @@ def templates(start, request="", kind=None):
         text = path.stem.replace("-", " ").replace(".", " ")
         if record:
             text += " " + record["name"] + " " + record["summary"]
-        overlap = sorted(asked & words(text))
+        named = match_words(text)
+        overlap = sorted(asked & named)
         score = len(overlap) * 10
-        if asked & CAMPAIGN_WORDS and tkind == "campaign":
+        if overlap:
+            score -= len(named - asked)  # a closer name wins a tie: "book-an-appointment" over "appointment-faq-old"
+        if asked_raw & CAMPAIGN_WORDS and tkind == "campaign":
             score += 5
         if record:
             score += CAMPAIGN_STATUS_ORDER.get(record["status"], 0)

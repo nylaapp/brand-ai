@@ -134,6 +134,31 @@ class TemplatesTest(TempHome):
         self.assertEqual([r["kind"] for r in t["templates"]], ["campaign"])
         self.assertIsNone(t["best"])
 
+    def page_theme(self, *names):
+        project = self.tmp / "store"
+        (project / "theme" / "templates").mkdir(parents=True)
+        (project / "theme" / "config").mkdir()
+        (project / "theme" / "config" / "settings_schema.json").write_text("[]", encoding="utf-8")
+        (project / "BRAND.md").write_text("---\nbrand: S\n---\n", encoding="utf-8")
+        for name in names:
+            (project / "theme" / "templates" / (name + ".json")).write_text('{"sections": {}, "order": []}',
+                                                                           encoding="utf-8")
+        return project
+
+    def test_kind_words_alone_never_match(self):
+        # Test run 5 (2026-12-14): every page.* file matched "page", and page.about.json came first
+        store = self.page_theme("page.about", "page.contact", "page.book-an-appointment", "page.financing", "page")
+        self.assertEqual(brand_ai.templates(store, "bridal appointments booking page")["best"],
+                         "templates/page.book-an-appointment.json")
+        self.assertIsNone(brand_ai.templates(store, "a new page")["best"])
+
+    def test_plurals_and_same_meaning_words_match(self):
+        store = self.page_theme("page.about", "page.book-an-appointment", "page.faq")
+        self.assertEqual(brand_ai.templates(store, "wedding consultations")["best"],
+                         "templates/page.book-an-appointment.json")
+        self.assertEqual(brand_ai.templates(store, "our story")["best"], "templates/page.about.json")
+        self.assertEqual(brand_ai.templates(store, "questions")["best"], "templates/page.faq.json")
+
     def test_theme_in_a_subfolder(self):
         project = self.tmp / "client"
         theme = project / "Theme"

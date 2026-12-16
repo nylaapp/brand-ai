@@ -23,7 +23,18 @@ available. Cowork, claude.ai and the iPad app don't run panels: there, type the 
    each job a short form that sends that door's own words and says which door answers it.
 7. **Working**, then **done**: the task's latest steps, then the preview link with a picture of the page, and the next
    presets.
-8. **Ask Claude**: a message box at the bottom for anything else.
+8. **The result screen**: at the end of a job the skill calls the panel's `show_result` tool (the "How the job ends"
+   block in every SKILL.md), and the panel opens on what she can use: the preview link, up to three text options
+   as cards with "Use this one" and "Copy", a review's top five fixes grouped by who does each (she picks Brand AI's
+   and sends them in one press), her own steps with "Open in Shopify", up to three things to check, "Undo that",
+   the next step, and the full record behind one button. The chat ending says the same, for apps without the panel.
+9. **Ask Claude**: a message box at the bottom for anything else.
+
+Type `/brand-ai` alone to open the panel, or `/brand-ai` followed by a request ("/brand-ai make the Winter Blend
+description sound like us") to open it and send the request as her own message.
+
+**Copy** uses the app's clipboard where it can, and otherwise the computer's (PowerShell on Windows, `pbcopy` on
+macOS, `wl-copy` or `xclip` on Linux).
 
 ## Requirements
 

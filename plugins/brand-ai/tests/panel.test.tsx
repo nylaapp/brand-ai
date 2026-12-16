@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
 const PANE = {
   plugin: 'brand-ai',
@@ -632,5 +632,205 @@ test('with nothing open there is no Open items button', async ($, on) => {
   await ui.press({ key: 'see-brand' })
   expect(await ui.find({ type: 'Button', key: 'open-items' })).toBeFalsy()
   expect(await ui.find({ type: 'Text', text: /open item/ })).toBeFalsy()
+  await ui.unmount()
+})
+
+// ---------------------------------------------------------------- the result screen and /brand-ai <words>
+
+const RESULT = 'mcp__brand-ai__show_result'
+const RECORD = `${AYA}/theme-changes/2026-12-14-hero/change-pack.md`
+
+/** The engine's own answers the result screen needs: the pane opens, the tool is registered. */
+function resultEngine(on: any) {
+  const opened: string[] = []
+  on('ui.open', (_: unknown, e: { id: string }) => { opened.push(e.id); return { value: { isPlaced: true } } })
+  const tools: string[] = []
+  on('tool.register', (_: unknown, e: { name: string }) => { tools.push(e.name); return { value: { tool: `mcp__brand-ai__${e.name}` } } as any })
+  return { opened, tools }
+}
+
+
+test('/brand-ai with words opens the panel and sends the words as her own message; bare /brand-ai only opens it', async ($, on) => {
+  const sent = capturedBefore(on)
+  const { opened } = resultEngine(on)
+  const clock = mock.clock(on)
+  await begin($)
+  const bare = await $.command.run({ command: 'brand-ai', args: '' } as any)
+  expect(bare.text).toBe('Brand AI panel opened.')
+  expect(sent).toEqual([])
+  const typed = await $.command.run({ command: 'brand-ai', args: '  Make the Winter Blend description sound like us  ' } as any)
+  expect(typed.text).toBe('Brand AI panel opened. Working on it.')
+  expect(opened).toEqual(['brand-ai', 'brand-ai'])
+  expect(sent).toEqual([])                                   // not while the command runs: it would wait on itself
+  await clock.advance(1)
+  expect(sent).toEqual(['Make the Winter Blend description sound like us'])
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await alts(ui))[1]).toBe('Working on Make the Winter Blend description sound like us: starting')
+  await ui.unmount()
+})
+
+test('the panel registers the result tool in the prompt, not behind a search', async ($, on) => {
+  capturedBefore(on)
+  const specs: any[] = []
+  on('tool.register', (_: unknown, e: any) => { specs.push(e); return { value: { tool: `mcp__brand-ai__${e.name}` } } as any })
+  await begin($)
+  expect(specs.map(s => s.name)).toEqual(['show_result'])
+  expect(specs[0].isDeferred).toBe(false)
+  expect(specs[0].inputSchema.required).toEqual(['title', 'summary'])
+  expect(specs[0].description).toContain('Your last message must still say everything')
+})
+
+test('copy options show as cards: Use this one sends her pick, Copy puts the text on the clipboard', async ($, on) => {
+  const sent = capturedBefore(on)
+  const { opened } = resultEngine(on)
+  const copied: { text: string; surface?: string }[] = []
+  on('ui.copy', (_: unknown, e: { text: string; surface?: string }) => { copied.push(e); return { value: { isCopied: true } } })
+  await begin($)
+  const answer = await $.tool.call({
+    tool: RESULT, title: 'Winter Blend description', summary: 'Three descriptions in your voice. B is the closest to your other coffees.',
+    options: [
+      { name: 'Option A: short', text: '<p>Dark, sweet, slow.</p>' },
+      { name: 'Option B: story', text: 'Roasted in small batches.\n\nShipped the day it is roasted.', isRecommended: true },
+      { name: 'Option C: plain', text: 'A winter coffee.' },
+      { name: 'Option D: one too many', text: 'never shown' },
+    ],
+    steps: [{ text: 'In Shopify, open Products, then Winter Blend.', link: 'https://admin.shopify.com/store/aya/products/1' }, { text: 'Paste it in Description and select Save.' }],
+    checks: ['The "shipped the day it is roasted" line: is it true for every order?'],
+    next: 'Tighten up the Winter Blend page', record: RECORD,
+  } as any)
+  expect(opened).toEqual(['brand-ai'])
+  // The engine accepts a plugin tool's result only as text or content blocks; an object is refused (2026-12-15 replays).
+  expect(typeof (answer as any).result).toBe('string')
+  expect((answer as any).result).toContain('Shown in the Brand AI panel')
+  expect((answer as any).result).toContain('Never mention the panel')
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await alts(ui))[1]).toBe('Ready: Winter Blend description')
+  const t = await texts(ui)
+  expect(t).toContain('Pick one')
+  expect(t).toContain('Option B: story  · Recommended')
+  expect(t).toContain('Dark, sweet, slow.')                         // tags taken out on screen
+  expect(t.some((x: string) => x.includes('never shown'))).toBe(false)   // three options at most
+  expect(t).toContain('1. In Shopify, open Products, then Winter Blend.')
+  expect(t).toContain('• The "shipped the day it is roasted" line: is it true for every order?')
+  expect(t.some((x: string) => /\.md\b|theme-changes/.test(x))).toBe(false)   // no file names on the screen
+  expect((await ui.find({ type: 'Button', key: 'sh-steplink-0' }))?.props.label).toBe('Open in Shopify')
+  expect(await ui.find({ type: 'Button', key: 'sh-undo' })).toBeFalsy()     // nothing on the preview changed
+  expect((await ui.find({ type: 'Button', key: 'sh-record' }))?.props.label).toBe('Full record')
+
+  await ui.press({ key: 'sh-copy-0' })
+  expect(copied.map(c => c.text)).toEqual(['<p>Dark, sweet, slow.</p>'])   // Copy copies the text as given
+  expect(copied[0]?.surface).toBe('desktop')
+  await ui.press({ key: 'sh-use-1' })
+  expect(sent).toEqual(['Use Option B: story.'])
+  expect((await alts(ui))[1]).toBe('Working on Option B: story: starting')
+  await ui.unmount()
+})
+
+test("where the pane's own copy can't, Copy uses the computer's clipboard", async ($, on) => {
+  capturedBefore(on)
+  resultEngine(on)
+  on('ui.copy', () => ({ value: { isCopied: false, reason: 'no-clipboard' } }))
+  on('session.info', () => ({ value: { platform: 'windows', transcriptPath: '' } }))
+  const ran: { argv: string[]; stdin?: string }[] = []
+  on('process.run', (_: unknown, e: { argv: readonly string[]; init?: { stdin?: string } }) => { ran.push({ argv: [...e.argv], stdin: e.init?.stdin }); return { value: { exitCode: 0, stdout: '', stderr: '' } } as any })
+  await begin($)
+  await $.tool.call({ tool: RESULT, title: 'Headline', summary: 'One headline.', options: [{ name: 'Your headline', text: 'Coffee for slow mornings — café' }] } as any)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Button', key: 'sh-use-0' })).toBeFalsy()   // one text: nothing to pick
+  await ui.press({ key: 'sh-copy-0' })
+  const clip = ran.find(r => r.argv[0] === 'powershell.exe')
+  expect(clip?.stdin).toBe('Coffee for slow mornings — café')
+  expect(clip?.argv.join(' ')).toContain('Set-Clipboard')
+  await ui.unmount()
+})
+
+test('a review shows five fixes at most, grouped by who does each, and sends only the ones she picks', async ($, on) => {
+  const sent = capturedBefore(on)
+  resultEngine(on)
+  on('session.info', () => ({ value: { platform: 'macos', transcriptPath: '' } }))
+  const ran: string[][] = []
+  on('process.run', (_: unknown, e: { argv: readonly string[] }) => { ran.push([...e.argv]); return { value: { exitCode: 0, stdout: '', stderr: '' } } as any })
+  await begin($)
+  await $.tool.call({
+    tool: RESULT, title: 'Homepage review', summary: 'The homepage reads well. Five things would help people book.',
+    fixes: [
+      { n: 1, title: 'Say where the beans come from', why: 'Buyers ask before they spend this much.', who: 'brand-ai' },
+      { n: 2, title: 'Add the roast date to product photos', why: 'Most buyers look for it first.', who: 'you', link: 'https://admin.shopify.com/store/aya/products' },
+      { n: 3, title: 'Move the reviews above the footer', who: 'brand-ai' },
+      { n: 4, title: 'Fix the booking app on phones', who: 'other' },
+      { n: 5, title: 'Shorten the hero text', who: 'brand-ai' },
+      { n: 6, title: 'A sixth fix', who: 'brand-ai' },
+    ],
+    record: RECORD, next: 'Do fixes 1 and 3',
+  } as any)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const t = await texts(ui)
+  expect(t).toContain('Top fixes · 5')
+  expect(t.filter((x: string) => /^(Brand AI can do|You do these|For someone else)/.test(x))).toEqual([
+    'Brand AI can do these on the preview', 'You do these in Shopify', 'For someone else (an app, a developer, a photographer)',
+  ])
+  expect(t.some((x: string) => x.includes('A sixth fix'))).toBe(false)
+  expect(await ui.find({ type: 'Button', key: 'sh-pick-2' })).toBeFalsy()          // hers to do: no pick, a link
+  expect((await ui.find({ type: 'Button', key: 'sh-fixlink-2' }))?.props.label).toBe('Open in Shopify')
+  expect((await ui.find({ type: 'Button', key: 'sh-record' }))?.props.label).toBe('Full review')
+
+  await ui.press({ key: 'sh-apply' })
+  expect(sent).toEqual([])                                                          // nothing picked yet
+  await ui.press({ key: 'sh-pick-1' })
+  await ui.press({ key: 'sh-pick-5' })
+  await ui.press({ key: 'sh-pick-5' })                                              // picked, then unpicked
+  await ui.press({ key: 'sh-pick-3' })
+  expect((await ui.find({ type: 'Button', key: 'sh-pick-1' }))?.props.label).toBe('Picked ✓')
+  expect((await ui.find({ type: 'Button', key: 'sh-apply' }))?.props.label).toBe('Do the 2 fixes I picked')
+  await ui.press({ key: 'sh-fixlink-2' })
+  await ui.press({ key: 'sh-record' })
+  expect(ran.filter(a => a[0] === 'open')).toEqual([['open', 'https://admin.shopify.com/store/aya/products'], ['open', RECORD]])
+  await ui.press({ key: 'sh-apply' })
+  expect(sent).toEqual(['Do these fixes: 1 (Say where the beans come from), 3 (Move the reviews above the footer).'])
+  await ui.unmount()
+})
+
+test('a change shows the preview, Undo and the next step, and a task that shows a result ends on it', async ($, on) => {
+  const sent = capturedBefore(on)
+  resultEngine(on)
+  on('tool.call', (_: unknown, e: { tool: string }) => ({ result: { stdout: 'ok' } }))
+  on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'sel-theme' })                                  // a preset runs
+  await $.tool.call({ tool: RESULT, title: 'Brand colours on the site', summary: 'Your colours and fonts are on the preview.', preview: PREVIEW, changed: true,
+    pictures: [{ label: 'before and after on a phone', path: `${AYA}/theme-changes/2026-12-14-colours/after-mobile.png` }], next: 'Tighten up the homepage' } as any)
+  expect((await alts(ui))[1]).toBe(`Ready: Brand colours on the site, preview ${PREVIEW}`)   // up as soon as it is shown
+  await $.turn.complete({ reason: 'answer', answer: `Your colours are on the preview: ${PREVIEW}. To undo, type: Undo that`, durationMs: 1, isAborted: false, turnId: 't9' })
+  expect((await alts(ui))[1]).toBe(`Ready: Brand colours on the site, preview ${PREVIEW}`)   // not the plain done screen
+  expect((await ui.find({ type: 'Button', key: 'sh-preview' }))?.props.label).toBe('Open the preview')
+  expect((await ui.find({ type: 'Button', key: 'sh-pic-0' }))?.props.label).toBe('See before and after on a phone')
+  expect((await ui.find({ type: 'Button', key: 'sh-next' }))?.props.label).toBe('Next: Tighten up the homepage')
+  await ui.press({ key: 'sh-undo' })
+  expect(sent.slice(-1)).toEqual(['Undo that'])
+  expect((await alts(ui))[1]).toBe('Working on Undo that: starting')
+  await ui.unmount()
+})
+
+test('the result screen draws on the terminal too, with no pictures', async ($, on) => {
+  capturedBefore(on)
+  resultEngine(on)
+  await begin($)
+  await $.tool.call({ tool: RESULT, title: 'Homepage headline', summary: 'The new headline is on the preview.', preview: PREVIEW, changed: true } as any)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Svg' })).toBeFalsy()
+  expect(await texts(ui)).toContain('Ready: Homepage headline')
+  expect((await ui.find({ type: 'Button', key: 'sh-undo' }))?.props.label).toBe('Undo that')
+  await ui.unmount()
+})
+
+test('Change a page says where a document or a screenshot goes', async ($, on) => {
+  capturedBefore(on)
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'all-skills' })
+  await ui.select({ key: 'door-pick', value: 'page' })
+  await ui.press({ key: 'open-page-change' })
+  expect(await texts(ui)).toContain('Have a document or a screenshot with the changes? Drop it in the chat and say which page it is for.')
   await ui.unmount()
 })

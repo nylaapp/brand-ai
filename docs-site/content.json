@@ -546,7 +546,7 @@
       ],
       "guardrails": [
         "page-audit never edits a theme or store.",
-        "Changes go only to your staging theme (chosen once, or created for you). The live theme is never edited, and nothing is published unless you ask in your own words, with two confirmations."
+        "Changes go only to your staging theme (chosen once, or created for you). The live theme is never edited, and nothing is published unless you ask in your own words, with two confirmations. The one exception: once you approve a new page's preview, its new layout file, and nothing else, is added to the live theme so you can create the page. Customers see nothing until you create it and make it visible."
       ],
       "next": [
         "theme-audit",

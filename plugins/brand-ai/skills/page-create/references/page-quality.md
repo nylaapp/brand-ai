@@ -10,7 +10,8 @@ and settings, or the person, and the plan says which.
 ## 1. The brief (step 2b)
 
 Settle five things before any research. Each one is taken from the brand files or the request when they answer it.
-Only ask what is still missing, one question at a time, as multiple choice.
+Only ask what is still missing, in one batch of up to three short multiple-choice questions, each with a default
+(`SKILL.md`, "How to ask").
 
 | Item | What it is | Usually found in |
 |---|---|---|
@@ -80,7 +81,10 @@ brand files and the playbook only. Never present an improvised style as research
 ## 3. Options and the pick (step 4)
 
 Build **two or three page options**, each a section order adjusted to the design basis (not three wordings of one
-layout). Score each 1 to 5 on these, with one line of reasoning:
+layout). Each option meets the rules in section 7 (six to nine visible sections, the background rhythm) before it is
+scored: a rule never changes an option after its score. Name each option once with a letter and a short name
+("A. Short and direct"), and use exactly that pairing in the table, the question and the change pack. Score each 1
+to 5 on these, with one line of reasoning:
 
 | Criterion | The question |
 |---|---|
@@ -90,7 +94,8 @@ layout). Score each 1 to 5 on these, with one line of reasoning:
 | Speed | How light are the media and the scripts? |
 | Build cost | Existing sections, one new setting, or a new section? |
 
-Recommend the highest total; on a tie, conversion wins. Show the options in the plan, as a table or a quick mockup,
+Recommend the highest total; on a tie, conversion wins. When the top two are within two points, it is a close call:
+say so, with what each option does better in one plain line each, and let the person pick (yours still first). Show the options in the plan, as a table or a quick mockup,
 with the recommendation first. The person picks; their pick wins.
 
 ## 4. Where each section comes from (step 4)
@@ -194,7 +199,11 @@ line) in the hand-back with the region it affects. Never claim a check that wasn
 ## 9. Measurement (hand-back)
 
 The page is finished when it can be measured. In the hand-back, list:
-- one tagged link per traffic source (`utm_source`, `utm_medium`, `utm_campaign`), built from the brief;
+- one tagged link (`utm_source`, `utm_medium`, `utm_campaign`) for each traffic source **outside** the site (ads,
+  email, social posts, QR codes), built from the brief. Never tag the site's own links (menu, homepage, product
+  pages, announcement bar): a tagged link inside the site starts a new visit in analytics, so a booking or sale is
+  credited to "site / menu" instead of the ad or email that brought the visitor. To see which of the site's own links
+  work, watch the clicks on the page's button instead;
 - the conversion event to watch (add to cart, checkout, signup) and where to see it (Shopify Analytics, or the
   store's analytics tool);
 - what to compare after two to four weeks (conversion rate by source, the button's click rate), and which option from

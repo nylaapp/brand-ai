@@ -13,7 +13,8 @@ Layers (each is best effort; a failure is recorded under "errors" and never stop
           platform and Shopify theme id, and a flag when the page only renders in a browser.
           Costs a few hundred tokens. The default first read.
   layout  headless Chrome driven over its debugging port (the Chrome or Chromium already on the machine; no
-          pane, no extension, a fresh private profile). Per device (desktop 1440x900, mobile 375x812):
+          pane, no extension, a fresh private profile). Per device (desktop 1440x900, mobile 375x812, and
+          tablet 768x1024 when asked):
           sections top to bottom with position and height, the first screen, calls to action, overlays,
           fonts and colours as computed, tap targets, images (broken, missing alt), horizontal overflow,
           and a plain-text wireframe of the page. About 1,000 to 3,000 tokens per device.
@@ -33,8 +34,16 @@ DEVICES = {
     "mobile": {"width": 375, "height": 812, "deviceScaleFactor": 2, "mobile": True,
                "ua": ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
                       "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")},
+    # For layout and phone-and-tablet changes (the page skills' must-dos ask for it): the width between the two.
+    "tablet": {"width": 768, "height": 1024, "deviceScaleFactor": 2, "mobile": True,
+               "ua": ("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+                      "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")},
 }
 UA = "Mozilla/5.0 (compatible; brand-ai-site-reader/0.1; read-only)"
+NOTES = []  # said in the summary: waits, retries
+# A page a bot check shows instead of the real one (Cloudflare, Akamai, Vercel and the like), told by its title.
+BOT_CHECK = re.compile(r"access denied|just a moment|verifying|attention required|security checkpoint|are you a robot|"
+                       r"captcha|pardon our interruption|request unsuccessful|request blocked", re.I)
 
 
 # ----------------------------------------------------------------------------------------- fetch layer
@@ -66,12 +75,26 @@ def http_get(url, timeout=25, max_bytes=3_000_000):
             enc = m.group(1)
         return r.status if hasattr(r, "status") else r.code, r.geturl(), dict(r.headers), raw.decode(enc, "replace"), chain
 
+    def go_patiently(ctx):
+        # A site that limits fast readers (HTTP 429, or 503 with Retry-After) is waited on and tried again, twice.
+        for attempt in range(3):
+            got = go(ctx)
+            retry = got[2].get("Retry-After") or got[2].get("retry-after")
+            if got[0] == 429 or (got[0] == 503 and retry):
+                if attempt < 2:
+                    try: wait = min(30.0, float(retry))
+                    except (TypeError, ValueError): wait = 5.0 * (attempt + 1)
+                    NOTES.append(f"The site answered {got[0]} (too many requests); waited {wait:.0f}s and tried again.")
+                    time.sleep(wait); del chain[:]; continue
+            return got
+        return got
+
     try:
-        return go(_ctx())
+        return go_patiently(_ctx())
     except (ssl.SSLError, urllib.error.URLError) as e:
         if "CERTIFICATE" in str(e).upper() and os.path.exists("/etc/ssl/cert.pem"):
             ctx = ssl.create_default_context(cafile="/etc/ssl/cert.pem")
-            return go(ctx)
+            return go_patiently(ctx)
         raise
 
 
@@ -194,7 +217,9 @@ def fetch_layer(url, max_text):
     if "/password" in urllib.parse.urlparse(final).path or re.search(r"<form[^>]+/password", body):
         blocked = "password page (storefront is locked); not typing a password"
     elif status in (401, 403, 429) or status >= 500:
-        blocked = f"HTTP {status}"
+        blocked = f"HTTP {status}" + (f" (“{p.title.strip()[:60]}”)" if p.title.strip() else "")
+    elif BOT_CHECK.search(p.title or ""):
+        blocked = f"a bot check, not the page (title “{p.title.strip()[:60]}”)"
     needs_browser = None
     if not blocked and words < 120 and (p.scripts >= 8 or re.search(r'id="(root|app|__next|__nuxt)"', body)):
         needs_browser = "very little text in the HTML but many scripts: probably rendered in the browser; use the layout layer"
@@ -338,11 +363,13 @@ MEASURE = r"""
   const header = document.querySelector('header, .shopify-section-group-header-group, #shopify-section-header');
   const footer = document.querySelector('footer, .shopify-section-group-footer-group, #shopify-section-footer');
   const ctaSel = 'a.button, a.btn, button, [class*=button], [class*=btn], a[href*="cart"], a[href*="book"], a[href*="shop"], input[type=submit]';
+  // A real button says a few words; a container that only carries a "button" class says a page's worth.
+  const ctaText = c => { const t = (c.innerText || c.value || c.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(); return t.length <= 60 ? t : ''; };
   const sections = [];
   const add = (kind, e) => {
     const a = abs(e), cs = getComputedStyle(e);
     const h = e.querySelector('h1,h2,h3');
-    const ctas = [...e.querySelectorAll(ctaSel)].filter(vis).map(c => (c.innerText || c.value || c.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const ctas = [...e.querySelectorAll(ctaSel)].filter(vis).map(ctaText).filter(Boolean);
     sections.push({kind, id: label(e), top: a.top, h: a.h,
       heading: h ? words(h, 12) : null, text: words(e, 14),
       ctas: [...new Set(ctas)].slice(0, 4),
@@ -355,7 +382,7 @@ MEASURE = r"""
   sections.sort((x, y) => x.top - y.top);
   const firstScreen = {
     headings: [...document.querySelectorAll('h1,h2')].filter(e => vis(e) && e.getBoundingClientRect().top < vh && e.getBoundingClientRect().bottom > 0).map(e => e.tagName + ': ' + words(e, 14)).slice(0, 4),
-    ctas: [...document.querySelectorAll(ctaSel)].filter(e => vis(e) && e.getBoundingClientRect().top < vh && e.getBoundingClientRect().bottom > 0).map(e => (e.innerText || e.value || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 6),
+    ctas: [...document.querySelectorAll(ctaSel)].filter(e => vis(e) && e.getBoundingClientRect().top < vh && e.getBoundingClientRect().bottom > 0).map(ctaText).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 6),
     hasMedia: !![...document.querySelectorAll('img, video')].find(e => vis(e) && e.getBoundingClientRect().top < vh && e.getBoundingClientRect().width > vw * 0.4)
   };
   const overlays = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e);
@@ -385,7 +412,7 @@ MEASURE = r"""
   let skipped = 0; for (let i = 1; i < heads.length; i++) if (heads[i] - heads[i - 1] > 1) skipped++;
   const t = (window.Shopify || {}).theme;
   return {
-    viewport: {w: vw, h: vh}, docHeight: docH, themeId: t ? t.id : null, themeName: t ? t.name : null,
+    viewport: {w: vw, h: vh}, docHeight: docH, title: document.title, themeId: t ? t.id : null, themeName: t ? t.name : null,
     overflowX: document.documentElement.scrollWidth > vw + 1 ? document.documentElement.scrollWidth - vw : 0,
     sections, firstScreen, overlays, type,
     images: {count: imgs.length, broken: broken.slice(0, 5), brokenCount: broken.length,
@@ -420,7 +447,7 @@ def wireframe_text(m):
         if not marked and s["top"] >= vh:
             lines.append(f"{'-' * 8} first screen ends at {vh}px {'-' * 8}"); marked = True
         bits = [f"{s['top']}-{s['top'] + s['h']}", f"{s['kind']}:{s['id']}"]
-        if s["heading"]: bits.append(f"“{s['heading']}”")
+        if s["heading"]: bits.append(f"“{s['heading'][:80]}”")
         elif s["text"]: bits.append(f"“{s['text'][:60]}”")
         md = []
         if s["media"]["img"]: md.append(f"{s['media']['img']} img")
@@ -450,7 +477,8 @@ def wireframe_svg(m, path):
     for o in m["overlays"]:
         parts.append(f'<rect x="{10 + o["x"] * sc:.1f}" y="{10 + o["y"] * sc:.1f}" width="{o["w"] * sc:.1f}" height="{max(3, o["h"] * sc):.1f}" fill="none" stroke="#e5484d" stroke-width="2"/>')
     parts.append("</svg>")
-    open(path, "w").write("\n".join(parts))
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(parts))
 
 
 def layout_layer(url, devices, wait, shots, full, out_dir, late):
@@ -513,7 +541,7 @@ def layout_layer(url, devices, wait, shots, full, out_dir, late):
                     open(p, "wb").write(base64.b64decode(r["data"])); files.append(p)
                 if full:
                     h = min(int(m["docHeight"]), 9000)
-                    sc = round(min(0.6, 1400 / max(h, 1)), 2) if name == "mobile" else round(min(0.5, 2200 / max(h, 1)), 2)
+                    sc = round(min(0.6, 1400 / max(h, 1)), 2) if name != "desktop" else round(min(0.5, 2200 / max(h, 1)), 2)
                     clip = {"x": 0, "y": 0, "width": dev["width"], "height": h, "scale": max(0.15, sc)}
                     r = ws.send("Page.captureScreenshot", {"format": "jpeg", "quality": 50, "clip": clip, "captureBeyondViewport": True})
                     p = os.path.join(out_dir, f"full-page-{name}.jpg")
@@ -553,7 +581,8 @@ def brief(r):
                  f"broken images {m['images']['brokenCount']} | skipped heading levels {m['headings']['skippedLevels']} | "
                  f"page errors {m['pageErrors']}, failed requests {m['failedRequests']}")
         L += m["wireframe"]
-        L.append("first screen: " + "; ".join(fs["headings"]) + " | actions: " + ", ".join(fs["ctas"][:5]) + (" | big picture" if fs["hasMedia"] else " | no big picture"))
+        first = "; ".join(fs["headings"]) + " | actions: " + ", ".join(fs["ctas"][:5])
+        L.append("first screen: " + (first if len(first) <= 320 else first[:317] + "...") + (" | big picture" if fs["hasMedia"] else " | no big picture"))
         if m["overlays"]:
             L.append("in the way: " + "; ".join(f"{o['el']} covers {o['coversPct']}% “{o['text'][:40]}”" for o in m["overlays"]))
         def tp(x, keys):
@@ -569,10 +598,16 @@ def brief(r):
 
 # ----------------------------------------------------------------------------------------- main
 def main():
+    # The summary quotes the page's own words: curly quotes, accents, any script. A Windows console's code page can't
+    # print them all, so the output is UTF-8 everywhere (the Tiffany page crashed the reader on Windows, run 5).
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("url")
     ap.add_argument("--layers", default="fetch,layout", help="comma list of fetch,layout (default both)")
-    ap.add_argument("--devices", default="desktop,mobile", help="desktop,mobile (default both; visual checks need both)")
+    ap.add_argument("--devices", default="desktop,mobile",
+                    help="desktop,mobile,tablet (default desktop,mobile; visual checks need both; add tablet for layout work)")
     ap.add_argument("--out", help="folder for report.json, wireframes and pictures (created)")
     ap.add_argument("--shots", action="store_true", help="save a small first-screen JPEG per device")
     ap.add_argument("--full", action="store_true", help="save a shrunk full-page JPEG per device")
@@ -585,8 +620,12 @@ def main():
     a = ap.parse_args()
     if not re.match(r"https?://", a.url): a.url = "https://" + a.url
     layers = {x.strip() for x in a.layers.split(",")}
-    devices = [d.strip() for d in a.devices.split(",") if d.strip() in DEVICES]
+    asked = [d.strip() for d in a.devices.split(",") if d.strip()]
+    devices = [d for d in asked if d in DEVICES]
     result = {"url": a.url, "read_at": time.strftime("%Y-%m-%d %H:%M:%S %z"), "layers_run": [], "errors": {}, "notes": []}
+    unknown = [d for d in asked if d not in DEVICES]
+    if unknown:  # said, never dropped silently: a skill would think it measured a size it didn't
+        result["notes"].append("Not read, unknown device: %s. The devices are %s." % (", ".join(unknown), ", ".join(DEVICES)))
     if len(devices) < 2 and "layout" in layers:
         result["notes"].append("Only one device was read. Anything about how the page looks needs both desktop and mobile.")
     if "fetch" in layers:
@@ -601,8 +640,17 @@ def main():
             result["layers_run"].append("layout")
         except Exception as e:
             result["errors"]["layout"] = f"{type(e).__name__}: {e}"
-    elif blocked:
+    elif blocked and blocked.startswith("password"):
         result["notes"].append(f"Not rendered: {blocked}. Ask the person to lift it or use a theme preview; read the theme files instead.")
+    elif blocked:
+        result["notes"].append(f"Not rendered: {blocked}. The site refuses automated readers. NEXT: read it in the built-in "
+                               "browser (navigate, get_page_text, then the window at desktop 1440x900 and mobile 375x812); "
+                               "what neither can see is \"Can't tell\".")
+    for name, m in (result.get("layout") or {}).items():
+        if BOT_CHECK.search(m.get("title") or ""):
+            result["notes"].append(f"{name}: the page shown was a bot check (“{m['title'][:60]}”), not the page: its "
+                                   "measurements are of that check. NEXT: read it in the built-in browser.")
+    result["notes"] += NOTES
     if a.expect_theme_id:
         seen = {str((v.get('themeId'))) for v in (result.get("layout") or {}).values() if v.get("themeId")}
         ft = (result.get("fetch") or {}).get("shopify_theme") or {}
@@ -615,7 +663,7 @@ def main():
             result["notes"].append(f"THEME MISMATCH: expected {a.expect_theme_id}, the page reports {sorted(seen)}. Don't trust results for the expected theme.")
     if a.out:
         os.makedirs(a.out, exist_ok=True)
-        with open(os.path.join(a.out, "report.json"), "w") as f:
+        with open(os.path.join(a.out, "report.json"), "w", encoding="utf-8") as f:
             json.dump(result, f, indent=1, ensure_ascii=False)
         result["saved"] = os.path.join(a.out, "report.json")
     if a.json:

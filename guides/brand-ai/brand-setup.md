@@ -24,7 +24,8 @@ book? Skip. You can add one later by typing "Here's our brand book" in the chat.
 
 The theme every change should go to first: an unpublished copy of your live theme in your Shopify theme library. Type
 its name or ID. If you don't have one, skip: Claude helps you pick one or make a copy, and your live theme is never
-changed.
+changed. (The one exception is a new page's layout, once you approve its preview: see
+[The preview, undo and going live](preview-and-go-live.md#a-new-page).)
 
 ## Competitors
 
