@@ -1,13 +1,13 @@
 # brand-ai
 
-Plugin marketplace for brand-agnostic Shopify content and analytics skills.
+Brand AI: one plugin for brand setup, research and Shopify content, and the plugins it is built from.
 
 ## Install (Claude Cowork)
 
 1. In Claude Cowork, select **Customize** in the sidebar, then **Plugins**.
 2. Select **Add marketplace** and enter `nylaapp/brand-ai` (or `https://github.com/nylaapp/brand-ai`). Do this once.
-3. Find **brand-ai** under the Brand AI marketplace and click **Install**. Every skill its doors use is inside it, so
-   there is nothing else to install (only the optional `analytics` and `cro-audit` add-ons install on their own).
+3. Find **brand-ai** under the Brand AI marketplace and click **Install**. It is the only plugin the marketplace
+   lists: every skill its doors use is inside it, so there is nothing else to install.
 4. Start a **new** Cowork task in the client's project folder. A task only sees the plugins that were on when it
    started, so a task opened before the install says the skill "hasn't been installed": open a new one.
 5. In that task, say "What can you do?", or go straight to "Set up my brand from example.com".
@@ -59,9 +59,13 @@ The shared map (words, every phrase, hand-off rules, next steps) is `plugins/bra
 `preview` and `templates`; its tests are `python -m unittest discover -s tests/brand_ai`, against the fictional store in
 `demo/demo-store/`. `scripts/build-door-evals.py` writes a trigger test for every phrase (`plugins/brand-ai/evals/`;
 run `claude plugin eval plugins/brand-ai --ablation none --no-publish` from a signed-in terminal). `analytics` and
-`cro-audit` are optional add-ons, installed on their own and left in the `/` menu.
+`cro-audit` are optional add-ons, not in the marketplace: load one from its folder (`claude --plugin-dir
+plugins/analytics`).
 
 ## The skills behind the doors
+
+The marketplace lists only `brand-ai`. The plugins below are its sources (`scripts/build-bundle.py` copies their
+skills into it) and the two add-ons. To try one on its own in Claude Code: `claude --plugin-dir plugins/<name>`.
 
 | Plugin | Skills | What it does | Requires |
 |---|---|---|---|

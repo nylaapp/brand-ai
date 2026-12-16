@@ -216,7 +216,7 @@ opening questions and the rest of Step 0, say so in one line with the date, and 
 It needs four things. If any is missing, stop, say which, and do not write a `design.md` of your own.
 
 - **The skill is available.** Check the session's skill list. If it isn't there, say so and give the
-  install command (`/plugin install brand-capture@brand-ai`).
+  install command for Brand AI, which includes it (`/plugin install brand-ai@brand-ai`).
 - **A site or a brand book to work from.** Take a site URL from the request, then from the repo
   (README, theme config, a design doc), to pass along as a first guess; brand-capture asks the person
   for the site and any brand book itself. It reads a public site or a brand book, so a brand with

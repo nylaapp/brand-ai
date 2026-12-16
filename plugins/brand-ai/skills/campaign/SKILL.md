@@ -80,7 +80,7 @@ launch or a stop.
 ## 3. How did the campaign do?
 
 Hand to the analytics helper (`brand-ai:analytics`, campaign results). It reads the campaign page's numbers through
-the cro-audit add-on when that is installed, read-only. Without it, it says how to add the add-on and offers to
+the cro-audit add-on when that is installed, read-only. Without it, it says who can add the add-on and offers to
 compare numbers the person shares (visits to the campaign page, orders from it, the store's usual conversion rate).
 It never guesses numbers.
 

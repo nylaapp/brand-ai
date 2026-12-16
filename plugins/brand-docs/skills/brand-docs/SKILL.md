@@ -56,7 +56,7 @@ When the user asks about one plugin or skill instead of the whole thing ("what d
 
 - Read-only. Never change the page, the marketplace or any plugin.
 - Do not send the page or its contents anywhere other than the user's own Artifact or browser.
-- If `assets/index.html` is missing, say the plugin install looks incomplete and suggest reinstalling `brand-docs@brand-ai`.
+- If `assets/index.html` is missing, say the plugin install looks incomplete and suggest reinstalling Brand AI (`brand-ai@brand-ai`).
 
 <!-- shared:ending (from shared/blocks/ending.md; edit that file and run scripts/sync-shared.sh, never this copy) -->
 ## How the job ends (every run)

@@ -3,7 +3,7 @@ name: analytics
 description: >-
   Brand AI helper for numbers: whether tracking works (audit, fixes, tag cleanup, guarding it from breaking),
   conversion research (where the funnel leaks, what to test, A/B results) and how a campaign did. Works through the
-  analytics and cro-audit add-ons when they are installed, and says how to add them when they aren't. Called by the
+  analytics and cro-audit add-ons when they are installed, and says who can add them when they aren't. Called by the
   page door (full conversion audit) and the campaign door (results), and answers directly: "Audit our tracking",
   "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test", "How did the campaign do?".
 user-invocable: false
@@ -57,11 +57,9 @@ the stricter rule wins.
 | "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test", "Read these A/B results" | Conversion research | `cro-audit:cro-audit` |
 | "How did the campaign do?" | Campaign results | `cro-audit:cro-audit` on the campaign page, read only |
 
-**When the add-on isn't installed,** say so in one line, then give these steps and an alternative:
-1. In Claude, open **Customize**, then **Plugins**.
-2. Find **analytics** (for tracking) or **cro-audit** (for conversion research) under the Brand AI marketplace, and
-   select **Install**.
-3. Start a new task and ask again.
+**When the add-on isn't installed,** say so in one line: this needs the analytics add-on (for tracking) or the
+cro-audit add-on (for conversion research), which isn't part of Brand AI or its marketplace, and the team that set up Brand AI can add it. No
+install steps. Then offer an alternative.
 
 Meanwhile, for campaign results: offer to compare numbers the person shares (visits to the campaign page, orders
 from it, and the store's usual conversion rate for the same period). Never guess the numbers. For a page that isn't

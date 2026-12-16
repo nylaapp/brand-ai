@@ -128,8 +128,9 @@ page name you can resolve from the store), and the page loads.
 can and can't claim, and its colours and fonts, so I never guess." Then stop and ask once, as
 `ground-rules.md` section 1 says: create it now (**brand-capture** for `BRAND.md`, about 10 to 25
 minutes, once per store; **voice-builder** for `BRAND-VOICE.md`; **styles-builder** for `design.md`),
-or tell me where it is. If the plugin isn't installed: in the Claude app open **Customize >
-Plugins**, find it under the Brand AI marketplace and click **Install**, then start a new task.
+or tell me where it is. If the skill isn't available: in the Claude app open **Customize >
+Plugins**, check that **brand-ai** is installed and switched on (every skill named here is in it),
+then start a new task.
 There is no option to carry on without a required file. An unattended run stops and reports which
 file is missing.
 

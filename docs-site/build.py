@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build docs-site/dist/index.html from content.json, the marketplace and SKILL.md files.
+"""Build docs-site/dist/index.html from content.json, each plugin's plugin.json and SKILL.md files.
+The marketplace lists only brand-ai; the other plugins are its sources and add-ons, documented from their manifests.
 Read-only on the rest of the repo."""
 import json, pathlib, re, sys
 
@@ -7,20 +8,21 @@ here = pathlib.Path(__file__).resolve().parent
 repo = here.parent
 content = json.loads((here / "content.json").read_text())
 market = json.loads((repo / ".claude-plugin" / "marketplace.json").read_text())
-versions = {p["name"]: p.get("version", "") for p in market["plugins"]}
-descs = {p["name"]: p.get("description", "") for p in market["plugins"]}
+listed = {p["name"] for p in market["plugins"]}
 
 for p in content["plugins"]:
-    if p["name"] not in versions:
-        sys.exit(f"{p['name']} is not in marketplace.json")
-    p["version"] = versions[p["name"]]
-    p["install"] = f"/plugin install {p['name']}@brand-ai"
-    p["listing"] = descs[p["name"]]
+    manifest = repo / "plugins" / p["name"] / ".claude-plugin" / "plugin.json"
+    if not manifest.exists():
+        sys.exit(f"{p['name']} has no plugins/{p['name']}/.claude-plugin/plugin.json")
+    m = json.loads(manifest.read_text(encoding="utf-8"))
+    p["version"] = m.get("version", "")
+    p["install"] = f"/plugin install {p['name']}@brand-ai" if p["name"] in listed else None
+    p["listing"] = m.get("description", "")
     # sanity: every named sub-skill exists on disk
     for s in p.get("skills", []):
         if not (repo / "plugins" / p["name"] / "skills" / s["name"] / "SKILL.md").exists():
             sys.exit(f"missing SKILL.md for {s['name']}")
-missing = set(versions) - {p["name"] for p in content["plugins"]}
+missing = listed - {p["name"] for p in content["plugins"]}
 if missing:
     print("warning: in marketplace but not documented:", ", ".join(sorted(missing)))
 

@@ -53,8 +53,9 @@ Customer types a sentence
 ## 3. Who does the work
 
 Every id below is `brand-ai:<skill>`: the doors, the helpers and the skills that do the work all ship inside the
-brand-ai plugin, so one install brings them all. Only the analytics and cro-audit add-ons install on their own
-(`analytics:<skill>`, `cro-audit:cro-audit`). Where an app lists skills without the plugin part, use the part after
+brand-ai plugin, so one install brings them all. Only the analytics and cro-audit add-ons are separate
+(`analytics:<skill>`, `cro-audit:cro-audit`): they aren't in the marketplace, and the team that set up Brand AI adds
+them where they're used. Where an app lists skills without the plugin part, use the part after
 the colon.
 
 | Door | Mode | The person says, for example | Hand to | It requires |
@@ -127,8 +128,7 @@ the description of <product> sound more like us" names the text, so no review co
    2. Start a **new** chat (or a new task in Cowork). The chat you are in will not pick it up.
    3. Type the same request again.
 
-   For the analytics or cro-audit add-on, step 1 is: find **analytics** (or **cro-audit**) under the Brand AI
-   marketplace and select **Install**.
+   For the analytics or cro-audit add-on, give no steps: say it isn't part of Brand AI and the team that set up Brand AI can add it.
 6. **One door per request.** A request that needs two jobs ("set up the brand and restyle the site") is done one door
    at a time: finish the first, then give the phrase for the second.
 

@@ -3,8 +3,8 @@
 
 The Claude app (claude.ai, Cowork, the desktop app) does not install a plugin's `dependencies` for you, and a plugin
 whose dependency is missing is disabled ("plugin hasn't been installed"). So brand-ai carries its own copy of every
-engine skill instead of depending on 14 other plugins. The separate plugins stay in the marketplace for Claude Code
-users; their skills are the source, and the copies here are generated. Never edit a copy: edit the source plugin and
+engine skill instead of depending on 14 other plugins. The separate plugins stay in this repository as the source
+(the marketplace lists only brand-ai), and the copies here are generated. Never edit a copy: edit the source plugin and
 re-run this script (scripts/sync-shared.sh runs it).
 
     python scripts/build-bundle.py           # write the copies
@@ -15,7 +15,7 @@ What it does, per bundled plugin and skill:
   where it would clash with a door or helper: RENAME);
 - rewrites skill ids `<plugin>:<skill>` to `brand-ai:<name>` in the copied text files, for every bundled skill;
 - records the copies in plugins/brand-ai/bundle.json, so a later run removes copies whose source is gone.
-analytics and cro-audit stay optional add-ons (installed on their own), so they are not bundled.
+analytics and cro-audit stay optional add-ons (not in the marketplace; loaded on their own), so they are not bundled.
 """
 import filecmp
 import json

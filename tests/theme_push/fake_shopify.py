@@ -52,7 +52,15 @@ theme = next((t for t in themes if t["id"] == opt("--theme")), None)
 if theme is None:
     print("Theme not found", file=sys.stderr)
     sys.exit(1)
-remote, local = store / theme["id"], Path(opt("--path"))
+def long_form(p):
+    """Like the real CLI (Node), read and write past 260 characters on Windows."""
+    if os.name != "nt":
+        return Path(p)
+    p = os.path.abspath(p)
+    return Path(p if p.startswith("\\\\?\\") else "\\\\?\\" + p)
+
+
+remote, local = store / theme["id"], long_form(opt("--path"))
 
 if args[:2] == ["theme", "pull"]:
     if not local.is_dir():

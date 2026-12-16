@@ -136,6 +136,12 @@ class BlocksTest(unittest.TestCase):
             self.assertIn("| Page errors and failed requests |", pack)
         self.assertIn("it shows the preview", self.flat("shared", "blocks", "ending.md"))
 
+    def test_page_skills_never_change_the_computer_to_get_round_an_error(self):
+        # Run 5 replay, 2026-12-16: the agent mapped a drive letter and made a folder link to get round a helper error.
+        for skill in ("page-create", "page-edit-content", "page-edit-design"):
+            text = self.flat("plugins", "page-studio", "skills", skill, "SKILL.md")
+            self.assertIn("Never change the computer to get round an error", text, skill)
+
 
 if __name__ == "__main__":
     unittest.main()

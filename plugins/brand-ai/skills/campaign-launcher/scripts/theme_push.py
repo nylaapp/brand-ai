@@ -158,18 +158,31 @@ def check_role(store, theme_id, write=True):
     return target, live
 
 
+def fs(path):
+    """The path as Python opens it. On Windows, the long-path form: the change folder's work folders nest deep, and
+    with a long brand folder path a file passes 260 characters. The Shopify CLI writes it there; Python can't open it
+    without this (seen 2026-12-16: a fresh pull read as "missing", reported as an edit made in the admin)."""
+    if os.name != "nt":
+        return Path(path)
+    p = str(path)
+    if p.startswith("\\\\?\\"):
+        return Path(p)
+    p = os.path.abspath(p)
+    return Path("\\\\?\\UNC\\" + p[2:] if p.startswith("\\\\") else "\\\\?\\" + p)
+
+
 def pull(store, theme_id, files, dest):
-    dest.mkdir(parents=True)
+    fs(dest).mkdir(parents=True)
     args = ["theme", "pull", "--store", store, "--theme", str(theme_id), "--path", str(dest), "--nodelete"]
     for f in sorted(set(files) | {CANARY}):
         args += ["--only", f]
     code, out, err = run_cli(args)
     if code != 0:
         raise Stop(ERROR, "Reading files from theme %s failed: %s" % (theme_id, last_words(err, out)))
-    if not (dest / CANARY).is_file():
+    if not fs(dest / CANARY).is_file():
         raise Stop(ERROR, "The pull from theme %s reported no error but wrote nothing (%s is missing), so nothing "
                           "could be compared. Nothing was changed." % (theme_id, CANARY))
-    return {f: (dest / f).read_bytes() if (dest / f).is_file() else None for f in files}
+    return {f: fs(dest / f).read_bytes() if fs(dest / f).is_file() else None for f in files}
 
 
 def send(store, theme_id, src, files, delete=False):
@@ -358,22 +371,22 @@ def now():
 
 def load_record(change):
     p = change / "record.json"
-    return json.loads(p.read_text("utf-8")) if p.is_file() else None
+    return json.loads(fs(p).read_text("utf-8")) if fs(p).is_file() else None
 
 
 def save_record(change, rec):
-    change.mkdir(parents=True, exist_ok=True)
-    (change / "record.json").write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8")
+    fs(change).mkdir(parents=True, exist_ok=True)
+    fs(change / "record.json").write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8")
 
 
 def scratch(change, action):
     base = change / ".work" / ("%s-%s" % (action, datetime.now().strftime("%Y%m%d-%H%M%S-%f")))
-    base.mkdir(parents=True)
+    fs(base).mkdir(parents=True)
     return base
 
 
 def put_file(root, name, data):
-    path = root / name
+    path = fs(root / name)
     if data is None:
         if path.exists():
             path.unlink()
@@ -449,9 +462,12 @@ def preflight(store, rec, change, files, action, overwrite):
     current = pull(store, rec["theme"]["id"], files, work / "theme-before-writing")
     changed = drift(rec, current, files)
     if changed and not overwrite:
-        raise Stop(DRIFT, "These files on %s (%s) changed since I last saw them, probably edited in the admin, so I "
-                          "wrote nothing. Writing now would erase those edits. Their current versions are in %s:"
-                   % (target["name"], target["id"], work / "theme-before-writing"), changed)
+        how = ["%s (%s)" % (f, "no longer on the theme" if current[f] is None
+                            else "added on the theme" if rec["files"][f]["on_theme"] is None else "changed")
+               for f in changed]
+        raise Stop(DRIFT, "These files on %s (%s) changed since I last saw them, probably in the admin, so I wrote "
+                          "nothing. Writing now would erase those changes. Their current versions are in %s:"
+                   % (target["name"], target["id"], work / "theme-before-writing"), how)
     return work, changed
 
 
@@ -460,7 +476,7 @@ def deliver(store, rec, src, uploads, deletes, action, work, overwritten):
     theme_id = rec["theme"]["id"]
     target, live = check_role(store, theme_id)
     files = uploads + deletes
-    sent = {f: (src / f).read_bytes() for f in uploads}
+    sent = {f: fs(src / f).read_bytes() for f in uploads}
     failures = []
     if uploads:
         ok, msg = send(store, theme_id, src, uploads)
@@ -513,10 +529,10 @@ def cmd_push(a):
     unsaved = [f for f in uploads + deletes if f not in rec["files"]]
     if unsaved:
         raise Stop(ERROR, "Save these first (save --only ...), so they can be undone:", unsaved)
-    missing = [f for f in uploads if not (src / f).is_file()]
+    missing = [f for f in uploads if not fs(src / f).is_file()]
     if missing:
         raise Stop(ERROR, "Not in %s, so they can't be sent:" % src, missing)
-    present = [f for f in deletes if (src / f).exists()]
+    present = [f for f in deletes if fs(src / f).exists()]
     if present:
         raise Stop(ERROR, "Named to delete but still in %s. Remove them from the working copy first:" % src, present)
     work, overwritten = preflight(store, rec, change, uploads + deletes, "push", a.overwrite_edits)
@@ -553,13 +569,13 @@ def cmd_restore(a):
     todo = [f for f in files if rec["files"][f]["on_theme"] != goal[f]]
     if not todo:
         return OK, {"sent": [], "deleted": []}, ["Nothing to %s: the theme already has that version." % word]
-    lost = [f for f in todo if goal[f] is not None and not (folder / f).is_file()]
+    lost = [f for f in todo if goal[f] is not None and not fs(folder / f).is_file()]
     if lost:
         raise Stop(ERROR, "The saved copies needed are missing from %s, so I can't %s exactly:" % (folder, word), lost)
     action = "undo" if to_before else "put-back"
     work, overwritten = preflight(store, rec, change, todo, action, a.overwrite_edits)
     for f in todo:  # the working copy first, so it matches the theme afterwards
-        put_file(src, f, (folder / f).read_bytes() if goal[f] is not None else None)
+        put_file(src, f, fs(folder / f).read_bytes() if goal[f] is not None else None)
     uploads = [f for f in todo if goal[f] is not None]
     deletes = [f for f in todo if goal[f] is None]
     _, result, lines, problems = deliver(store, rec, src, uploads, deletes, action, work, overwritten)
@@ -597,9 +613,9 @@ def cmd_add_layout_live(a):
     if load_record(change):
         raise Stop(ERROR, "%s already holds a change. Use a new folder to add the layout to live." % change)
     check_theme_folder(src)
-    if not (src / layout).is_file():
+    if not fs(src / layout).is_file():
         raise Stop(ERROR, "%s isn't in %s." % (layout, src))
-    sent = (src / layout).read_bytes()
+    sent = fs(src / layout).read_bytes()
     data = read_json(sent)
     if not isinstance(data, dict):
         raise Stop(ERROR, "%s isn't a JSON layout." % layout)

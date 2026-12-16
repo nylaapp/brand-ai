@@ -201,6 +201,31 @@ class ThemePushTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("Overwrote edits made since: templates/index.json", out)
 
+    @unittest.skipUnless(os.name == "nt", "the 260-character path limit is Windows only")
+    def test_a_deep_brand_folder_still_works(self):
+        # Run 5 replay, 2026-12-16: past 260 characters a fresh pull read as missing and was reported as an edit made
+        # in the admin, so the second push of a change stopped, and the agent changed the computer to get round it.
+        self.change = self.tmp / ("b" * 60) / ("c" * 60) / "theme-changes" / "2026-12-16-bridal-appointments"
+        deepest = self.change / ".work" / "push-20261216-002454-109765" / "theme-before-writing" / "templates/page.about.json"
+        self.assertGreater(len(str(deepest)), 260)
+        self.save("templates/page.about.json")
+        for text in ('{"sections": {"a": {"type": "hero"}}, "order": ["a"]}', '{"sections": {}, "order": ["again"]}'):
+            self.write(self.work / "templates/page.about.json", text)
+            code, out = self.helper("push", "--only", "templates/page.about.json", src=True)
+            self.assertEqual(code, 0, out)
+        code, out = self.helper("restore", "--to", "before", src=True)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.remote("200", "templates/page.about.json"), FILES["templates/page.about.json"])
+
+    def test_drift_says_what_happened_to_each_file(self):
+        self.save("templates/index.json", "templates/page.about.json")
+        (self.store / "200" / "templates/page.about.json").unlink()
+        self.write(self.store / "200" / "templates/index.json", '{"edited": "in the admin"}')
+        code, out = self.helper("push", "--only", "templates/index.json", "--only", "templates/page.about.json", src=True)
+        self.assertEqual(code, 4, out)
+        self.assertIn("templates/index.json (changed)", out)
+        self.assertIn("templates/page.about.json (no longer on the theme)", out)
+
     def test_push_needs_a_saved_copy_first(self):
         self.save("templates/index.json")
         self.write(self.work / "templates/page.about.json", '{"x": 1}')

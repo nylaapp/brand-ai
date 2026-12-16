@@ -186,7 +186,9 @@ theme). At desktop and mobile, each result with its number, in the change pack's
 **Sending and the record**
 
 - **M13.** Sent with `theme_push.py push`, only the touched files, exit 0; each "Check (on purpose?)" line fixed or
-  explained (`ship-to-draft.md`).
+  explained (`ship-to-draft.md`). When the helper stops, do what its message says. Never change the computer to get
+  round an error (no drive letters, links, registry or system settings, nothing outside the brand folder and the
+  working copy): say in plain words what failed, and stop.
 - **M14.** The preview loaded again after sending, and the page reports the staging theme's id (`ship-to-draft.md`).
 - **M15.** The QA entry written (`qa-entry-format.md`); audit rows set to `done` only when verified.
 <!-- /shared:page-must-dos -->

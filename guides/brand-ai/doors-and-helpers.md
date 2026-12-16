@@ -70,4 +70,5 @@ Shared tools the doors use, which you can also ask directly.
 - **See our templates**: the page templates your theme already has, and which are good to start from.
 - **Check speed and accessibility**: Lighthouse, Theme Inspector and Theme Check, as a plain-language scorecard.
 - **Find lost sales**, **Audit our tracking** and **How did the campaign do?**: conversion and tracking checks. Some
-  need the optional analytics add-ons. Claude tells you if one is missing.
+  need an analytics add-on that isn't part of Brand AI: Claude tells you if one is missing, and the team that set up
+  Brand AI can add it.
