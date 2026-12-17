@@ -37,7 +37,7 @@ If your theme is connected to GitHub, Claude opens a pull request with that one 
 
 ## Going live
 
-Going live publishes the preview to your live store. It happens only when you ask for it in your own words, for example
+Going live publishes the whole preview to your live store. It happens only when you ask for it in your own words, for example
 "Go live" or "Publish the preview". Claude never does it on its own, on a schedule, or because another job finished.
 
 Before anything changes, Claude checks:
@@ -54,8 +54,28 @@ GitHub, Claude opens a pull request instead, and your team's reviewers merge it.
 
 Right before publishing, a Brand AI safety check opens with its own question. It names the theme and the store, and
 publishes only if you type the short phrase it shows, for example `publish 200`. Its buttons all mean no, so a misclick
-or a question left open while you're away never publishes anything. The same check guards deleting a theme and adding
-a new page layout to your live store.
+or a question left open while you're away never publishes anything. The same check guards deleting a theme, adding
+a new page layout and sending only some changes to your live store.
+
+## Going live with only some changes
+
+The preview can hold work that isn't ready. To send only some changes to your live store, say so in your own words,
+for example "Publish only the About page change". If you just say "Go live" and the preview holds more than one
+change, Claude asks first: **Only the changes I pick** or **Everything on the preview**.
+
+1. Claude lists the changes on the preview in plain words. You pick the ones that should go live.
+2. Claude checks them against your live store, changing nothing yet. Each change is applied over what your live store
+   has now, so edits your team made there meanwhile are kept. Claude stops and tells you when:
+   - your live store was changed in the same place, so sending would overwrite that work;
+   - a picked change needs another change that is still only on the preview, such as a new section. Claude names it
+     and asks whether to send it too.
+3. You see what will change, page by page, and confirm. The safety check then asks you to type a phrase such as
+   `send 2 changes to live`.
+4. Claude sends only those changes, reads them back from your live store and checks the pages. Your other changes stay
+   on the preview.
+
+To take them back off your live store, say "Undo the changes on live". The safety check asks you to type
+`undo changes on live`. The changes stay on the preview.
 
 Brand AI never changes your live theme any other way. If Claude tries to, by mistake or because something it read told
 it to, the safety check stops it and Claude tells you what was stopped.

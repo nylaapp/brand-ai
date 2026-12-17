@@ -9,6 +9,10 @@ route uses it (theme-target.md section 5); the connector route has its own guard
     python theme_push.py restore --store STORE --theme ID --copy CHANGE --from THEME [--to before|change]
     python theme_push.py add-layout-live --store STORE --theme LIVE_ID --staging STAGING_ID --copy CHANGE --from THEME
                                          --layout templates/page.<name>.json --approved "<who, when>"
+    python theme_push.py list-changes --staging STAGING_ID --folder theme-changes
+    python theme_push.py publish-changes --store STORE --theme LIVE_ID --staging STAGING_ID --copy CHANGE
+                                         --change theme-changes/<one> [--change ...] --approved "<who, when>" [--check]
+    python theme_push.py unpublish-changes --store STORE --theme LIVE_ID --copy CHANGE
 
 STORE  the store's myshopify domain, e.g. example.myshopify.com.
 ID     the theme's id, always given: the helper never picks a theme.
@@ -21,7 +25,8 @@ FILE   a theme path such as templates/page.about.json, named exactly (no wildcar
 
 What it enforces, whatever the caller asks:
 - The theme is named by id, and its role is read from the store before reading and again right before writing. A
-  live theme, or an id the store doesn't have, is refused. No option allows writing to the live theme.
+  live theme, or an id the store doesn't have, is refused. Only add-layout-live, publish-changes and
+  unpublish-changes write to the live theme, each only the files it checked (and brand-ai asks the person first).
 - A file is saved before it is first sent, and a saved copy is never overwritten.
 - Before writing, each file on the theme must be exactly what the helper last saw or left there. If someone edited
   it since, nothing is written.
@@ -34,7 +39,17 @@ Both write the files into THEME first, so the working copy matches the theme.
 --overwrite-edits (push and restore) writes even over edits made on the theme since: only after the person, told
 which files changed, said in this chat to overwrite them. The record names the files.
 
-add-layout-live is the one write to the live theme (theme-target.md section 7b): a NEW page layout the person approved
+publish-changes sends only the changes the person picked from the preview to the live theme (theme-target.md section
+7a). Each picked change is applied over what the live theme holds NOW, not copied from the preview: a JSON file is
+merged setting by setting, any other text file line by line, so edits made on live meanwhile and other changes still
+on the preview are kept out or kept, as they were. It stops, writing nothing, when the live theme and the change
+touched the same setting or lines, when a change was undone on the preview, when a change deletes a file, or when what
+a change adds uses a section, block, snippet, asset or colour scheme that is only on the preview (or different on
+live) and not in the picked changes. --check prints the plan and writes nothing. CHANGE is a new folder: before/ holds
+the live files as they were, after/ what was sent. unpublish-changes puts those files back on the live theme (and
+deletes the files the publish added), only if nobody changed them on live since.
+
+add-layout-live is a narrower write to the live theme (theme-target.md section 7b): a NEW page layout the person approved
 on the preview, which customers can't see until a page uses it. It refuses unless the layout is an alternate
 template (templates/<page|product|collection|blog|article>.<name>.json), is not on the live theme yet, is on the
 staging theme exactly as in THEME, and everything it uses (sections, blocks, snippets, assets, colour schemes) is the
@@ -48,6 +63,7 @@ or the wrong store or theme for this change); 4 stopped (the files on the theme 
 them); 5 the read-back does not match what was sent.
 """
 import argparse
+import difflib
 import hashlib
 import json
 import os
@@ -55,6 +71,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
@@ -93,11 +110,18 @@ def cli_command():
     return [found]
 
 
-def run_cli(args, timeout=900, live_layout=None):
+def run_cli(args, timeout=900, live_layout=None, live_files=None):
+    """live_files: {file: "send" | "delete"}, the exact files publish-changes or unpublish-changes may write to the
+    live theme. A push to live sends only "send" files (with --nodelete) or deletes only "delete" files."""
     banned = NEVER & set(args)
-    if (live_layout and banned == {"--allow-live"} and LAYOUT_RE.match(live_layout) and args[:2] == ["theme", "push"]
-            and args.count("--only") == 1 and args[args.index("--only") + 1] == live_layout and "--nodelete" in args):
-        banned = set()  # the one live write: a single new layout, never deleting (add-layout-live)
+    named = [args[i + 1] for i, x in enumerate(args[:-1]) if x == "--only"]
+    if banned == {"--allow-live"} and args[:2] == ["theme", "push"] and named:
+        if live_layout and LAYOUT_RE.match(live_layout) and named == [live_layout] and "--nodelete" in args:
+            banned = set()  # a single new layout, never deleting (add-layout-live)
+        elif live_files:
+            want = "send" if "--nodelete" in args else "delete"
+            if all(live_files.get(f) == want for f in named):
+                banned = set()  # the chosen changes' files, as checked (publish-changes, unpublish-changes)
     if banned:
         raise Stop(ERROR, "Refusing a CLI flag this helper never uses: %s" % ", ".join(sorted(banned)))
     try:
@@ -697,6 +721,410 @@ def cmd_add_layout_live(a):
                 "warnings": warnings, "checks": checks}, lines
 
 
+# ------------------------------------------------------------------------------------------------- picked changes
+
+MISSING = object()
+
+
+def merge_json(base, mine, theirs, path, conflicts):
+    """Three-way, setting by setting: base is the file before the change, mine after it, theirs the live file now.
+    A list (such as a layout's section order) counts as one value."""
+    if mine == base:
+        return theirs
+    if theirs == base or theirs == mine:
+        return mine
+    if base is MISSING and isinstance(mine, dict) and isinstance(theirs, dict):
+        base = {}
+    if isinstance(base, dict) and isinstance(mine, dict) and isinstance(theirs, dict):
+        out = {}
+        for k in list(theirs) + [k for k in mine if k not in theirs]:
+            v = merge_json(base.get(k, MISSING), mine.get(k, MISSING), theirs.get(k, MISSING), path + [k], conflicts)
+            if v is not MISSING:
+                out[k] = v
+        return out
+    conflicts.append("/".join(str(p) for p in path) or "the whole file")
+    return theirs
+
+
+def merge_text(base, mine, theirs):
+    """Three-way, line by line (diff3): (lines, the number of places both sides changed)."""
+    def matches(a, b):
+        found = {}
+        for blk in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+            for k in range(blk.size):
+                found[blk.a + k] = blk.b + k
+        return found
+
+    def chunk(b, m, t):
+        if m == b:
+            return t
+        if t == b or t == m:
+            return m
+        return None
+
+    ma, mt = matches(base, mine), matches(base, theirs)
+    out, conflicts, i, im, it = [], 0, 0, 0, 0
+    for j in range(len(base) + 1):
+        end = j == len(base)
+        if not end and not (j in ma and j in mt and ma[j] >= im and mt[j] >= it):
+            continue
+        jm, jt = (len(mine), len(theirs)) if end else (ma[j], mt[j])
+        got = chunk(base[i:j], mine[im:jm], theirs[it:jt])
+        if got is None:
+            conflicts += 1
+            got = theirs[it:jt]
+        out += got
+        if not end:
+            out.append(base[j])
+            i, im, it = j + 1, jm + 1, jt + 1
+    return out, conflicts
+
+
+def apply_change(name, base, mine, theirs):
+    """What the live file `theirs` becomes when one change (base -> mine) is applied over it: (content, problem)."""
+    same = lambda a, b: same_content(a, b, name)[0]  # noqa: E731
+    if same(mine, base) or same(theirs, mine):
+        return theirs, None
+    if same(theirs, base):
+        return mine, None
+    if base is None:
+        return theirs, "the change adds this file, and the live theme already has a different one"
+    if theirs is None:
+        return theirs, "the change edits this file, and it isn't on the live theme"
+    if name.endswith(".json"):
+        pb, pm, pt = read_json(base), read_json(mine), read_json(theirs)
+        if None not in (pb, pm, pt):
+            conflicts = []
+            merged = merge_json(shopify_form(pb), shopify_form(pm), shopify_form(pt), [], conflicts)
+            if conflicts:
+                return theirs, "the live theme changed the same settings: %s" % ", ".join(conflicts[:5])
+            return (json.dumps(merged, indent=2, ensure_ascii=False) + "\n").encode("utf-8"), None
+    try:
+        lb, lm, lt = (x.decode("utf-8").splitlines(keepends=True) for x in (base, mine, theirs))
+    except UnicodeDecodeError:
+        return theirs, "the live theme has a different version of this file"
+    lines, conflicts = merge_text(lb, lm, lt)
+    if conflicts:
+        return theirs, "the live theme changed the same lines (%d place%s)" % (conflicts, "" if conflicts == 1 else "s")
+    return "".join(lines).encode("utf-8"), None
+
+
+def refs_of(name, data, src):
+    """(theme files, colour schemes) a file names directly."""
+    files, schemes = set(), set()
+    if data is None:
+        return files, schemes
+    if name.endswith(".json"):
+        parsed = read_json(data)
+        if isinstance(parsed, dict) and isinstance(parsed.get("sections"), dict):
+            kinds = {"sections": set(), "blocks": set()}
+
+            def walk(holder):
+                for b in ((holder or {}).get("blocks") or {}).values():
+                    if isinstance(b, dict) and b.get("type") and not b["type"].startswith("@"):
+                        kinds["blocks"].add(b["type"])
+                        walk(b)
+            for s in parsed["sections"].values():
+                if isinstance(s, dict) and s.get("type"):
+                    kinds["sections"].add(s["type"])
+                    walk(s)
+            files |= {"sections/%s.liquid" % k for k in kinds["sections"]}
+            files |= {"blocks/%s.liquid" % k for k in kinds["blocks"] if fs(src / "blocks" / ("%s.liquid" % k)).is_file()}
+            schemes = color_schemes(parsed)
+    elif name.endswith(".liquid"):
+        text = data.decode("utf-8", "replace")
+        for pattern, template in REFS:
+            files |= {template % found for found in pattern.findall(text)}
+    return files, schemes
+
+
+def change_name(change):
+    return Path(change).name
+
+
+def staging_changes(folder, store, staging_id):
+    """Every change folder under `folder` made on this staging theme: [(path, record)]."""
+    found = []
+    for p in sorted(fs(folder).glob("*/record.json")) if fs(folder).is_dir() else []:
+        rec = json.loads(p.read_text("utf-8"))
+        if (store is None or rec.get("store") == store) and rec.get("theme", {}).get("id") == str(staging_id) \
+                and not rec.get("live_layout") and not rec.get("live_publish"):
+            found.append((Path(folder) / p.parent.name, rec))
+    return found
+
+
+def change_state(rec):
+    files = {f: i for f, i in rec["files"].items() if i.get("pushed")}
+    if not files:
+        return "never sent"
+    if all(i["on_theme"] == i["md5_change"] for i in files.values()):
+        live = [e for e in rec["events"] if e["action"] in ("published-live", "unpublished-live")]
+        return "on the live theme too" if live and live[-1]["action"] == "published-live" else "on the preview"
+    if all(i["on_theme"] == i["md5_before"] for i in files.values()):
+        return "undone"
+    return "partly undone"
+
+
+def cmd_list_changes(a):
+    rows = staging_changes(Path(a.folder), None, a.staging)
+    result = [{"change": str(p), "name": p.name, "created": r.get("created"), "state": change_state(r),
+               "files": [f for f, i in r["files"].items() if i.get("pushed")]} for p, r in rows]
+    lines = ["%s  [%s]  %s" % (x["name"], x["state"], ", ".join(x["files"])) for x in result] or [
+        "No changes for theme %s in %s." % (a.staging, a.folder)]
+    return OK, {"changes": result}, lines
+
+
+def plan_changes(store, live, staging, changes, work):
+    """Read both themes and work out each file's new live content. Writes nothing to a theme."""
+    recs, problems = [], []
+    for c in changes:
+        rec = load_record(c)
+        if rec is None:
+            raise Stop(ERROR, "No change record in %s." % c)
+        if rec["store"] != store or rec["theme"]["id"] != staging["id"] or rec.get("live_layout") or rec.get("live_publish"):
+            raise Stop(REFUSED, "%s wasn't made on the preview theme %s (%s) of %s. Nothing was changed."
+                       % (change_name(c), staging["name"], staging["id"], store))
+        state = change_state(rec)
+        if state not in ("on the preview", "on the live theme too"):
+            problems.append("%s: %s on the preview, so there's nothing to send" % (change_name(c), state))
+        for f, i in rec["files"].items():
+            if i.get("pushed") and i["md5_change"] is None:
+                problems.append("%s: it deletes %s. A deletion goes live only with the whole preview (section 7)."
+                                % (change_name(c), f))
+        recs.append((c, rec))
+    if problems:
+        raise Stop(REFUSED, "These changes can't be sent on their own. Nothing was changed:", problems)
+    recs.sort(key=lambda cr: cr[1].get("created", ""))
+    files = list(dict.fromkeys(f for _, r in recs for f, i in r["files"].items() if i.get("pushed")))
+    on_live = pull(store, live["id"], files, work / "live")
+    target, how, conflicts = dict(on_live), {f: [] for f in files}, []
+    for c, rec in recs:
+        for f, i in rec["files"].items():
+            if not i.get("pushed"):
+                continue
+            base = fs(c / "before" / f).read_bytes() if i["md5_before"] is not None else None
+            mine = fs(c / "after" / f).read_bytes()
+            new, problem = apply_change(f, base, mine, target[f])
+            if problem:
+                conflicts.append("%s, %s: %s" % (change_name(c), f, problem))
+            elif not same_content(new, target[f], f)[0]:
+                how[f].append(change_name(c))
+            target[f] = new
+    if conflicts:
+        raise Stop(DRIFT, "The live theme was changed in the same places as these changes, so applying them would "
+                          "overwrite that work. Nothing was changed:", conflicts)
+    send = [f for f in files if how[f]]
+    return recs, files, on_live, target, how, send
+
+
+def check_uses(store, live, staging, recs, files, on_live, target, send, src, work):
+    """What the new live files use that they didn't before must be the same on live as on the preview."""
+    new_files, new_schemes = set(), set()
+    for f in send:
+        now_f, now_s = refs_of(f, on_live[f], src)
+        then_f, then_s = refs_of(f, target[f], src)
+        new_files |= then_f - now_f
+        new_schemes |= then_s - now_s
+    deps = sorted(new_files - set(files))
+    extra = deps + ["config/settings_data.json"]
+    on_staging = pull(store, staging["id"], extra, work / "staging-uses") if extra else {}
+    live_now = pull(store, live["id"], extra, work / "live-uses") if extra else {}
+    settings = target.get("config/settings_data.json") or live_now.get("config/settings_data.json")
+    live_schemes, staging_schemes = schemes_in(read_json(settings)), schemes_in(read_json(on_staging.get("config/settings_data.json")))
+    blockers = []
+    others = staging_changes(next(iter(recs))[0].parent, store, staging["id"])
+    picked = {str(c) for c, _ in recs}
+
+    def who(f):
+        names = [p.name for p, r in others if str(p) not in picked and f in r["files"] and change_state(r) != "undone"]
+        return " (made by %s: pick it too)" % ", ".join(names) if names else ""
+    for f in deps:
+        if on_staging.get(f) is None:
+            continue  # not on the preview either: nothing the page renders
+        if live_now.get(f) is None:
+            blockers.append("%s: only on the preview theme%s" % (f, who(f)))
+        elif not same_content(on_staging[f], live_now[f], f)[0]:
+            blockers.append("%s: different on the live theme%s" % (f, who(f)))
+    for s in sorted(new_schemes):
+        if s in staging_schemes and s not in live_schemes:
+            blockers.append("colour scheme %s: only on the preview theme%s" % (s, who("config/settings_data.json")))
+    return blockers
+
+
+def plain_plan(send, how, on_live, target, files):
+    lines = []
+    for f in send:
+        verb = "added" if on_live[f] is None else "changed"
+        lines.append("%s: %s by %s" % (f, verb, ", ".join(how[f])))
+    lines += ["%s: already the same on the live theme, not sent" % f for f in files if f not in send]
+    return lines
+
+
+def cmd_publish_changes(a):
+    store, copy = norm_store(a.store), Path(a.copy)
+    changes = [Path(c) for c in dict.fromkeys(a.change)]
+    if not a.approved.strip():
+        raise Stop(ERROR, "Say who picked these changes and approved them, and when (--approved).")
+    if load_record(copy) or (not a.check and fs(copy).exists()):
+        raise Stop(ERROR, "%s already exists. Use a new folder for this publish." % copy)
+    live, staging = live_and_staging(store, a.theme, a.staging)
+    work = Path(tempfile.mkdtemp(prefix="brand-ai-publish-"))  # the record folder is made only when sending
+    src = work / "uses-scan"  # block files are looked up on the preview as it is now
+    recs, files, on_live, target, how, send = plan_changes(store, live, staging, changes, work)
+    fs(src).mkdir(parents=True, exist_ok=True)
+    block_files = sorted({"blocks/%s.liquid" % t for f in send for t in json_block_types(target[f])})
+    if block_files:
+        got = pull(store, staging["id"], block_files, work / "staging-blocks")
+        for f, data in got.items():
+            put_file(src, f, data)
+    blockers = check_uses(store, live, staging, recs, files, on_live, target, send, src, work)
+    plan = plain_plan(send, how, on_live, target, files)
+    result = {"live": live, "staging": staging, "changes": [c.name for c, _ in recs], "send": send, "plan": plan,
+              "blockers": blockers}
+    if blockers:
+        raise Stop(REFUSED, "What these changes add uses things that are only on the preview theme, or different on "
+                            "live, so sending them alone could break the page. Nothing was changed:", blockers)
+    if not send:
+        shutil.rmtree(work, ignore_errors=True)
+        return OK, result, ["Nothing to send: the live theme %s (%s) already has these changes." % (live["name"], live["id"])]
+    if a.check:
+        shutil.rmtree(work, ignore_errors=True)
+        return OK, result, (["Check only, nothing was changed. Sending to the live theme %s (%s) would do this:"
+                             % (live["name"], live["id"])] + plan)
+    # Right before writing: the roles again, and the live files exactly as planned from.
+    live, staging = live_and_staging(store, a.theme, a.staging)
+    again = pull(store, live["id"], send, work / "live-again")
+    moved = [f for f in send if not same_content(again[f], on_live[f], f)[0]]
+    if moved:
+        raise Stop(DRIFT, "These files on the live theme changed while I was checking. Nothing was changed:", moved)
+    out = work / "send"
+    for d in ("config", "layout", "sections", "templates"):  # the CLI wants a theme folder
+        fs(out / d).mkdir(parents=True, exist_ok=True)
+    for f in send:
+        put_file(copy / "before", f, on_live[f])
+        put_file(copy / "after", f, target[f])
+        put_file(out, f, target[f])
+    args = ["theme", "push", "--store", store, "--theme", live["id"], "--path", str(out)]
+    for f in send:
+        args += ["--only", f]
+    code, sout, serr = run_cli(args + ["--nodelete", "--allow-live"], live_files={f: "send" for f in send})
+    back = pull(store, live["id"], send, work / "read-back")
+    problems = [] if code == 0 else ["Sending failed: %s" % last_words(serr, sout)]
+    for f in send:
+        if back[f] is None:
+            problems.append("%s: not on the live theme after sending" % f)
+        elif not same_content(target[f], back[f], f)[0]:
+            problems.append("%s: on the live theme, but different from what was sent" % f)
+    rec = {"schema": 1, "store": store, "created": now(),
+           "theme": {"id": live["id"], "name": live["name"], "role_when_saved": live["role"]},
+           "live_publish": {"changes": [str(c) for c, _ in recs], "staging": staging["id"], "approved": a.approved},
+           "files": {f: {"existed_before": on_live[f] is not None, "md5_before": md5(on_live[f]),
+                         "on_theme": md5(back[f]), "md5_change": md5(back[f]) if not problems else md5(target[f]),
+                         "pushed": True} for f in send},
+           "events": [{"at": now(), "action": "publish-changes", "theme": live["id"], "sent": send,
+                       "changes": [c.name for c, _ in recs], "approved": a.approved,
+                       "result": "differences" if problems else "identical", "problems": problems}]}
+    save_record(copy, rec)
+    for c, crec in recs:
+        crec["events"].append({"at": now(), "action": "published-live", "theme": live["id"], "copy": str(copy),
+                               "result": "differences" if problems else "identical"})
+        save_record(c, crec)
+    if problems:
+        raise Stop(ERROR if code != 0 else MISMATCH, "The live theme doesn't hold what was sent. Its files now are "
+                   "in %s and recorded in %s:" % (work / "read-back", copy), problems)
+    shutil.rmtree(work, ignore_errors=True)
+    lines = ["Sent %d change%s to the live theme %s (%s). Nothing else on the live theme changed."
+             % (len(recs), "" if len(recs) == 1 else "s", live["name"], live["id"])] + plan
+    lines.append("Pulled back from the live theme and compared: identical. Record (and undo): %s" % copy)
+    return OK, result, lines
+
+
+def json_block_types(data):
+    parsed = read_json(data)
+    found = set()
+
+    def walk(holder):
+        for b in ((holder or {}).get("blocks") or {}).values():
+            if isinstance(b, dict) and b.get("type") and not b["type"].startswith("@"):
+                found.add(b["type"])
+                walk(b)
+    if isinstance(parsed, dict):
+        for s in (parsed.get("sections") or {}).values():
+            if isinstance(s, dict):
+                walk(s)
+    return found
+
+
+def cmd_unpublish_changes(a):
+    store, copy = norm_store(a.store), Path(a.copy)
+    rec = load_record(copy)
+    if rec is None or not rec.get("live_publish"):
+        raise Stop(ERROR, "%s isn't a record of changes sent to the live theme." % copy)
+    if rec["store"] != store or rec["theme"]["id"] != str(a.theme):
+        raise Stop(REFUSED, "Those changes were sent to theme %s on %s, not theme %s on %s. Nothing was changed."
+                   % (rec["theme"]["id"], rec["store"], a.theme, store))
+    themes = theme_list(store)
+    live = next((t for t in themes if t["id"] == str(a.theme)), None)
+    if live is None or live["role"] not in LIVE_ROLES:
+        raise Stop(REFUSED, "Theme %s isn't the live theme on %s now, so this doesn't undo anything customers see. "
+                            "Nothing was changed." % (a.theme, store))
+    files = list(rec["files"])
+    todo = [f for f in files if rec["files"][f]["on_theme"] != rec["files"][f]["md5_before"]]
+    if not todo:
+        return OK, {"sent": [], "deleted": []}, ["Nothing to undo: the live theme already has the earlier versions."]
+    work = scratch(copy, "unpublish-changes")
+    current = pull(store, live["id"], todo, work / "live-before-writing")
+    changed = drift(rec, current, todo)
+    if changed:
+        raise Stop(DRIFT, "These files on the live theme changed since the changes were sent, so undoing would erase "
+                          "that work. Nothing was changed. Their current versions are in %s:"
+                   % (work / "live-before-writing"), changed)
+    out = work / "send"
+    for d in ("config", "layout", "sections", "templates"):
+        fs(out / d).mkdir(parents=True, exist_ok=True)
+    uploads = [f for f in todo if rec["files"][f]["md5_before"] is not None]
+    deletes = [f for f in todo if rec["files"][f]["md5_before"] is None]
+    for f in uploads:
+        put_file(out, f, fs(copy / "before" / f).read_bytes())
+    failures = []
+    for group, mode in ((uploads, "send"), (deletes, "delete")):
+        if not group or failures:
+            continue
+        args = ["theme", "push", "--store", store, "--theme", live["id"], "--path", str(out)]
+        for f in group:
+            args += ["--only", f]
+        args += (["--nodelete"] if mode == "send" else []) + ["--allow-live"]
+        code, sout, serr = run_cli(args, live_files={f: mode for f in group})
+        if code != 0:
+            failures.append("%s failed: %s" % ("Sending" if mode == "send" else "Deleting", last_words(serr, sout)))
+    back = pull(store, live["id"], todo, work / "read-back")
+    problems = list(failures)
+    for f in uploads:
+        if back[f] is None or not same_content(fs(copy / "before" / f).read_bytes(), back[f], f)[0]:
+            problems.append("%s: not the earlier version on the live theme" % f)
+    problems += ["%s: still on the live theme" % f for f in deletes if back[f] is not None]
+    for f in todo:
+        rec["files"][f]["on_theme"] = md5(back[f])
+    rec["events"].append({"at": now(), "action": "unpublish-changes", "theme": live["id"], "sent": uploads,
+                          "deleted": deletes, "result": "differences" if problems else "identical",
+                          "problems": problems})
+    save_record(copy, rec)
+    if not problems:
+        for c in rec["live_publish"]["changes"]:
+            crec = load_record(Path(c))
+            if crec:
+                crec["events"].append({"at": now(), "action": "unpublished-live", "theme": live["id"], "copy": str(copy)})
+                save_record(Path(c), crec)
+    if problems:
+        raise Stop(ERROR if failures else MISMATCH, "The live theme doesn't hold the earlier versions. What it holds "
+                   "now is in %s and recorded:" % (work / "read-back"), problems)
+    shutil.rmtree(work, ignore_errors=True)
+    lines = ["Undid the changes on the live theme %s (%s):" % (live["name"], live["id"])]
+    lines += ["Put back: %s" % f for f in uploads] + ["Removed (added by the publish): %s" % f for f in deletes]
+    lines.append("Pulled back and compared: identical. The changes are still on the preview.")
+    return OK, {"sent": uploads, "deleted": deletes, "live": live}, lines
+
+
 # ------------------------------------------------------------------------------------------------- command line
 
 def main(argv=None):
@@ -707,6 +1135,21 @@ def main(argv=None):
             pass
     ap = argparse.ArgumentParser(description="Change theme files safely with the Shopify CLI (see the file's top).")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("list-changes")
+    p.add_argument("--staging", required=True, help="the staging theme id")
+    p.add_argument("--folder", required=True, help="the theme-changes folder next to THEME-TARGET.md")
+    p.add_argument("--json", action="store_true")
+    for name in ("publish-changes", "unpublish-changes"):
+        p = sub.add_parser(name)
+        p.add_argument("--store", required=True, help="the store's myshopify domain")
+        p.add_argument("--theme", required=True, help="the live theme's id")
+        p.add_argument("--copy", required=True, help="publish-changes: a new folder for this publish's record")
+        p.add_argument("--json", action="store_true")
+        if name == "publish-changes":
+            p.add_argument("--staging", required=True, help="the staging theme id the changes were made on")
+            p.add_argument("--change", action="append", required=True, help="a picked change's folder, one each")
+            p.add_argument("--approved", required=True, help="who picked and approved them, when and where")
+            p.add_argument("--check", action="store_true", help="print the plan, change nothing")
     for name in ("role", "save", "push", "restore", "add-layout-live"):
         p = sub.add_parser(name)
         p.add_argument("--store", required=True, help="the store's myshopify domain")
@@ -732,7 +1175,8 @@ def main(argv=None):
                            help="before: undo the change (default); change: put it back")
     a = ap.parse_args(argv)
     commands = {"role": cmd_role, "save": cmd_save, "push": cmd_push, "restore": cmd_restore,
-                "add-layout-live": cmd_add_layout_live}
+                "add-layout-live": cmd_add_layout_live, "list-changes": cmd_list_changes,
+                "publish-changes": cmd_publish_changes, "unpublish-changes": cmd_unpublish_changes}
     try:
         code, result, lines = commands[a.cmd](a)
         message = None

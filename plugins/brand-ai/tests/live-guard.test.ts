@@ -48,6 +48,21 @@ test('shell: publish, delete and add-layout-live wait for the person', async () 
   expect(layout.kind === 'confirm' && layout.typed).toBe('add page.gift to live')
 })
 
+test('shell: sending picked changes to live, and undoing them, wait for the person', async () => {
+  const send = checkShell(`python "C:\\brand\\scripts\\theme_push.py" publish-changes --store ${STORE} --theme 100 --staging 200 --copy theme-changes/2026-12-17-live --change theme-changes/2026-12-17-about-headline --change "theme-changes\\2026-12-17-hero" --approved "Krizia, today"`)
+  expect(send.kind).toBe('confirm')
+  expect(send.kind === 'confirm' && send.typed).toBe('send 2 changes to live')
+  expect(send.kind === 'confirm' && send.question).toContain('2026-12-17-about-headline, 2026-12-17-hero')
+  expect(send.kind === 'confirm' && send.options).toEqual(['No, stop', 'Not now'])
+  const one = checkShell(`python theme_push.py publish-changes --store ${STORE} --theme 100 --staging 200 --copy c --change=theme-changes/x --approved me`)
+  expect(one.kind === 'confirm' && one.typed).toBe('send 1 change to live')
+  const undo = checkShell(`python theme_push.py unpublish-changes --store ${STORE} --theme 100 --copy theme-changes/2026-12-17-live`)
+  expect(undo.kind === 'confirm' && undo.typed).toBe('undo changes on live')
+  expect(kind(`python theme_push.py publish-changes --store ${STORE} --theme 100 --staging 200 --copy c --change x --approved me --check`)).toBe('pass')
+  expect(kind(`python theme_push.py list-changes --staging 200 --folder theme-changes`)).toBe('pass')
+  expect(kind(`python theme_push.py publish-changes --check --theme 100; python theme_push.py unpublish-changes --theme 100 --copy c`)).toBe('confirm')
+})
+
 test('shell: reads, copies, the helper and words that only mention a command pass', async () => {
   for (const command of [
     `shopify theme list --store ${STORE} --json`,

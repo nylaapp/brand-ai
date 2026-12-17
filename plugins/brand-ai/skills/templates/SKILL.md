@@ -118,8 +118,13 @@ option window. Undo only ever touches the preview.
 
 ## 4. Go live
 
-"Go live", "Publish the preview", "Push it live". Only the person's own words in this chat count
-(`references/ground-rules.md` section 3). Never suggest it, offer it or schedule it.
+"Go live", "Publish the preview", "Push it live", "Publish only the About page change". Only the person's own words
+in this chat count (`references/ground-rules.md` section 3). Never suggest it, offer it or schedule it.
+
+- **Only some changes:** when the person names some changes, says some aren't ready, or picks "Only the changes I
+  pick" (asked first in `references/theme-target.md` section 7 when the preview holds more than one change), run
+  section 7a: list the changes, the person picks, check with `--check`, confirm, then send. Their other changes stay
+  on the preview. "Undo the changes on live" undoes that send (section 7a, step 6).
 
 - **The preview theme:** run the go-live gate in `references/theme-target.md` section 7: restate, the read-only
   checks (roles, drift, what ships, what was verified, how to undo), the first confirmation, the second confirmation
@@ -137,7 +142,7 @@ where the gate stopped). This helper never calls a door or another helper.
 - [ ] The script or the files were read; nothing was written except an undo the person asked for
 - [ ] Undo: "Undoing … now" said first; done here with `restore`, read back, and checked on the page at desktop and mobile
 - [ ] The preview's role was still unpublished before giving its link, when store access was available
-- [ ] Go live happened only after the person's own words and the full gate
+- [ ] Go live happened only after the person's own words and the full gate (section 7, or 7a for picked changes)
 
 <!-- shared:ending (from shared/blocks/ending.md; edit that file and run scripts/sync-shared.sh, never this copy) -->
 ## How the job ends (every run)

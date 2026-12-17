@@ -100,8 +100,9 @@ tool, who approves, lines every promotion must carry, the blog byline. brand-cap
 
 ## 3. Going live is the person's own decision
 
-Going live means anything that customers would then see: publishing the staging theme, merging the staging branch
-into the live branch, or making hidden store content visible (an article, a page, a product, a discount).
+Going live means anything that customers would then see: publishing the staging theme, sending changes the person
+picked from it to the live theme, merging the staging branch into the live branch, or making hidden store content
+visible (an article, a page, a product, a discount).
 
 **Never suggest it.** Skills don't ask "Shall I publish?", don't offer it as an option or a button, and don't
 schedule it. The hand-over says what is on staging (or hidden), gives the preview link, and says "Your live store
@@ -132,12 +133,15 @@ ask what they mean; never assume live.
 4. **Second confirmation, typed.** "To confirm, type the name exactly: <staging theme name>" (for a merge: "merge
    <staging branch> into <live branch>"; for content: its title). Anything else stops the gate.
 5. **Re-check, then act.** Re-read the roles and the drift right before acting; if anything changed, stop and say
-   what. Then publish, merge or set visible, as `theme-target.md` section 7 says for themes and branches.
+   what. Then publish, merge or set visible, as `theme-target.md` section 7 says for themes and branches. To send
+   only the changes the person picked, `theme-target.md` section 7a is the gate (one confirmation, then the phrase
+   brand-ai's safety check asks them to type).
 6. **Verify and report.** Confirm what is live now, look at the live pages at desktop and mobile, give the undo
    steps, and record it (`THEME-TARGET.md` history, or the skill's own log): date, what went live, "at the person's
    request, gate passed".
 
-**Never, even inside the gate:** edit the live theme's files directly; use `--allow-live`; force-push; bypass branch
+**Never, even inside the gate:** edit the live theme's files directly; use `--allow-live` (only `theme_push.py` uses it,
+for its own checked writes); force-push; bypass branch
 protection or required reviews; or go live from a scheduled, automated or unattended run.
 
 ## 4. Unattended and scheduled runs

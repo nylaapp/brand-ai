@@ -14,8 +14,9 @@
  *   --live, -l on push, dev, delete, rename: refused
  *   publish, delete               the person types a confirmation in a dialog first (the go-live gate's last step)
  *   anything else (list, pull, info, open, check, duplicate, share ...) passes: nothing on a theme changes
- * `theme_push.py add-layout-live` (the one write to the live theme, theme-target.md section 7b): the person types a
- * confirmation.
+ * `theme_push.py add-layout-live` (a new page layout on the live theme, theme-target.md section 7b), `publish-changes`
+ * (the changes a person picked from the preview, section 7a) and `unpublish-changes` (undoing those): the person types
+ * a confirmation. `publish-changes --check` passes: it only prints the plan.
  *
  * The Shopify connector, before it writes (a PreviewStore, named by `store`, passes: it has no customers yet):
  *   theme_commit, theme_bash reset / rebase, a theme_bash script that changes files,
@@ -55,6 +56,7 @@ export function confirm(header: string, what: string, ask: string, typed: string
 /** The Shopify CLI however it is reached (shopify, shopify.cmd, a full path, npx/pnpm/yarn, @shopify/cli), then `theme`. */
 const SHOPIFY_THEME = /(?:^|[\s"'`&|;(\\/])(?:shopify(?:\.cmd|\.exe|\.ps1)?|@shopify\/cli(?:@[\w.^~-]+)?)["']?\s+theme\s+([a-z][a-z-]*)/gi
 const ADD_LAYOUT_LIVE = /theme_push\.py["']?\s+add-layout-live\b/gi
+const LIVE_CHANGES = /theme_push\.py["']?\s+(publish-changes|unpublish-changes)\b/gi
 /** A program that runs the text it is given as a command: what it is handed in quotes or a heredoc runs too. */
 const RUNNER = /(?:^|[\s"'`&|;(\\/])(?:bash|sh|zsh|dash|pwsh|powershell|cmd|wsl|ssh|eval|iex|invoke-expression|start-process)(?:\.exe)?(?=[\s"']|$)/i
 const NEVER_FLAGS = new Set(['--allow-live', '-a', '--publish'])
@@ -199,6 +201,25 @@ function addLayoutLive(segment: string, m: RegExpExecArray): Verdict {
     `add ${name} to live`) }
 }
 
+function liveChanges(segment: string, m: RegExpExecArray): Verdict {
+  const args = tokens(segment.slice((m.index ?? 0) + m[0].length))
+  const store = flag(args, '--store') ?? 'the store'
+  const live = flag(args, '--theme') ?? '?'
+  if ((m[1] ?? '').toLowerCase() === 'unpublish-changes') {
+    return { kind: 'confirm', ...confirm('Live store', `undoing changes on the live theme ${live} on ${store}`,
+      `Claude wants to UNDO changes on the LIVE theme ${live} on ${store}: the files those changes touched go back to how they were. Customers see it at once.`,
+      'undo changes on live') }
+  }
+  if (flags(args).has('--check')) return PASS   // prints the plan, changes nothing
+  const picked = args.flatMap((a, i) => a === '--change' ? [args[i + 1] ?? ''] : a.startsWith('--change=') ? [a.slice(9)] : [])
+  const names = picked.map(c => c.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || c)
+  const n = Math.max(names.length, 1)
+  const changes = `${n} change${n === 1 ? '' : 's'}`
+  return { kind: 'confirm', ...confirm('Live store', `sending ${changes} to the live theme ${live} on ${store}`,
+    `Claude wants to send ${changes} from the preview to the LIVE theme ${live} on ${store}${names.length ? `: ${names.join(', ')}` : ''}. Nothing else on the live theme changes, and customers see ${n === 1 ? 'it' : 'them'} at once.`,
+    `send ${changes} to live`) }
+}
+
 /** What a shell command does to a live theme. A refusal anywhere wins; then the first thing to confirm. */
 export function checkShell(command: string): Verdict {
   let confirm: Verdict | undefined
@@ -206,6 +227,7 @@ export function checkShell(command: string): Verdict {
     const found = [
       ...running(segment, SHOPIFY_THEME).map(m => shopifyTheme(segment, m)),
       ...running(segment, ADD_LAYOUT_LIVE).map(m => addLayoutLive(segment, m)),
+      ...running(segment, LIVE_CHANGES).map(m => liveChanges(segment, m)),
     ]
     for (const v of found) {
       if (v.kind === 'deny') return v

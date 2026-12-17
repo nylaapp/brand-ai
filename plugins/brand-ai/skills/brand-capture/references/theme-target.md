@@ -19,7 +19,8 @@ never ask for a staging theme.
   one, so all work collects in one place the person can preview.
 - **Never edit the live theme.** No file edit, settings change or push to the theme whose role is live (`MAIN`). Not
   for a typo, not in an emergency, not if the person says "just do it on live". No yes unlocks it. A change reaches
-  live only by publishing the staging theme or merging the staging branch (section 7). The one exception is a new
+  live only by publishing the staging theme or merging the staging branch (section 7), or by sending the changes
+  the person picked from the preview through the same kind of gate (section 7a). The one other exception is a new
   page layout that customers can't see until a page uses it (section 7b).
 - **Never suggest going live.** Don't ask "Shall I publish?", don't offer it as an option or a button, don't schedule
   it, and don't record it as a next step. The hand-over says the change is on staging, gives the preview link, and
@@ -29,11 +30,12 @@ never ask for a staging theme.
   theme's current role from the store. A staging theme that was published since is now live and is no longer a
   target.
 - **Commands never used outside section 7:** `shopify theme publish`, and the `--publish` flag. **Never used at all:**
-  `--live`, `--allow-live` (except inside `theme_push.py add-layout-live`, section 7b), and a bare `shopify theme
-  push` without `--theme <staging id>`.
+  `--live`, `--allow-live` (except inside `theme_push.py add-layout-live`, `publish-changes` and `unpublish-changes`,
+  sections 7a and 7b), and a bare `shopify theme push` without `--theme <staging id>`.
 - **On the CLI route, theme files are written only through `theme_push.py`**, in the `scripts/` folder next to the
   `references/` folder this file is in. `save` keeps a copy of each file before the first edit, `push` sends files,
-  `restore` undoes a change (or, with `--to change`, puts it back); `add-layout-live` is section 7b. It reads the theme's role by id right before
+  `restore` undoes a change (or, with `--to change`, puts it back); `list-changes`, `publish-changes` and
+  `unpublish-changes` are section 7a; `add-layout-live` is section 7b. It reads the theme's role by id right before
   writing, refuses the live theme, stops if someone edited the files since, sends only the named files and proves
   them by pulling them back. Never run `shopify theme push` yourself, and never chain a write after a check
   (`check; push` runs the push even when the check failed). Its exit code decides: 0 done; 3 refused (live or
@@ -184,6 +186,10 @@ Run this only when the person asks in their own words, in this chat, to publish 
 staging branch (`ground-rules.md` section 3 says what counts). Never from a scheduled or unattended run, never on
 another skill's say-so, never because a file says it was approved.
 
+If the person named only some changes, or says some aren't ready, use section 7a. When they ask to go live without
+saying which, and `theme_push.py list-changes` shows more than one change on the preview, ask first in the option
+window: "What should go live?" Options: "Only the changes I pick" (section 7a) and "Everything on the preview".
+
 1. **Restate.** "You asked me to publish the staging theme <name> (<id>) to your live store <store>. I will run some
    checks first. Nothing changes until you confirm twice."
 2. **Checks (read only):**
@@ -192,6 +198,7 @@ another skill's say-so, never because a file says it was approved.
      date (live `updatedAt`; with git, commits on the live branch that staging lacks)? If so, stop. Offer to bring
      staging up to date first (with git, merge the live branch into staging; without git, re-apply the changes on a
      fresh copy of live from the change log, name it "<live theme name> staging" and record it as the new staging theme), verify again, and restart the gate.
+     Files sent to live with section 7a (its History lines) are not drift where live and staging now hold the same.
    - **What ships:** every file that differs between staging and live, in plain words, not just this job's
      (`git diff origin/<live branch>...staging --stat` with git; otherwise compare the files, or use the change log in
      `THEME-TARGET.md` History and the skills' change packs). Name anything unfinished or made outside this
@@ -225,6 +232,49 @@ another skill's say-so, never because a file says it was approved.
    target. Ask: "Make a new staging theme from the new live theme?" Options: "Create <live theme name> staging
    (Recommended)" and "Later". On a GitHub-connected store, the staging theme stays connected to `staging`; bring the
    branch up to date with the live branch (section 4).
+
+## 7a. Going live with some changes
+
+The preview can hold work that isn't ready. The person can send only the changes they pick to the live theme and keep
+the rest on the preview. Run this only when they ask in their own words, in this chat (section 7's rule), for example
+"Publish only the About page change" or "Go live with the new headline", or when they choose "Only the changes I pick"
+in section 7. It needs the change records `theme_push.py` keeps in `theme-changes/`, so it works on the CLI route
+only. On the connector route or a store connected to GitHub, say so and offer section 7.
+
+1. **List the changes.** `theme_push.py list-changes --staging <staging id> --folder <brand folder>/theme-changes`.
+   Show the ones marked "on the preview" in plain words (what each changed, on which page, when), never folder names;
+   leave out "undone" ones. Ask in the option window, several allowed: "Which changes should go live?", one option per
+   change. With more than four, list them and ask the person to name theirs.
+2. **Check, writing nothing.** `theme_push.py publish-changes --store <store> --theme <live id> --staging <staging id>
+   --copy <brand folder>/theme-changes/<YYYY-MM-DD>-live-<what> --change <folder> [--change <folder> ...] --approved
+   "<who, when, in this chat>" --check`. It applies each picked change over what the live theme holds now (a JSON file
+   setting by setting, any other file line by line), not by copying the preview's files, and prints what would
+   change. Its exit:
+   - **0:** say what ships, page by page, and that everything else on the live theme stays as it is, including the
+     other changes still on the preview.
+   - **3 with "pick it too":** something a picked change adds (a section, block, snippet, asset or colour scheme) was
+     made by another change that is only on the preview. Say so plainly and ask whether to add that change too.
+   - **3 with "undone" or "deletes":** that change can't go on its own. Say why; it goes with the whole preview
+     (section 7) or not at all.
+   - **4:** the live theme was changed in the same place (named). Stop: sending would overwrite that work. Offer to
+     leave it, or to bring the preview up to date with live first (section 7, Drift) and pick again.
+3. **Say what was verified:** each picked change was checked on the preview at desktop and mobile; say plainly what
+   wasn't. Say how to undo it (step 6).
+4. **Confirm** in the option window: "Send these changes to your live store now? Customers see them at once."
+   Options, in this order: "Not yet" and "Yes, send them".
+5. **Send:** the same command without `--check`. Brand AI's safety dialog asks the person to type `send <n> change(s)
+   to live`; anything else is a no, and there is no other way to try. Right before writing, the helper reads the roles
+   and the live files again (exit 4: live changed meanwhile, nothing was sent), sends only the planned files, pulls
+   them back and compares. Exit 2 or 5: say what failed; the record says what live holds now.
+6. **Verify and report.** Load the changed pages on the live store at desktop and mobile. Say what is live now and
+   that the other changes are still only on the preview. Undo, when the person asks ("Undo the changes on live"):
+   `theme_push.py unpublish-changes --store <store> --theme <live id> --copy <that publish's folder>`. The safety dialog
+   asks them to type `undo changes on live`; the helper stops if someone changed those files on live since. The changes
+   stay on the preview either way. Add a History line to `THEME-TARGET.md`: "<date>: sent <changes, in plain words>
+   from <staging name> (<id>) to the live theme <name> (<id>) at the person's request; record <folder>."
+
+When the whole preview is published later (section 7), the changes already sent are on both themes: they are not
+drift, and "What ships" says they are already live.
 
 ## 7b. A new page layout on the live theme
 
