@@ -137,7 +137,7 @@ test('a preset runs, shows its work, then the preview link and what is next', as
   expect(sent).toEqual(['Make a page for the winter gift guide. When it is done, give me the preview link.'])
 
   // working
-  await $.tool.call({ tool: 'Bash', command: 'shopify theme push', description: 'Pushing the page to the staging theme' })
+  await $.tool.call({ tool: 'Bash', command: 'python scripts/theme_push.py push --store example.myshopify.com --theme 200 --copy theme-changes/2026-12-17-landing --from theme --only templates/page.landing.json', description: 'Pushing the page to the staging theme' })
   expect((await alts(ui))[1]).toBe('Working on Build an on-brand landing page: Pushing the page to the staging theme')
 
   // done

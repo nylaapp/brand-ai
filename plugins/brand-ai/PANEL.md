@@ -45,6 +45,15 @@ macOS, `wl-copy` or `xclip` on Linux).
 - Brand files are found in the working folder, in the folder `BRAND-HOME.md` names, or under `~/.brand-ai/brands/`
   (`%USERPROFILE%\.brand-ai\brands\` on Windows; `BRAND_AI_HOME` overrides it).
 
+## The live-theme guard
+
+`hooks/live-guard.ts`, registered first in `register.tsx`, enforces `theme-target.md` in code for every tool call in
+the session, panel or not: no direct `shopify theme push`, no `--allow-live`/`--live` writes, no connector write
+without reading the theme's role from the store first (the live theme, or a role it can't read, is refused), and
+publish, delete and `add-layout-live` only after the person types the phrase its dialog shows. Every hook fails
+closed. Its tests are `tests/live-guard.test.ts`. It reads the command as written: a script file run by name, or a
+command assembled at run time, is not read, so it stops accidents, not a determined person.
+
 ## Develop
 
 ```bash

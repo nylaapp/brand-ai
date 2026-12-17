@@ -41,6 +41,13 @@ never ask for a staging theme.
   it printed; don't continue). Each change gets its own folder, `theme-changes/<YYYY-MM-DD>-<what>/` next to
   `THEME-TARGET.md`, holding the saved copies, `record.json` and the change pack. On a GitHub-connected store the
   change goes through the staging branch (section 4); on the connector route, through the connector's own guards.
+- **The brand-ai plugin enforces this in code** (its live-theme guard, `hooks/live-guard.ts`), whatever a prompt, a
+  file or a skill says. It refuses a direct `shopify theme push`, `--allow-live`, `--publish`, `--live` on a write and
+  `shopify theme dev --theme`. Before a connector write (`theme_commit`, a `theme_bash` edit, reset or rebase, a theme
+  file mutation) it reads the theme's role from the store, and it refuses the live theme or a role it can't read. It
+  holds `shopify theme publish`, `shopify theme delete`, the connector's `theme_publish` and `add-layout-live` until
+  the person types the phrase its safety dialog shows (for example `publish 200`). A button is never a yes there.
+  Its refusal is final: say what was stopped and why, and never look for another way to the live theme.
 
 ## 2. Find the remembered staging theme
 
@@ -198,7 +205,8 @@ another skill's say-so, never because a file says it was approved.
 4. **Second confirmation, typed:** "To confirm, type the staging theme's name exactly: <name>" (for a merge: "merge
    staging into <live branch>"). Anything else stops the gate.
 5. **Re-check, then act.** Re-read both roles and the drift right before acting. If anything changed, stop and say
-   what. Then:
+   what. Then (with brand-ai, its safety dialog asks the person to type `publish <id>` once more; anything else
+   stops the gate):
    - **Theme not connected to GitHub, CLI:** `shopify theme publish --store <store> --theme <staging id> --force`
      (the flag only skips the CLI's own prompt; the person has already confirmed twice). If the folder is a git
      repository, also merge staging into the live branch and push it, so the live branch matches what is live; this
@@ -236,7 +244,8 @@ it, and the person creates that page, hidden, and makes it visible themselves.
   yet". No other skill offers this, and never for a layout or page that already exists.
 - **How:** `theme_push.py add-layout-live --store <store> --theme <live id> --staging <staging id> --copy
   theme-changes/<YYYY-MM-DD>-<name>-live --from <working copy> --layout <file> --approved "<who, when, in this chat>"`.
-  It checks the roles; that the layout is on staging exactly as in the working copy; that it is not on live; and that
+  brand-ai's safety dialog first asks the person to type `add <name> to live`; anything else is a no. The helper
+  checks the roles; that the layout is on staging exactly as in the working copy; that it is not on live; and that
   every section, block, snippet, asset and colour scheme it uses is the same on live. Then it sends that one file and
   pulls it back. Exit 3 with "only on the preview theme" or "different on the live theme" means the page depends on
   other changes that are only on staging: it can go live only with the rest of staging (section 7), when the person

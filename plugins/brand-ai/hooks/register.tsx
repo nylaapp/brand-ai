@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { CaptureRun, FormValues, Milestones, ShownResult, TaskRun } from '../types'
+import { registerLiveGuard } from './live-guard'
 
 const PANE = 'brand-ai'
 const TITLE = 'Brand AI'
@@ -1058,6 +1059,9 @@ async function markMilestone($: any, folder: string, id: string) {
 }
 
 export const register: Register = on => {
+  // First: no tool call writes to, publishes or deletes a store's live theme without a person's yes (live-guard.ts).
+  registerLiveGuard(on)
+
   on('session.start', async ($, e, next) => {
     const ran = await next(e)
     try {

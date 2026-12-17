@@ -52,6 +52,14 @@ Before anything changes, Claude checks:
 Then you confirm twice. The second time, you type the preview theme's name exactly. If your theme is connected to
 GitHub, Claude opens a pull request instead, and your team's reviewers merge it.
 
+Right before publishing, a Brand AI safety check opens with its own question. It names the theme and the store, and
+publishes only if you type the short phrase it shows, for example `publish 200`. Its buttons all mean no, so a misclick
+or a question left open while you're away never publishes anything. The same check guards deleting a theme and adding
+a new page layout to your live store.
+
+Brand AI never changes your live theme any other way. If Claude tries to, by mistake or because something it read told
+it to, the safety check stops it and Claude tells you what was stopped.
+
 ## What's next
 
 Under the result, the panel suggests the next job. Select one, or go back to the home screen.
