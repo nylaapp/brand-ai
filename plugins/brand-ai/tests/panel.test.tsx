@@ -30,11 +30,14 @@ const key = (p: string) => p.replace(/\\/g, '/').replace(/^[A-Za-z]:(?=\/)/, '')
 /** The plugin's store across sessions: every write bumps the version, and a write made with an old version is refused. */
 type FakeStore = { data: Record<string, unknown>; version: number }
 
+/** Files read from the fake disk so far, across the test. */
+let diskReads = 0
+
 /** A computer whose files are `disk` (absolute paths), with the central brands folder listing `dirs`. */
 function computer(on: any, disk: Record<string, string>, dirs: string[] = [], saved?: Record<string, string[]>, store: FakeStore = { data: { milestones: saved }, version: 1 }, guides: string = GUIDES) {
   const env: Record<string, string> = { HOME: '/Users/test', PWD: '/work', BRAND_AI_GUIDES_URL: guides }
   on('env.get', (_: unknown, e: { name: string }) => ({ value: env[e.name] || undefined }))
-  on('fs.read', (_: unknown, e: { path: string }) => (key(e.path) in disk ? { value: disk[key(e.path)] } : { deny: 'ENOENT: ' + e.path }))
+  on('fs.read', (_: unknown, e: { path: string }) => (diskReads++, key(e.path) in disk ? { value: disk[key(e.path)] } : { deny: 'ENOENT: ' + e.path }))
   on('fs.stat', (_: unknown, e: { path: string }) => (key(e.path) in disk ? { value: { kind: 'file', size: 10, mtimeMs: Date.UTC(2026, 10, 9), isLink: false } } : { deny: 'ENOENT: ' + e.path }))
   on('fs.list', (_: unknown, e: { path: string }) => (key(e.path) === CENTRAL ? { value: dirs.map(name => ({ name, kind: 'dir', size: 0, mtimeMs: 0, isLink: false })) } : { deny: 'ENOENT: ' + e.path }))
   on('fs.exists', () => ({ value: false }))
@@ -832,5 +835,81 @@ test('Change a page says where a document or a screenshot goes', async ($, on) =
   await ui.select({ key: 'door-pick', value: 'page' })
   await ui.press({ key: 'open-page-change' })
   expect(await texts(ui)).toContain('Have a document or a screenshot with the changes? Drop it in the chat and say which page it is for.')
+  await ui.unmount()
+})
+
+test('typing in a field never draws older text back under the cursor', async ($, on) => {
+  computer(on, {})
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'w-go' })
+  const drawn = async () => (await ui.find({ type: 'Input', key: 'q-site' }))?.props.value
+  // Each keystroke saves and redraws; the field keeps the text it appeared with, so the typing is never replaced
+  for (const text of ['a', 'ay', 'aya', 'ayaskin', 'ayaskin.com']) {
+    await ui.input({ key: 'q-site', text, kind: 'change' })
+    expect(await drawn()).toBe('')
+  }
+  await ui.input({ key: 'q-site', text: 'ayaskin.com', kind: 'submit' })
+  expect((await alts(ui))[1]).toMatch(/question 2 of 7/)
+  await ui.press({ key: 'q-back' })                                      // back again: the field starts from what was typed
+  expect(await drawn()).toBe('ayaskin.com')
+  await ui.input({ key: 'q-site', text: 'ayaskin.co', kind: 'change' })  // deleting a letter: still not drawn back
+  expect(await drawn()).toBe('ayaskin.com')
+  await ui.unmount()
+})
+
+test('the search and the door forms keep the typing too, and still update as she types', async ($, on) => {
+  const sent = capturedBefore(on)
+  on('tool.call', () => ({ result: { stdout: 'ok' } }))
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'all-skills' })
+  await ui.input({ key: 'search', text: 'blo', kind: 'change' })
+  await ui.input({ key: 'search', text: 'blog', kind: 'change' })
+  expect((await ui.find({ type: 'Input', key: 'search' }))?.props.value).toBe('')
+  expect((await ui.find({ type: 'Text', text: /match/ }))?.text).toMatch(/^\d+ match(es)?$/)   // the list follows the typing
+  await ui.input({ key: 'search', text: '', kind: 'change' })
+  await ui.select({ key: 'door-pick', value: 'page' })
+  await ui.press({ key: 'open-page-tighten' })
+  await ui.input({ key: 'page-tighten.page', text: 'the home', kind: 'change' })
+  await ui.input({ key: 'page-tighten.page', text: 'the homepage', kind: 'change' })
+  expect((await ui.find({ type: 'Input', key: 'page-tighten.page' }))?.props.value).toBe('')
+  expect(await ui.find({ type: 'Text', text: 'Tighten up the homepage.' })).toBeTruthy()   // the preview follows the typing
+  await ui.press({ key: 'run-page-tighten' })
+  expect(sent).toEqual(['Tighten up the homepage.'])
+  await ui.unmount()
+})
+
+test('typing reads no files: a keystroke redraws from the brand files read just before', async ($, on) => {
+  capturedBefore(on)
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Input', key: 'pf-landing' })).toBeTruthy()
+  const before = diskReads
+  for (const text of ['t', 'th', 'the', 'the w', 'the winter']) await ui.input({ key: 'pf-landing', text, kind: 'change' })
+  expect(diskReads).toBe(before)
+  expect((await ui.find({ type: 'Input', key: 'pf-landing' }))?.props.value).toBe('')
+  await ui.unmount()
+})
+
+test('a long question help is shown whole on its card', async ($, on) => {
+  computer(on, {})
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'w-go' })
+  await ui.input({ key: 'q-site', text: 'ayaskin.com', kind: 'submit' })
+  await ui.press({ key: 'q-skip' })
+  const card = (await ui.findAll({ type: 'Svg' })).map((n: any) => n.props).find((p: any) => String(p.alt).includes('question 3 of 7'))
+  expect(card?.source).toContain('make one.')
+  expect(card?.source).not.toContain('…')
+  await ui.unmount()
+})
+
+test('on a narrow terminal the questions draw as text with their help, and typing is kept there too', async ($, on) => {
+  computer(on, {})
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: { ...PANE.props, bodyColumns: 28 } })
+  await ui.press({ key: 'w-go' })
+  expect((await ui.find({ type: 'Text', text: /^BRAND CAPTURE/ }))?.text).toBe('BRAND CAPTURE · QUESTION 1 OF 7')
+  expect((await ui.find({ type: 'Text', text: /Claude reads its public pages/ }))?.text).toBe('Your store or website address. Claude reads its public pages.')
+  await ui.input({ key: 'q-site', text: 'aya', kind: 'change' })
+  expect((await ui.find({ type: 'Input', key: 'q-site' }))?.props.value).toBe('')
   await ui.unmount()
 })

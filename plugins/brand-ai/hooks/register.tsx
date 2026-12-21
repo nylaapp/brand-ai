@@ -32,6 +32,24 @@ const shown = atom({ plugin: 'brand-ai', key: 'shown' } as const, NO_SHOWN, { sh
 
 const BRAND_FILES = ['BRAND.md', 'BRAND-VOICE.md', 'design.md', 'COMPETITORS.md', 'BRAND-QUESTIONS.md', 'BRAND-REQUESTS.md', 'BRAND-HOME.md', 'BRAND.html']
 
+// ---------------------------------------------------------------- text fields
+
+/**
+ * The text each field on screen was first drawn with. A field shows the person's own typing until the hook draws a
+ * different value, and every keystroke saves the text and redraws the pane. A redraw that landed a keystroke late
+ * would draw older text back into the field under the caret: letters out of order, the cursor jumping on its own.
+ * So a field keeps drawing this first value for as long as it stays on screen, whatever the typing saved since. A
+ * finished drawing that no longer has the field drops its entry, so a field that comes back (Back to an earlier
+ * question) starts from what was saved. To change the text of a field on screen, draw it under a new key.
+ */
+const fieldSeeds = new Map<string, string>()
+
+/** When the person last typed in a field, and the brand files as last read from disk (see `brandNow`). */
+let typedAt = 0
+let lastRead: { sig: string; brands: { folder: string; name: string }[]; folder: string; brand: BrandInfo | null } | null = null
+/** How long after a keystroke a redraw reuses the brand files read before it, instead of reading them again. */
+const TYPING_MS = 2000
+
 // ---------------------------------------------------------------- the catalog
 
 type Field =
@@ -690,7 +708,7 @@ function welcomeSvg(): string {
 }
 
 function questionSvg(i: number, n: number, title: string, help: string): string {
-  const t = wrap(title, 30, 2), h = wrap(help, 52, 2)
+  const t = wrap(title, 30, 2), h = wrap(help, 52, 3)
   const H = 116 + (t.length - 1) * 24 + 4 + h.length * 15 + 18
   const dots = Array.from({ length: n }, (_, k) => `<rect x="${20 + k * 22}" y="22" width="16" height="5" rx="2.5" fill="${k < i ? GREEN : k === i ? BLUE : LINE}"/>`).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 ${H}">
@@ -747,17 +765,17 @@ function filesSvg(b: BrandInfo): string {
 function tileSvg(icon: string, title: string, desc: string, state: 'done' | 'selected' | 'idle', isRecommended: boolean): string {
   const d = wrap(desc, 46, 2), H = 58 + d.length * 14
   const border = state === 'selected' ? `stroke="url(#tb)" stroke-width="2"` : `stroke="${LINE}"`
-  const pill = state === 'done'
-    ? `<rect x="${360 - 20 - 56}" y="16" width="56" height="20" rx="10" fill="#e2f4ee"/><text x="${360 - 48}" y="30" text-anchor="middle" ${FONT} font-size="10" font-weight="700" fill="${GREEN}">✓ Done</text>`
-    : ''
+  // The label over the title (Done or Recommended) sits on its own line, so a long title never runs under it.
+  const label = state === 'done'
+    ? `<text x="70" y="25" ${FONT} font-size="8.5" font-weight="700" letter-spacing="1.1" fill="${GREEN}">✓ DONE</text>`
+    : isRecommended ? `<text x="70" y="25" ${FONT} font-size="8.5" font-weight="700" letter-spacing="1.1" fill="${BLUE}">RECOMMENDED</text>` : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 ${H}">
   <defs><linearGradient id="tb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${BLUE}"/><stop offset="1" stop-color="${GREEN}"/></linearGradient></defs>
   <rect x="1" y="1" width="358" height="${H - 2}" rx="15" fill="#ffffff" ${border}/>
   ${iconSvg(icon, 18, 16)}
-  ${isRecommended && state !== 'done' ? `<text x="70" y="25" ${FONT} font-size="8.5" font-weight="700" letter-spacing="1.1" fill="${BLUE}">RECOMMENDED</text>` : ''}
-  <text x="70" y="${isRecommended && state !== 'done' ? 41 : 34}" ${FONT} font-size="13" font-weight="700" fill="${state === 'done' ? MUTE : INK}">${esc(clip(title, 32))}</text>
-  ${lines(d, 70, isRecommended && state !== 'done' ? 56 : 50, 14, `font-size="10.5" fill="${MUTE}"`)}
-  ${pill}
+  ${label}
+  <text x="70" y="${label ? 41 : 34}" ${FONT} font-size="13" font-weight="700" fill="${state === 'done' ? MUTE : INK}">${esc(clip(title, 36))}</text>
+  ${lines(d, 70, label ? 56 : 50, 14, `font-size="10.5" fill="${MUTE}"`)}
 </svg>`
 }
 
@@ -1268,8 +1286,12 @@ export const register: Register = on => {
     const chosen = await read($, home)
     const r = await read($, run)
     const t = await read($, task)
-    const brands = await findBrands($, [chosen === NEW_BRAND ? '' : chosen, r.folder])
-    const folder = await currentFolder($)
+    // A redraw from typing reads nothing from disk: the brand files as read just before do, unless something else moved
+    // (a file Claude wrote, another brand, another screen). Reading them on every keystroke made typing lag.
+    const sig = JSON.stringify([await read($, tick), chosen, r.folder, r.isActive, r.written.length, t.isActive, t.endedAt, await read($, stage), await read($, milestones)])
+    const reuse = lastRead && lastRead.sig === sig && Date.now() - typedAt < TYPING_MS ? lastRead : null
+    const brands = reuse ? reuse.brands : await findBrands($, [chosen === NEW_BRAND ? '' : chosen, r.folder])
+    const folder = reuse ? reuse.folder : await currentFolder($)
     const reached = new Set((await read($, milestones))[folder] ?? [])   // only work done through Brand AI counts
     const score = scoreOf(reached)
     let screen = await read($, stage)
@@ -1281,7 +1303,16 @@ export const register: Register = on => {
     const all = await read($, values)
     const pics = await read($, thumbs)
     const setVal = (form: string, field: string) => async (val: string) => { await update($, values, x => ({ ...x, [form]: { ...(x[form] ?? {}), [field]: val } })) }
-    const brand = folder ? await loadBrand($, folder) : null
+    // Every text field: `value` is what it first appeared with (fieldSeeds), and a keystroke is marked as typing.
+    const drawn = new Set<string>()
+    const seed = (key: string, saved: string) => {
+      drawn.add(key)
+      if (!fieldSeeds.has(key)) fieldSeeds.set(key, saved)
+      return fieldSeeds.get(key) ?? saved
+    }
+    const typing = (save: (val: string) => Promise<void>) => async (val: string) => { typedAt = Date.now(); await save(val) }
+    const brand = reuse ? reuse.brand : folder ? await loadBrand($, folder) : null
+    lastRead = { sig, brands, folder, brand }
     const siteUrl = brand?.site ? 'https://' + brand.site.replace(/\/$/, '') + '/' : ''
     if (Svg && siteUrl && !pics[siteUrl]) void takeThumb($, siteUrl)
     if (Svg && t.preview && !pics[t.preview]) void takeThumb($, t.preview)
@@ -1296,7 +1327,10 @@ export const register: Register = on => {
     // once the guides have an address.
     let guides = GUIDES_URL
     try { guides = String((await $.env.get('BRAND_AI_GUIDES_URL')) ?? '').trim().replace(/\/+$/, '') || GUIDES_URL } catch { /* no environment */ }
-    const frame = (body: unknown, help: string) => (
+    const frame = (body: unknown, help: string) => {
+      // The screen is built: a field it no longer has starts from what was saved when it comes back.
+      for (const k of [...fieldSeeds.keys()]) if (!drawn.has(k)) fieldSeeds.delete(k)
+      return (
       <Box flexDirection="column" gap={1} paddingX={1}>
         {top}
         {guides
@@ -1306,7 +1340,8 @@ export const register: Register = on => {
           : null}
         {body}
       </Box>
-    )
+      )
+    }
 
     // ---- open items: one button wherever the person looks next, and one message for every answer typed
     const openCount = brand?.open.length ?? 0
@@ -1353,8 +1388,8 @@ export const register: Register = on => {
                 {!Svg && <Text dimColor>{p.desc}</Text>}
                 {/* One Run per quick start: a field's own submit button when it has a field, else a button */}
                 {isSel && p.field && (
-                  <Input key={'pf-' + p.id} label={p.field.label} placeholder={p.field.placeholder} value={pv[p.id] ?? ''} submitLabel={isDone ? 'Run again' : 'Run'}
-                    onInput={setVal('preset', p.id)} onSubmit={async (v: string) => { await setVal('preset', p.id)(v); await start(p, v)() }} />
+                  <Input key={'pf-' + p.id} label={p.field.label} placeholder={p.field.placeholder} value={seed('pf-' + p.id, pv[p.id] ?? '')} submitLabel={isDone ? 'Run again' : 'Run'}
+                    onInput={typing(setVal('preset', p.id))} onSubmit={async (v: string) => { await setVal('preset', p.id)(v); await start(p, v)() }} />
                 )}
                 {isSel
                   ? (p.field ? null : <Button key={'go-' + p.id} label={isDone ? 'Run again' : 'Run'} variant="primary" onPress={start(p)} />)
@@ -1444,8 +1479,8 @@ export const register: Register = on => {
           {Svg ? <Svg source={questionSvg(i, QUESTIONS.length, q.title, q.help)} alt={`Brand capture, question ${i + 1} of ${QUESTIONS.length}: ${q.title}`} /> : <Text bold>{`BRAND CAPTURE · QUESTION ${i + 1} OF ${QUESTIONS.length}`}</Text>}
           {!Svg && <Text bold>{q.title}</Text>}
           {!Svg && <Text dimColor>{q.help}</Text>}
-          <Input key={'q-' + q.id} placeholder={q.placeholder} value={val} submitLabel={last ? 'Start brand capture' : 'Next'} autoFocus
-            onInput={setVal('capture', q.id)} onSubmit={nextQ} />
+          <Input key={'q-' + q.id} placeholder={q.placeholder} value={seed('q-' + q.id, val)} submitLabel={last ? 'Start brand capture' : 'Next'} autoFocus
+            onInput={typing(setVal('capture', q.id))} onSubmit={nextQ} />
           {row('q-actions', [
             !q.required ? <Button key="q-skip" label="Skip" variant="secondary" onPress={async () => { if (last) await startCapture(); else await update($, qi, n => n + 1) }} /> : null,
             i > 0 ? <Button key="q-back" label="Back" variant="secondary" onPress={async () => { await update($, qi, n => Math.max(0, n - 1)) }} /> : null,
@@ -1627,8 +1662,8 @@ export const register: Register = on => {
                 {i.choices.map((c, n) => <Text key={`oc-${i.key}-${n}`}>{clip(c, 200)}</Text>)}
                 <Input key={'oa-' + i.key}
                   placeholder={i.who === 'change' ? 'Yes to apply it, or what to do instead' : i.key === 'design' ? 'Approve, or what to change' : i.choices.length ? 'Your answer, for example B' : 'Your answer'}
-                  value={typed[i.key] ?? ''} submitLabel={count > 1 ? `Send ${count} answers` : 'Send'}
-                  onInput={setVal('open', i.key)}
+                  value={seed('oa-' + i.key, typed[i.key] ?? '')} submitLabel={count > 1 ? `Send ${count} answers` : 'Send'}
+                  onInput={typing(setVal('open', i.key))}
                   onSubmit={async (v: string) => {
                     if (!v.trim()) { toast('Type an answer first.'); return }
                     await setVal('open', i.key)(v)
@@ -1650,7 +1685,7 @@ export const register: Register = on => {
       const isSearching = !!(await read($, query)).trim()
       const tabId = await read($, group)
       const door = form ? GROUPS.find(g => g.id === form.group) : isSearching ? undefined : GROUPS.find(g => g.id === tabId) ?? GROUPS[0]
-      return frame(await allSkills($, els, all, setVal, toast, submit, go), helpPage('skills', door ? anchorOf(door.label) : ''))
+      return frame(await allSkills($, els, all, setVal, seed, typing, toast, submit, go), helpPage('skills', door ? anchorOf(door.label) : ''))
     }
 
     // presets: home once a brand exists
@@ -1680,7 +1715,7 @@ export const register: Register = on => {
 }
 
 /** The doors and helpers as short forms, reached from "All doors and helpers". */
-async function allSkills($: any, els: Record<string, any>, all: FormValues, setVal: (f: string, k: string) => (v: string) => Promise<void>, toast: (t: string) => void, submit: (t: string) => Promise<void>, go: (s: string) => () => Promise<void>) {
+async function allSkills($: any, els: Record<string, any>, all: FormValues, setVal: (f: string, k: string) => (v: string) => Promise<void>, seed: (key: string, saved: string) => string, typing: (save: (v: string) => Promise<void>) => (v: string) => Promise<void>, toast: (t: string) => void, submit: (t: string) => Promise<void>, go: (s: string) => () => Promise<void>) {
   const { Box, Text, Button, Input, Select } = els
   const savedTab = await read($, group)
   const tab = GROUPS.some(g => g.id === savedTab) ? savedTab : GROUPS[0].id   // a value from an older version falls back to the first door
@@ -1700,7 +1735,7 @@ async function allSkills($: any, els: Record<string, any>, all: FormValues, setV
         <Text dimColor>{`Answered by ${skill.via}.`}</Text>
         {skill.fields.map(f => f.kind === 'select'
           ? <Select key={`${skill.id}.${f.id}`} label={f.label} options={f.options.map(o => ({ value: o, label: o }))} value={filled[f.id]} onSelect={setVal(skill.id, f.id)} />
-          : <Input key={`${skill.id}.${f.id}`} label={f.label} placeholder={f.placeholder} value={v[f.id] ?? ''} rows={f.rows} submitLabel="save" onInput={setVal(skill.id, f.id)} onSubmit={setVal(skill.id, f.id)} />)}
+          : <Input key={`${skill.id}.${f.id}`} label={f.label} placeholder={f.placeholder} value={seed(`${skill.id}.${f.id}`, v[f.id] ?? '')} rows={f.rows} submitLabel="save" onInput={typing(setVal(skill.id, f.id))} onSubmit={setVal(skill.id, f.id)} />)}
         {skill.note ? <Text key={'note-' + skill.id}>{skill.note}</Text> : null}
         <Text dimColor>{preview ? 'Claude will be asked:' : `Needs: ${gaps.join(', ')}`}</Text>
         {preview ? <Text italic>{preview}</Text> : null}
@@ -1717,7 +1752,7 @@ async function allSkills($: any, els: Record<string, any>, all: FormValues, setV
   return (
     <Box key="skills" flexDirection="column" gap={1}>
       <Button key="back-home" label="← Back" variant="secondary" onPress={go('presets')} />
-      <Input key="search" placeholder="Search: blog, speed, sale…" value={q} submitLabel="search" onInput={async (val: string) => { await update($, query, () => val) }} onSubmit={async (val: string) => { await update($, query, () => val) }} />
+      <Input key="search" placeholder="Search: blog, speed, sale…" value={seed('search', q)} submitLabel="search" onInput={typing(async (val: string) => { await update($, query, () => val) })} onSubmit={async (val: string) => { await update($, query, () => val) }} />
       {/* One dropdown for the doors and the helpers: closed, it names the one shown; open, it lists the rest */}
       {!q.trim()
         ? <Select key="door-pick" options={GROUPS.map(g => ({ value: g.id, label: g.label }))} value={tab} onSelect={async (id: string) => { await update($, group, () => id) }} />

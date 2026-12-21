@@ -65,3 +65,10 @@ claude --plugin-dir plugins/brand-ai
 
 The tests fake the disk with POSIX paths; on Windows the engine hands fs hooks `C:\...` paths, so the test's `key()`
 helper reads both.
+
+Text fields: every `Input` takes its `value` through `seed(key, saved)` and its `onInput` through `typing(...)`. A
+field shows the person's typing until the hook draws a different value, and each keystroke saves and redraws the pane,
+so a field that drew the saved text would get older text back under the caret whenever a redraw landed a keystroke
+late (letters out of order, the cursor jumping). The seed is the text the field appeared with and stays until a
+finished screen no longer has the field. To change what a field on screen holds, draw it under a new key. A redraw
+within two seconds of a keystroke reuses the brand files read just before, unless something else changed.
