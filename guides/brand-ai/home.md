@@ -31,12 +31,14 @@ The card marked **Recommended** is the door with the most work left to do for yo
 
 ## Quick starts
 
-The five most common jobs, one click each:
+The six most common jobs, one click each:
 
 - **Apply my brand to the theme**: runs straight away.
 - **Build an on-brand landing page**: say what the page is for, then select **Run**.
 - **Audit a page**: say which page (the homepage if you leave it empty), then select **Run**.
 - **Write a blog post**: give the topic, then select **Run**.
+- **Find old info on the site**: type what is out of date, for example an old address, then select **Run**. Claude
+  reads every page of the site and lists where it still appears and where each one is fixed. Nothing changes.
 - **Plan a campaign**: describe it in one sentence, for example "a Black Friday sale, 25% off sitewide".
 
 Select **Run this** to pick one. If it needs a detail, a field opens with its own **Run** button. Pressing Enter does the

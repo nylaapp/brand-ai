@@ -18,6 +18,9 @@ Source: https://github.com/nylaapp/brand-ai
 ## 1. Where you are
 
 - You cannot run commands (a plain chat)? Say so in one line, give the steps in section 8, and stop.
+- You run on Claude's servers, not the person's computer (Claude in a web browser, or a cloud environment: the working
+  folder is not on their computer)? Say in one line that what is installed here doesn't reach their computer and
+  files saved here aren't kept there, give the steps in section 8, and stop.
 - Note the system with `uname -s`: `Darwin` is mac, `Linux` is linux, anything else is windows.
 - Note `ran_in`: `claude-code` if `claude --version` works, otherwise `cowork`.
 
@@ -79,8 +82,9 @@ Shopify CLI is a free Shopify tool that lets me work on a draft copy of your sit
 page checker, runs in. Then send one message.
 
 **Downloads the person clicks through** (only what is missing and has no command below):
-1. **Node.js:** https://nodejs.org, download the **LTS** version, open it and click through. A Mac may ask for the
-   computer password: they type it.
+1. **Node.js:** https://nodejs.org, download the **LTS** version (on a Mac, the **macOS Installer**), open it and
+   select **Continue** until **Install**. A Mac asks for the computer password: they type it. At the end, if it offers
+   to move the installer to the Trash, **Move to Trash** is fine.
 2. **Python, on Windows:** https://www.python.org/downloads/, and tick **Add python.exe to PATH** on the first screen.
    **On a Mac without Homebrew:** if the Mac offers to install the "command line developer tools", click **Install**.
 3. **Chrome:** https://www.google.com/chrome
@@ -116,8 +120,9 @@ Claude app, start a new task, and say 'Set up Brand AI' again. I will continue w
 One numbered list, for what is missing. Never sign in for the person.
 
 - **Shopify CLI** (`shopify theme list --store <store>.myshopify.com`): 1. A Shopify page opens (if not, open the link
-  shown). 2. Check that its code matches the code shown here. 3. Sign in with your own Shopify login and click
-  **Confirm**. If it says there is no access, the store owner turns on **Themes** for the account under **Settings**,
+  shown). 2. Check that its code matches the code shown here. 3. Sign in with your own Shopify login, the way you
+  usually do: a passkey, a code from your phone, or your password. 4. Click **Confirm**, then close the tab. 5. Run the
+  same line again: when it lists themes and asks nothing, the sign-in worked. If it says there is no access, the store owner turns on **Themes** for the account under **Settings**,
   **Users and permissions**. If it lists another store, run `shopify auth logout` and sign in again.
 - **Shopify connection** (optional): 1. In the Claude app, open **Customize**, then **Connectors**. 2. Find **Shopify**
   and click **Connect**. 3. Sign in with your own Shopify login and choose the store.
@@ -207,7 +212,8 @@ access, Claude can only give you steps.
 
 "The Terminal is a window where you type commands. You paste one line, press Return, and I take it from there."
 
-- **Mac:** press **Command + Space**, type **Terminal**, press **Return**.
+- **Mac:** hold the **Command** key (marked ⌘, beside the space bar) and press the **space bar**. Type **Terminal** and
+  press **Return**.
 - **Windows:** click **Start**, type **PowerShell**, click **Windows PowerShell**.
 
 Paste the line (Command + V on a Mac, Ctrl + V on Windows), press **Return**, and wait until the cursor comes back. If it

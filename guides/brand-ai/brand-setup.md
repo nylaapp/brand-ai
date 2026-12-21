@@ -22,15 +22,17 @@ book? Skip. You can add one later by typing "Here's our brand book" in the chat.
 
 ## The preview theme
 
-The theme every change should go to first: an unpublished copy of your live theme in your Shopify theme library. Type
-its name or ID. If you don't have one, skip: Claude helps you pick one or make a copy, and your live theme is never
+The theme every change should go to first: an unpublished copy of your live theme in your Shopify theme library. Paste
+its theme ID if you can: it's the number at the end of the theme's address when you open it in the Shopify admin, and
+it can't be mixed up with another theme. Its name works too. If you don't have one, skip: Claude helps you pick one or make a copy, and your live theme is never
 changed. (The one exception is a new page's layout, once you approve its preview: see
 [The preview, undo and going live](preview-and-go-live.md#a-new-page).)
 
 ## Competitors
 
 The three brands your customers compare you with. Claude uses them to research prices, offers and positioning, and to
-find openings for you. Skip and Claude proposes three.
+find openings for you. Not sure, or it keeps changing? Skip and Claude proposes three, marked as proposed for you to
+check.
 
 ## Brands you admire
 
@@ -39,8 +41,8 @@ Skip and Claude proposes two.
 
 ## Who approves
 
-Who signs off brand decisions and copy, for example "Dana (owner) approves both". Claude names that person when
-something needs a sign-off.
+Who signs off brand decisions and copy, for example "Dana (owner) approves both". Claude never contacts them. Before
+something goes out, it tells you whose sign-off it needs, so you can check with them.
 
 ## Words and claims to avoid
 
@@ -49,7 +51,8 @@ file, and every job checks its words against them.
 
 ## While it runs
 
-The panel shows how many pages Claude has read and ticks off each file as it is saved. Claude works in the chat:
+The setup usually takes 15 to 30 minutes. The panel shows how many pages Claude has read and ticks off each file as
+it is saved. Claude works in the chat:
 
 - If Claude asks you something, the panel says so. Answer in the chat and the setup carries on.
 - You can keep the panel open or close it. The setup keeps running.

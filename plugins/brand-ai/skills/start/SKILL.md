@@ -4,8 +4,9 @@ description: >-
   Start here with Brand AI. Shows the three jobs it does (make the site match the brand, improve pages for
   conversion, launch marketing faster), what is already set up for this store, and the exact words to type next.
   Also the way in to the preview link, undoing the last change and, only when the person asks in their own words,
-  the go-live checks (through the templates helper), and to the documentation. Use when the person says "What can
-  you do?", "Where do I start?", "Help", "What's next?", "Show me the preview", "Is any of this live yet?", "Undo
+  the go-live checks (through the templates helper), and to the documentation. Also checks this computer for the
+  tools Brand AI needs and helps install what is missing. Use when the person says "Check my computer for Brand AI",
+  "Set up Brand AI", "Is my computer ready?", "What can you do?", "Where do I start?", "Help", "What's next?", "Show me the preview", "Is any of this live yet?", "Undo
   that", "Go live", "Publish the preview" or "Show the documentation". Not for doing a job: each job has its own
   Brand AI door (brand, theme, voice, page, campaign, blog).
 ---
@@ -112,12 +113,17 @@ reply: the person chooses.
   the Skill tool (`references/doors.md` section 7). For "Undo that", first say "Undoing <the change> now." in one
   line; the templates helper does the undo itself (its section 3), with no further hand-off.
 - **"Show the documentation", "How do the skills work?":** invoke `brand-ai:brand-docs` with the Skill tool.
+- **"Check my computer for Brand AI", "Set up Brand AI", "Is my computer ready?":** follow
+  `references/computer-setup.md` from its section 1, and skip the menu. It checks Python, Node.js, the Shopify CLI and
+  its sign-in, says what is missing in plain words, and installs only after the person's yes. It never changes the
+  store. When it is done, end with the menu's one "Next, type" phrase (section 2).
 - **A request for a job** ("Launch a campaign"): this door should not have been chosen. Say which door does it and
   hand the request to the skill or helper that door uses, exactly as `references/doors.md` sections 3 and 5 say.
 
 ## Checklist before finishing
 
-- [ ] Only files were read; nothing on the store or the theme changed
+- [ ] Only files were read; nothing on the store or the theme changed (a computer check installs tools only after a
+      yes, and changes nothing on the store)
 - [ ] The menu shows the three jobs with real status from the files, not guesses
 - [ ] Exactly one "Next, type" phrase, chosen by the order above
 - [ ] No suggestion to go live anywhere in the reply

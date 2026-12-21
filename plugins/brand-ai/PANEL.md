@@ -72,3 +72,12 @@ so a field that drew the saved text would get older text back under the caret wh
 late (letters out of order, the cursor jumping). The seed is the text the field appeared with and stays until a
 finished screen no longer has the field. To change what a field on screen holds, draw it under a new key. A redraw
 within two seconds of a keystroke reuses the brand files read just before, unless something else changed.
+
+Work a drawing starts and leaves running (a page picture, the version lookup) goes through `later($, work)`, a
+`$.clock.after(0)` timer: a drawing is pure, and a state write made while it is being drawn is refused, including
+writes from a promise it started. Tests drive it with `mock.clock(on)` and `clock.advance(1)`.
+
+On the screens where work starts (welcome, the first question, home) the panel says when the session runs on
+Claude's servers (`session.info().isHosted` or `isWorkspaceRemote`) or stands in the home folder (a chat with no
+folder). Its version (from its own plugin.json) is at the bottom, with a notice and update steps when the
+marketplace's list on GitHub names a newer one (looked up once a session; nothing shown offline).

@@ -87,6 +87,7 @@ the stricter rule wins.
 | A campaign layout: sale, launch, seasonal, gift guide, Black Friday: "Make a landing page template for gift guides" | New template | First `brand-ai:templates` (is there one to start from?), then `brand-ai:campaign-page` |
 | Anything else new: "Make a page for our new collection", "Add a testimonials section", "Recreate this page from <link>" | New page or section | First `brand-ai:templates`, then `brand-ai:page-create` |
 | "What does <page> look like on mobile?", "Is there a popup on the first screen?" | Look at a page | `brand-ai:scraper` (the scraper helper) |
+| "Where does the site still say <old address>?", "Find every page that mentions <old name>", "We moved: find the old address" | Find old info | `brand-ai:scraper` (it reads the whole site and the store's records, changes nothing); then, for the ones the person picks, Change: content (theme text, on the preview) or Admin text |
 | "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test", "Read these A/B results" | Full conversion audit | `brand-ai:analytics` (the analytics helper; it needs the cro-audit add-on and says how to add it) |
 | "Is <page> accessible?", "Why is <page> slow?" | Accessibility or speed | `brand-ai:a11y` (the a11y helper) |
 

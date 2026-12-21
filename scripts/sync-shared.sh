@@ -55,6 +55,13 @@ for skill in plugins/brand-voice/skills/copywriter plugins/page-studio/skills/pa
   sync_one shared/scripts/find_products.py "$skill" scripts
 done
 
+# SETUP.md (the computer setup) goes to the start door, which runs it for "Check my computer for Brand AI".
+if [[ "$mode" == "--check" ]]; then
+  cmp -s SETUP.md plugins/brand-ai/skills/start/references/computer-setup.md || { echo "out of sync: plugins/brand-ai/skills/start/references/computer-setup.md"; fail=1; }
+else
+  cp SETUP.md plugins/brand-ai/skills/start/references/computer-setup.md
+fi
+
 # Every SKILL.md must carry the Ground rules block.
 for f in plugins/*/skills/*/SKILL.md; do
   grep -q 'references/ground-rules.md' "$f" && grep -q '^## Ground rules' "$f" || { echo "no Ground rules block pointing to references/ground-rules.md: $f"; fail=1; }

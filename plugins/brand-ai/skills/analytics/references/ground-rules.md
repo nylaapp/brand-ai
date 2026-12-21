@@ -21,8 +21,9 @@ works from memory, from the live site alone, or from a guess.
 
 **Before any work:**
 1. **Find each file the skill requires.** Look in this order, and stop at the first match for each file: the project
-   folder (the staging theme's folder is usually here, up to three levels down), then `~/` and `~/.claude/`, then the
-   central brand directory (`$BRAND_AI_HOME/brands/<slug>/`, default `~/.brand-ai/brands/<slug>/`), following its
+   folder (the staging theme's folder is usually here, up to three levels down; when the project folder is the home
+   folder itself, as in a chat with no folder of its own, only the files directly in it), then `~/` and `~/.claude/`
+   (the files directly there, never their subfolders), then the central brand directory (`$BRAND_AI_HOME/brands/<slug>/`, default `~/.brand-ai/brands/<slug>/`), following its
    `BRAND-HOME.md` pointer when there is one. The full lookup is brand-capture's `references/brand-context.md`.
 2. **Confirm it is this store's file.** Its front matter `site`, `store` or `brand` must match the store you are
    working on. A file for another store counts as missing.
@@ -77,6 +78,21 @@ tool, who approves, lines every promotion must carry, the blog byline. brand-cap
 - **The store wins over the file when they disagree.** If Shopify shows something else (shipping rates, an active
   discount), say both in one line and ask which is right. Never change the store or the file on a guess.
 - **Unattended runs** use STORE.md as written and list any `not set` line they needed under "Needs your attention".
+
+## 1c. Only the files the job needs
+
+Brand AI reads the brand files, the theme's folder, the store's pages and the files the person points to. Nothing else
+on the computer.
+
+- **Never search the whole home folder or the whole computer.** No recursive search, listing or glob from `~` or `/`
+  (`find ~`, `ls -R ~`, `**/BRAND.md` from the home folder). Look only in the places section 1 lists and in a path the
+  person gives. A chat with no folder of its own stands in the home folder: treat it as having no project folder.
+- **Never open personal folders**: Mail, Messages, Photos, Pictures, Music, Movies, Contacts, Calendars, `~/Library`,
+  or a browser's profile, history, passwords or cookies, unless the person names a file there for this job. On a Mac,
+  touching them makes the system ask to let Claude access Music, Photos or Contacts. Brand AI never needs that: if the
+  person asks, the answer is **Don't Allow**.
+- **If the person asks what Brand AI can see**, say so plainly: the store's public pages, the theme it works on, the
+  brand files and the files they point to. It doesn't read email, messages or other personal files.
 
 ## 2. Staging first, for every change
 

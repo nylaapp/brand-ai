@@ -42,6 +42,9 @@ Pages built from your theme's own sections, on the preview.
 - **What should we fix?**: finds where a page falls short and ranks what to fix. Changes nothing.
 - **Change a page**: words, images, links, layout or style on one page.
 - **Make a new page**: a page, or a reusable landing page template.
+- **Find old info on the site**: every page, product, post and policy that still says something out of date, such as
+  an old address or phone number, and where each one is fixed. Text on every page (the footer, for example) shows once,
+  as one fix. Changes nothing: pick what to fix afterwards.
 
 ## Campaign builder
 

@@ -29,6 +29,8 @@ const turnSkills = atom({ plugin: 'brand-ai', key: 'turnSkills' } as const, [] a
 const thumbs = atom({ plugin: 'brand-ai', key: 'thumbs' } as const, {} as Record<string, string>, { shape: 'thumbs-1' })
 const NO_SHOWN: ShownResult = { title: '', summary: '', preview: '', changed: false, options: [], fixes: [], steps: [], checks: [], pictures: [], next: '', record: '', at: 0 }
 const shown = atom({ plugin: 'brand-ai', key: 'shown' } as const, NO_SHOWN, { shape: 'shown-1' })
+/** The newest Brand AI version the marketplace lists, once looked up this session ('' until then or when it can't be). */
+const latest = atom({ plugin: 'brand-ai', key: 'latest' } as const, '', { shape: 'latest-1' })
 
 const BRAND_FILES = ['BRAND.md', 'BRAND-VOICE.md', 'design.md', 'COMPETITORS.md', 'BRAND-QUESTIONS.md', 'BRAND-REQUESTS.md', 'BRAND-HOME.md', 'BRAND.html']
 
@@ -49,6 +51,67 @@ let typedAt = 0
 let lastRead: { sig: string; brands: { folder: string; name: string }[]; folder: string; brand: BrandInfo | null } | null = null
 /** How long after a keystroke a redraw reuses the brand files read before it, instead of reading them again. */
 const TYPING_MS = 2000
+
+// ---------------------------------------------------------------- version and where the session runs
+
+/** Where the marketplace's own list is published: the newest version of brand-ai is read from it. */
+const MARKETPLACE_URL = 'https://raw.githubusercontent.com/nylaapp/brand-ai/main/.claude-plugin/marketplace.json'
+
+/** This copy's version, from its own plugin.json ('' when it can't be read). Read once. */
+let ownVersion: string | null = null
+async function versionOf($: any): Promise<string> {
+  if (ownVersion !== null) return ownVersion
+  ownVersion = ''
+  try {
+    const root = String($.plugin.root ?? '')
+    if (root) ownVersion = String(JSON.parse(String(await $.fs.read(`${root}/.claude-plugin/plugin.json`))).version ?? '')
+  } catch { /* no version: none shown */ }
+  return ownVersion
+}
+
+/** Is `a` a newer version than `b`? Numbers compared part by part: 0.3.10 is newer than 0.3.9. */
+export function isNewer(a: string, b: string): boolean {
+  const pa = a.split('.').map(n => parseInt(n, 10) || 0), pb = b.split('.').map(n => parseInt(n, 10) || 0)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0)
+  }
+  return false
+}
+
+/**
+ * Runs `work` just after this drawing. A drawing is pure: a state write made while it is being drawn is refused, and
+ * that includes work it starts and leaves running (a picture of a page, a lookup). A timer runs it as its own event.
+ */
+function later($: any, work: () => Promise<unknown>) {
+  try { $.clock.after(0, () => { void work().catch(() => { /* best effort */ }) }) } catch { /* no timer: skip it */ }
+}
+
+/** Looks up the newest version once a session, in the background. Says nothing when it can't. */
+let lookedUp = false
+async function lookUpLatest($: any) {
+  try {
+    const res = await $.http.fetch(MARKETPLACE_URL, { timeoutMs: 8000 })
+    if (!res?.ok) return
+    const v = String((JSON.parse(String(res.text)).plugins ?? []).find((p: { name?: string }) => p?.name === 'brand-ai')?.version ?? '')
+    if (/^\d+(\.\d+)*$/.test(v)) await update($, latest, () => v)
+  } catch { /* offline, or the list moved: no notice */ }
+}
+
+/**
+ * What would make work in this session go wrong, said before it starts:
+ * - `hosted`: the session runs on Claude's servers (Claude on the web, a cloud environment), so files it writes are not
+ *   saved on the person's computer and the tools installed there (the Shopify CLI) are not reachable.
+ * - `home`: the chat has no folder of its own (the session stands in the home folder), so files would land there.
+ */
+async function whereItRuns($: any): Promise<'hosted' | 'home' | ''> {
+  try {
+    const info = await $.session.info()
+    if (info?.isHosted || info?.isWorkspaceRemote) return 'hosted'
+  } catch { /* no session info */ }
+  const cwd = await sessionFolder($)
+  const userHome = norm(String((await $.env.get('HOME')) || (await $.env.get('USERPROFILE')) || '')).replace(/\/+$/, '')
+  return cwd && userHome && cwd.replace(/\/+$/, '').toLowerCase() === userHome.toLowerCase() ? 'home' : ''
+}
 
 // ---------------------------------------------------------------- the catalog
 
@@ -150,6 +213,12 @@ const SKILLS: readonly Skill[] = [
       { id: 'change', label: 'What to change', kind: 'text', placeholder: 'For example: move the reviews above the FAQ', required: true, rows: 2 },
     ],
     prompt: v => `On ${v.page}: ${v.change}` },
+  { id: 'page-find', group: 'page', via: 'the page door', title: 'Find old info on the site', desc: 'Every page that still says something out of date, like an old address or phone number, and where each is fixed. Changes nothing.',
+    fields: [
+      { id: 'old', label: 'What to find', kind: 'text', placeholder: 'For example: 19 Bleecker Street', required: true },
+      { id: 'now', label: 'What it says now (optional)', kind: 'text', placeholder: 'For example: 70 Lafayette Street' },
+    ],
+    prompt: v => findPrompt(v.old ?? '', v.now ?? '') },
   { id: 'page-new', group: 'page', via: 'the page door', title: 'Make a new page', desc: "A page or a reusable landing page template, built from your theme's own sections on the preview.", needsBrand: true,
     fields: [
       { id: 'kind', label: 'Kind', kind: 'select', options: ['A page', 'A landing page template'] },
@@ -538,10 +607,10 @@ const scoreOf = (reached: ReadonlySet<string>) => Math.min(100, SCORE.reduce((n,
 const QUESTIONS = [
   { id: 'site', guide: 'your-website', title: "What's your brand's website?", help: 'Your store or website address. Claude reads its public pages.', placeholder: 'example.com', required: true },
   { id: 'book', guide: 'brand-book', title: 'Do you have a brand book?', help: 'A link or file path to brand guidelines. Skip if you have none.', placeholder: 'A link or a file path' },
-  { id: 'staging', guide: 'the-preview-theme', title: 'Which theme should changes go to?', help: 'The preview: an unpublished copy of your theme where every change lands first. Skip and Claude helps you pick or make one.', placeholder: 'Its name or ID' },
-  { id: 'competitors', guide: 'competitors', title: 'Who are your top 3 competitors?', help: 'Brands your customers compare you with.', placeholder: 'For example: Brand A, Brand B, Brand C' },
+  { id: 'staging', guide: 'the-preview-theme', title: 'Which theme should changes go to?', help: 'An unpublished copy of your theme where every change lands first. Its theme ID is the most exact; its name works too. Skip and Claude helps you make one.', placeholder: 'Theme ID, for example 132359880762, or its name' },
+  { id: 'competitors', guide: 'competitors', title: 'Who are your top 3 competitors?', help: 'Brands your customers compare you with. Not sure? Skip, and Claude proposes three for you to check.', placeholder: 'For example: Brand A, Brand B, Brand C' },
   { id: 'inspirations', guide: 'brands-you-admire', title: 'Which brands do you admire?', help: '2 or 3 brands outside your market whose style you like.', placeholder: 'For example: Aesop, Glossier' },
-  { id: 'approvers', guide: 'who-approves', title: 'Who approves brand decisions and copy?', help: 'So Claude knows whose sign-off a change needs.', placeholder: 'For example: Dana (owner) approves both' },
+  { id: 'approvers', guide: 'who-approves', title: 'Who approves brand decisions and copy?', help: 'Claude never contacts them. It tells you whose sign-off a change needs before it goes out.', placeholder: 'For example: Dana (owner) approves both' },
   { id: 'never', guide: 'words-and-claims-to-avoid', title: 'Anything you never want to say or claim?', help: 'Words, promises or claims to avoid.', placeholder: 'For example: "cure", "best in the world"' },
 ] as const
 
@@ -579,6 +648,13 @@ function helpPage(screen: string, anchor = ''): string {
   return `${page}${at ? '#' + at : ''}`
 }
 
+/** The words both "Find old info" forms send: the page door's find mode (site-reader's whole-site search). */
+function findPrompt(old: string, now: string): string {
+  const the = old.trim().replace(/^["“]|["”]$/g, '')
+  return `Find every place on our site that still says "${the}"${now.trim() ? ` (it should say "${now.trim()}" now)` : ''}. ` +
+    'Show me where each one is and where it is fixed. Change nothing yet.'
+}
+
 type Preset = {
   id: string
   milestone?: string
@@ -600,6 +676,9 @@ const PRESETS: readonly Preset[] = [
   { id: 'blog', milestone: 'blog', title: 'Write a blog post', desc: 'Researched, in your voice, saved as a hidden draft.',
     field: { label: 'Topic', placeholder: 'For example: how to choose a facial', required: true },
     prompt: v => `Write a blog post about ${v}. Guided mode, delivered as a hidden Shopify draft.` },
+  { id: 'find', title: 'Find old info on the site', desc: 'Every page that still says something out of date, like an old address. Changes nothing.',
+    field: { label: 'What to find', placeholder: 'For example: 19 Bleecker Street', required: true },
+    prompt: v => findPrompt(v, '') },
   { id: 'campaign', milestone: 'campaign', title: 'Plan a campaign', desc: 'A plan, banner, sale page and email drafts from one sentence.',
     field: { label: 'The campaign', placeholder: 'For example: a Black Friday sale, 25% off sitewide', required: true },
     prompt: v => `Launch ${v}.` },
@@ -646,7 +725,7 @@ const lines = (arr: string[], x: number, y: number, step: number, attrs: string)
 function iconSvg(id: string, x: number, y: number): string {
   const tint: Record<string, [string, string]> = {
     capture: ['#e8ecff', BLUE], theme: ['#fdeedd', '#b5651d'], landing: ['#e2f4ee', GREEN],
-    audit: ['#efe9fb', '#6a42c2'], blog: ['#fff3d6', '#9a6b00'], campaign: ['#fde6ea', '#b4233f'], voice: ['#e6f1fb', '#1f6aa5'],
+    audit: ['#efe9fb', '#6a42c2'], find: ['#e7f3f6', '#1d6f86'], blog: ['#fff3d6', '#9a6b00'], campaign: ['#fde6ea', '#b4233f'], voice: ['#e6f1fb', '#1f6aa5'],
   }
   const [bg, fg] = tint[id] ?? ['#eef0f5', MUTE]
   const s = `stroke="${fg}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"`
@@ -655,6 +734,7 @@ function iconSvg(id: string, x: number, y: number): string {
     theme: `<circle cx="20" cy="20" r="9" ${s}/><circle cx="16.5" cy="17" r="1.6" fill="${fg}"/><circle cx="21" cy="15" r="1.6" fill="${fg}"/><circle cx="24.5" cy="19" r="1.6" fill="${fg}"/><path d="M19 29 c0-3 3-3 3-6" ${s}/>`,
     landing: `<rect x="11" y="11" width="18" height="18" rx="2.5" ${s}/><path d="M11 16 h18 M15 21 h10 M15 25 h6" ${s}/>`,
     audit: `<circle cx="18.5" cy="18.5" r="6.5" ${s}/><path d="M23.5 23.5 L29 29" ${s}/>`,
+    find: `<path d="M11 12 h11 M11 17 h7 M11 22 h5" ${s}/><circle cx="24" cy="23" r="4.5" ${s}/><path d="M27.3 26.3 L30 29" ${s}/>`,
     blog: `<path d="M12 28 l2-6 l10-10 l4 4 l-10 10 Z M22 14 l4 4" ${s}/>`,
     campaign: `<path d="M12 18 v4 h4 l8 5 V13 l-8 5 Z M27 17 c1.5 1 1.5 5 0 6" ${s}/>`,
     voice: `<rect x="17" y="10" width="6" height="12" rx="3" ${s}/><path d="M13 20 c0 5 3 7 7 7 s7-2 7-7 M20 27 v3" ${s}/>`,
@@ -1314,9 +1394,9 @@ export const register: Register = on => {
     const brand = reuse ? reuse.brand : folder ? await loadBrand($, folder) : null
     lastRead = { sig, brands, folder, brand }
     const siteUrl = brand?.site ? 'https://' + brand.site.replace(/\/$/, '') + '/' : ''
-    if (Svg && siteUrl && !pics[siteUrl]) void takeThumb($, siteUrl)
-    if (Svg && t.preview && !pics[t.preview]) void takeThumb($, t.preview)
-    if (Svg && screen === 'shown' && sh.preview && !pics[sh.preview]) void takeThumb($, sh.preview)
+    for (const url of [siteUrl, t.preview, screen === 'shown' ? sh.preview : '']) {
+      if (Svg && url && !pics[url] && !shooting.has(url)) later($, () => takeThumb($, url))
+    }
 
     // ---- always on top: the score
     const top = Svg
@@ -1327,6 +1407,10 @@ export const register: Register = on => {
     // once the guides have an address.
     let guides = GUIDES_URL
     try { guides = String((await $.env.get('BRAND_AI_GUIDES_URL')) ?? '').trim().replace(/\/+$/, '') || GUIDES_URL } catch { /* no environment */ }
+    const version = await versionOf($)
+    const newest = await read($, latest)
+    if (!lookedUp) { lookedUp = true; later($, () => lookUpLatest($)) }
+    const place = await whereItRuns($)
     const frame = (body: unknown, help: string) => {
       // The screen is built: a field it no longer has starts from what was saved when it comes back.
       for (const k of [...fieldSeeds.keys()]) if (!drawn.has(k)) fieldSeeds.delete(k)
@@ -1339,9 +1423,19 @@ export const register: Register = on => {
             </Box>
           : null}
         {body}
+        {version && newest && isNewer(newest, version)
+          ? <Text key="update" color="warning">{`Brand AI ${newest} is out (you have ${version}). To update: in the Claude app open Plugins, then Manage marketplaces, and select Check for updates beside brand-ai. Then select Update on Brand AI and start a new chat.`}</Text>
+          : null}
+        {version ? <Text key="version" dimColor>{`Brand AI ${version}`}</Text> : null}
       </Box>
       )
     }
+    // Said on the screens where work starts, before any of it: what would make it go wrong here.
+    const placeNote = place === 'hosted'
+      ? <Text key="place" color="warning">This chat runs on Claude's servers, not on your computer. Files it writes are not saved on your computer, and it can't use the Shopify tools you installed. Open the Claude desktop app, go to the Code tab, pick a folder for this store and type /brand-ai there.</Text>
+      : place === 'home'
+        ? <Text key="place" color="warning">This chat has no folder of its own, so files would be saved straight into your home folder. Start a new chat in the Code tab, pick a folder for this store (or make one), and type /brand-ai there.</Text>
+        : null
 
     // ---- open items: one button wherever the person looks next, and one message for every answer typed
     const openCount = brand?.open.length ?? 0
@@ -1438,7 +1532,14 @@ export const register: Register = on => {
       return frame(
         <Box key="welcome" flexDirection="column" gap={1}>
           {Svg ? <Svg source={welcomeSvg()} alt="Welcome to Brand AI. Four steps: learn your brand, apply it to your theme, build a landing page, audit a page." /> : <Text bold>Welcome to Brand AI</Text>}
+          {placeNote}
           <Button key="w-go" label="Get started" variant="primary" onPress={async () => { await update($, qi, () => 0); await update($, stage, () => 'q') }} />
+          <Button key="w-check" label="Check my computer first" variant="secondary" onPress={async () => {
+            // The tools theme work needs (Python, Node.js, the Shopify CLI and its sign-in), checked and fixed by Claude
+            await update($, task, () => ({ ...NO_TASK, id: 'setup', title: 'Checking your computer', isActive: true, startedAt: Date.now() }))
+            await update($, stage, () => 'task')
+            await submit('Check my computer for Brand AI.')
+          }} />
           {brands.length > 0 && <Button key="w-skip" label="I already have a brand set up" variant="secondary" onPress={async () => { await update($, home, () => brands[0]?.folder ?? ''); await update($, stage, () => 'presets') }} />}
         </Box>,
         helpPage('welcome'),
@@ -1479,6 +1580,7 @@ export const register: Register = on => {
           {Svg ? <Svg source={questionSvg(i, QUESTIONS.length, q.title, q.help)} alt={`Brand capture, question ${i + 1} of ${QUESTIONS.length}: ${q.title}`} /> : <Text bold>{`BRAND CAPTURE · QUESTION ${i + 1} OF ${QUESTIONS.length}`}</Text>}
           {!Svg && <Text bold>{q.title}</Text>}
           {!Svg && <Text dimColor>{q.help}</Text>}
+          {i === 0 ? placeNote : null}
           <Input key={'q-' + q.id} placeholder={q.placeholder} value={seed('q-' + q.id, val)} submitLabel={last ? 'Start brand capture' : 'Next'} autoFocus
             onInput={typing(setVal('capture', q.id))} onSubmit={nextQ} />
           {row('q-actions', [
@@ -1494,7 +1596,7 @@ export const register: Register = on => {
       return frame(
         <Box key="cap" flexDirection="column" gap={1}>
           {Svg ? <Svg source={progressSvg(r)} alt={`Brand capture: ${r.pages} pages read, ${r.written.length} files written`} /> : <Text bold>Capturing your brand…</Text>}
-          <Text dimColor>{r.isAsking ? 'Claude needs an answer from you in the chat. Answer it there and the capture carries on.' : 'Claude is working in the chat. Each file ticks off as it is saved.'}</Text>
+          <Text dimColor>{r.isAsking ? 'Claude needs an answer from you in the chat. Answer it there and the capture carries on.' : 'Claude is working in the chat. It usually takes 15 to 30 minutes, and each file ticks off as it is saved. You can keep working meanwhile.'}</Text>
           <Button key="cap-restart" label="Start over" variant="secondary" onPress={async () => {
             await update($, run, () => NO_RUN)       // leave the capture screen; stop Claude in the chat if it is still working
             await update($, qi, () => 0)
@@ -1691,6 +1793,7 @@ export const register: Register = on => {
     // presets: home once a brand exists
     return frame(
       <Box key="home" flexDirection="column" gap={1}>
+        {placeNote}
         {brand && Svg && <Svg key="strip" source={stripSvg(brand, pics[siteUrl] ?? '')} alt={`Your brand: ${brand.name}`} />}
         {brand && !Svg && <Text bold>{brand.name}</Text>}
         {brand && !Svg && brand.site ? <Text dimColor>{brand.site}</Text> : null}

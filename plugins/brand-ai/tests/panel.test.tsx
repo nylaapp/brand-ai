@@ -37,7 +37,7 @@ let diskReads = 0
 function computer(on: any, disk: Record<string, string>, dirs: string[] = [], saved?: Record<string, string[]>, store: FakeStore = { data: { milestones: saved }, version: 1 }, guides: string = GUIDES) {
   const env: Record<string, string> = { HOME: '/Users/test', PWD: '/work', BRAND_AI_GUIDES_URL: guides }
   on('env.get', (_: unknown, e: { name: string }) => ({ value: env[e.name] || undefined }))
-  on('fs.read', (_: unknown, e: { path: string }) => (diskReads++, key(e.path) in disk ? { value: disk[key(e.path)] } : { deny: 'ENOENT: ' + e.path }))
+  on('fs.read', (_: unknown, e: { path: string }) => (diskReads++, /\/\.claude-plugin\/plugin\.json$/.test(key(e.path)) ? { value: '{"name":"brand-ai","version":"0.3.9"}' } : key(e.path) in disk ? { value: disk[key(e.path)] } : { deny: 'ENOENT: ' + e.path }))
   on('fs.stat', (_: unknown, e: { path: string }) => (key(e.path) in disk ? { value: { kind: 'file', size: 10, mtimeMs: Date.UTC(2026, 10, 9), isLink: false } } : { deny: 'ENOENT: ' + e.path }))
   on('fs.list', (_: unknown, e: { path: string }) => (key(e.path) === CENTRAL ? { value: dirs.map(name => ({ name, kind: 'dir', size: 0, mtimeMs: 0, isLink: false })) } : { deny: 'ENOENT: ' + e.path }))
   on('fs.exists', () => ({ value: false }))
@@ -911,5 +911,93 @@ test('on a narrow terminal the questions draw as text with their help, and typin
   expect((await ui.find({ type: 'Text', text: /Claude reads its public pages/ }))?.text).toBe('Your store or website address. Claude reads its public pages.')
   await ui.input({ key: 'q-site', text: 'aya', kind: 'change' })
   expect((await ui.find({ type: 'Input', key: 'q-site' }))?.props.value).toBe('')
+  await ui.unmount()
+})
+
+test('a chat on Claude\'s servers says so before the setup starts', async ($, on) => {
+  computer(on, {})
+  on('session.info', () => ({ value: { platform: 'linux', transcriptPath: '', isHosted: true } }))
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /Claude's servers/ }))?.text).toMatch(/^This chat runs on Claude's servers, not on your computer\./)
+  await ui.press({ key: 'w-go' })
+  expect((await ui.find({ type: 'Text', text: /Claude's servers/ }))?.text).toMatch(/Open the Claude desktop app, go to the Code tab/)
+  await ui.unmount()
+})
+
+test('a chat with no folder of its own says files would land in the home folder', async ($, on) => {
+  computer(on, {})
+  on('session.info', () => ({ value: { platform: 'macos', transcriptPath: '' } }))
+  on('session.cwd', () => ({ value: '/Users/test' }))
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /no folder of its own/ }))?.text).toMatch(/^This chat has no folder of its own/)
+  await ui.unmount()
+})
+
+test('a chat in a folder on this computer shows no warning', async ($, on) => {
+  computer(on, {})
+  on('session.info', () => ({ value: { platform: 'macos', transcriptPath: '' } }))
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /Claude's servers|no folder of its own/ })).toBeFalsy()
+  await ui.unmount()
+})
+
+test('Check my computer first hands the tool check to Claude and follows it', async ($, on) => {
+  const sent = computer(on, {})
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Button', key: 'w-check' }))?.props.label).toBe('Check my computer first')
+  await ui.press({ key: 'w-check' })
+  expect(sent).toEqual(['Check my computer for Brand AI.'])
+  expect((await alts(ui))[1]).toMatch(/^Working on Checking your computer/)
+  await ui.unmount()
+})
+
+test('the panel shows its version, and says when a newer one is out and how to get it', async ($, on) => {
+  computer(on, {})
+  const clock = mock.clock(on)
+  let asked = 0
+  on('http.fetch', () => { asked++; return { value: { status: 200, ok: true, headers: {}, text: '{"plugins":[{"name":"brand-ai","version":"0.3.10"}]}' } } as any })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await clock.advance(1)                                            // the lookup runs just after the first drawing
+  await ui.press({ key: 'w-go' })
+  expect(await ui.find({ type: 'Text', text: 'Brand AI 0.3.9' })).toBeTruthy()
+  expect((await ui.find({ type: 'Text', text: /is out/ }))?.text).toMatch(/^Brand AI 0\.3\.10 is out \(you have 0\.3\.9\)\. To update:/)
+  expect(asked).toBe(1)                                             // looked up once a session
+  await ui.unmount()
+})
+
+test('the picture of the brand\'s site is taken after the home is drawn, not while it is drawn', async ($, on) => {
+  computer(on, { ...ayaDisk, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome': 'app' }, ['aya'], { [AYA]: ['capture'] })
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }) as any)
+  on('session.info', () => ({ value: { platform: 'macos', transcriptPath: '' } }))
+  const ran: string[][] = []
+  on('process.run', (_: unknown, e: { argv: readonly string[] }) => { ran.push([...e.argv]); return { value: { exitCode: 1, stdout: '', stderr: '' } } as any })
+  const clock = mock.clock(on)
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(ran.length).toBe(0)                                        // nothing runs inside the drawing
+  await clock.advance(1)
+  expect(ran.some(a => a.some(x => x.startsWith('--screenshot=')) && a.includes('https://ayaskin.com/'))).toBe(true)
+  await ui.unmount()
+})
+
+test('Find old info on the site runs from a quick start and from the page door, and changes nothing', async ($, on) => {
+  const sent = capturedBefore(on)
+  await begin($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await alts(ui)).some((x: string) => x.startsWith('Find old info on the site.'))).toBe(true)
+  await ui.press({ key: 'sel-find' })
+  await ui.input({ key: 'pf-find', text: '', kind: 'submit' })
+  expect(sent).toEqual([])                                           // needs what to find
+  await ui.input({ key: 'pf-find', text: '"19 Bleecker Street"', kind: 'submit' })
+  expect(sent).toEqual(['Find every place on our site that still says "19 Bleecker Street". Show me where each one is and where it is fixed. Change nothing yet.'])
+  await ui.press({ key: 'task-leave' })
+  await ui.press({ key: 'all-skills' })
+  await ui.select({ key: 'door-pick', value: 'page' })
+  await ui.press({ key: 'open-page-find' })
+  await ui.input({ key: 'page-find.old', text: '19 Bleecker', kind: 'change' })
+  await ui.input({ key: 'page-find.now', text: '70 Lafayette', kind: 'change' })
+  await ui.press({ key: 'run-page-find' })
+  expect(sent[1]).toBe('Find every place on our site that still says "19 Bleecker" (it should say "70 Lafayette" now). Show me where each one is and where it is fixed. Change nothing yet.')
   await ui.unmount()
 })

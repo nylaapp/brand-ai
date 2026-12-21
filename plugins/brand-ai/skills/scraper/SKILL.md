@@ -5,7 +5,8 @@ description: >-
   out at desktop and mobile (sections, first screen, calls to action, popups, fonts and colours as measured), and
   which theme a preview link really shows. Pictures only on request. Read only. Called by the page and start doors,
   and answers directly: "What does the homepage look like on mobile?", "Is there a popup on the first screen?",
-  "Read this page", "Which theme is this preview showing?". When Brand AI is installed, use this helper instead of
+  "Read this page", "Which theme is this preview showing?", "Where does the site still say <old address>?", "Find
+  every page that mentions <old name>". When Brand AI is installed, use this helper instead of
   calling site-reader directly. Not for speed scores (the a11y helper).
 user-invocable: false
 ---
@@ -54,6 +55,7 @@ the stricter rule wins.
 | "Is there a popup on the first screen?", "What's above the fold on mobile?" | First screen | `brand-ai:site-reader` |
 | "Which theme is this preview showing?" | Check a preview | `brand-ai:site-reader` (it reports the theme id) |
 | "Show me a picture of it" | Pictures | `brand-ai:site-reader`, asking for pictures |
+| "Where does the site still say <old address>?", "Find every mention of <old name>", "We moved: find the old address" | Find words across the site | `brand-ai:site-reader`, its "Find words across the whole site" section |
 | "Scan our whole site for the brand" | Not here | Say this is part of brand setup and give the phrase "Set up my brand from <your site>" |
 
 ## Hand off and hand back

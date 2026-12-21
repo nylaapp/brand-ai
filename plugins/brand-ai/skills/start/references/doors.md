@@ -74,6 +74,7 @@ the colon.
 | page | Tighten up | "Tighten up the homepage", "Improve the product page" | `brand-ai:page-studio`, asked to review first and then apply only the fixes the person picks | BRAND.md, BRAND-VOICE.md, design.md |
 | page | Review only | "What should we fix on the product page?", "Audit the about page" | `brand-ai:page-audit` | as above |
 | page | Look at a page | "What does the homepage look like on mobile?", "Is there a popup on the first screen?" | `brand-ai:scraper` | Nothing required |
+| page | Find old info | "Where does the site still say 19 Bleecker?", "We moved: find the old address" | `brand-ai:scraper` (site-reader's whole-site search); fixes the person picks go to Change | Nothing required |
 | page | Change | Words, images, links: "Change the headline to …". Layout, order, style of one page or section: "Move the reviews up" | `brand-ai:page-edit-content` or `brand-ai:page-edit-design`; both at once: `brand-ai:page-studio` | as above |
 | page | New template | Sale, launch, seasonal, gift guide or other campaign layout | First `brand-ai:templates` (is there one to start from?), then `brand-ai:campaign-page` | BRAND.md, BRAND-VOICE.md, design.md |
 | page | New page or section | "Make a page for our new collection", "Add a testimonials section" | First `brand-ai:templates`, then `brand-ai:page-create` | as above |
@@ -89,6 +90,7 @@ the colon.
 | start | Menu | "What can you do?", "Where do I start?" | Start itself, with `brand_ai.py status` | Nothing required |
 | start | Preview, undo, go live | "Show me the preview", "Undo that", "Go live" | `brand-ai:templates` | Nothing required |
 | start | Documentation | "Show the documentation" | `brand-ai:brand-docs` | Nothing required |
+| start | Computer check | "Check my computer for Brand AI", "Set up Brand AI" | Start itself, with `references/computer-setup.md` | Nothing required |
 
 **The line between theme and page.** A change to the whole brand look (every button, the palette, the fonts) is
 theme. A change to one page or one section is page. "Make the buttons our green" is theme; "make this button green"
@@ -105,7 +107,7 @@ the description of <product> sound more like us" names the text, so no review co
 | Helper | What it does | Called by | Hands to |
 |---|---|---|---|
 | `brand-ai:competitors` | Dated research on the competitors and inspiration brands in BRAND.md | brand | `brand-ai:competitor-research` |
-| `brand-ai:scraper` | A quick look at a live page at desktop and mobile; which theme a preview shows | page, start | `brand-ai:site-reader` |
+| `brand-ai:scraper` | A quick look at a live page at desktop and mobile; which theme a preview shows; every place the whole site still says something out of date | page, start | `brand-ai:site-reader` |
 | `brand-ai:fact-check` | Checks claims against sources and the brand's claim limits | voice, page, campaign, blog | `brand-ai:fact-checker` |
 | `brand-ai:templates` | The preview link, the template library and the good-template check, undo, the go-live gate | start, page, campaign | `brand_ai.py`; the skill that made a change, for undo |
 | `brand-ai:analytics` | Tracking audits and fixes, conversion research, campaign results | page, campaign | the `analytics` and `cro-audit` add-ons |

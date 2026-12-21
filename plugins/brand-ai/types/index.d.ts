@@ -29,6 +29,8 @@ declare module 'claude-code' {
       turnSkills: Shaped<string[]>
       /** Small page pictures (JPEG, base64) by page address. */
       thumbs: Shaped<Record<string, string>>
+      /** The newest Brand AI version the marketplace lists, looked up once a session; empty until then. */
+      latest: Shaped<string>
       /** The last result a Brand AI skill showed with the show_result tool. */
       shown: Shaped<ShownResult>
     }

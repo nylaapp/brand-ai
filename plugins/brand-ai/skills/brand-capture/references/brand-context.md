@@ -12,8 +12,8 @@ Lowercase the brand or store handle (`acme-co`). Use it for every path below. If
 
 | # | Source | Where to look |
 |---|---|---|
-| 1 | **Project root** | The connected folder / project files / working directory root, then subfolders up to three levels (for example `clients/<name>/BRAND.md`) |
-| 2 | **User local environment** | `~/` and `~/.claude/`, as `<slug>/BRAND.md`, `brand/<slug>/BRAND.md` or `BRAND-<slug>.md` |
+| 1 | **Project root** | The connected folder / project files / working directory root, then subfolders up to three levels (for example `clients/<name>/BRAND.md`). When the working directory is the home folder itself (a chat with no folder of its own), skip this tier: never search the home folder's subfolders |
+| 2 | **User local environment** | `~/` and `~/.claude/`, as `<slug>/BRAND.md`, `brand/<slug>/BRAND.md` or `BRAND-<slug>.md`: these exact paths only, never a search of the home folder (ground rules section 1c) |
 | 3 | **Central brand directory** | `$BRAND_AI_HOME/brands/<slug>/`, or `~/.brand-ai/brands/<slug>/` when the variable is unset. It holds either the files themselves (no staging theme) or `BRAND-HOME.md`, which names the staging theme's folder where they are: follow it |
 | 4 | **Supporting facts only: memory, instructions and connected knowledge** | (a) Claude memory for this project and `~/.claude/CLAUDE.md` / project `CLAUDE.md` for brand facts; (b) any connected knowledge source (Drive, Notion, docs or project-files connector), searched by brand name and by the file names above |
 
