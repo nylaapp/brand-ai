@@ -50,6 +50,8 @@ class Store(BaseHTTPRequestHandler):
     base = ""
     shop = False   # serves the catalog lists, as a Shopify store does
     refuse = False  # answers every request with 429, as a store that has had enough
+    refuse_paths = ()    # answers 429 for these only, always
+    refuse_once = set()  # answers 429 the first time each of these is asked for
 
     def log_message(self, *a):
         pass
@@ -58,6 +60,9 @@ class Store(BaseHTTPRequestHandler):
         if self.refuse:
             self.send_response(429); self.send_header("Content-Length", "0"); self.end_headers(); return
         path, _, query = self.path.partition("?")
+        if path in self.refuse_paths or path in self.refuse_once:
+            self.refuse_once.discard(path)
+            self.send_response(429); self.send_header("Content-Length", "0"); self.end_headers(); return
         body = PAGES.get(path)
         if self.shop and path in CATALOG:
             body = CATALOG[path] if "page=1" in query else '{"%s":[]}' % path[1:-5]
@@ -83,7 +88,7 @@ class SiteFind(unittest.TestCase):
         cls.server.shutdown()
 
     def run_find(self, *args):
-        out = subprocess.run([sys.executable, str(SCRIPT), Store.base, "--gap", "0", *args], capture_output=True, text=True,
+        out = subprocess.run([sys.executable, str(SCRIPT), Store.base, "--gap", "0", "--rest", "0.2", *args], capture_output=True, text=True,
                              encoding="utf-8", timeout=120)
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
@@ -141,6 +146,44 @@ class SiteFind(unittest.TestCase):
         self.assertTrue(any(g["where"] == "collection description" for g in r["found"]))
         self.assertTrue(any(g["where"] == "footer" and g["site_wide"] for g in r["found"]))   # pages still read
 
+    def test_a_store_that_refuses_only_its_products_list_is_still_read(self):
+        # annasheffield.com, 2026-12: /products.json answered 429 every time while every page opened
+        PAGES["/sitemap_products_1.xml"], before = "<urlset>" + "".join(
+            f"<url><loc>{{base}}/products/{h}</loc></url>" for h in ("ring", "p1", "p2", "p3", "p4")) + "</urlset>", PAGES["/sitemap_products_1.xml"]
+        for h in ("p1", "p2", "p3", "p4"):
+            PAGES[f"/products/{h}"] = page(h, "<p>Sized at 19 Bleecker by hand.</p>" if h == "p4" else "<p>Plain.</p>")
+        Store.shop, Store.refuse_paths = True, ("/products.json",)
+        try:
+            r = self.run_find("19 Bleecker")
+        finally:
+            Store.shop, Store.refuse_paths = False, ()
+            PAGES["/sitemap_products_1.xml"] = before
+            for h in ("p1", "p2", "p3", "p4"):
+                del PAGES[f"/products/{h}"]
+        self.assertEqual(r["scanned"], 9)                                    # 4 pages and all 5 products
+        self.assertTrue(any(g["where"] == "footer" and g["site_wide"] for g in r["found"]))
+        self.assertTrue(any(g["urls"] == [Store.base + "/products/p4"] for g in r["found"]))   # past the first three
+        self.assertEqual(r["catalog"], {"products": 0, "collections": 1})   # the other list is still used
+        self.assertTrue(any("products were read as pages: 5 of 5 read" in n for n in r["notes"]), r["notes"])
+        self.assertFalse(any("slow down" in n for n in r["notes"]), r["notes"])
+
+    def test_refusals_now_and_then_do_not_add_up_to_giving_up(self):
+        paths = {"/", "/pages/contact", "/pages/about", "/pages/visit", "/products/ring", "/sitemap.xml", "/sitemap_pages_1.xml"}
+        Store.refuse_once = set(paths)
+        try:
+            r = self.run_find("19 Bleecker")
+        finally:
+            Store.refuse_once = set()
+        self.assertEqual((r["scanned"], r["failed"]), (5, []))
+
+    def test_a_refused_part_of_the_sitemap_is_said_not_hidden(self):
+        Store.refuse_paths = ("/sitemap_pages_1.xml",)
+        try:
+            r = self.run_find("19 Bleecker")
+        finally:
+            Store.refuse_paths = ()
+        self.assertTrue(any("sitemap_pages_1.xml" in n and "not read" in n for n in r["notes"]), r["notes"])
+
     def test_a_store_that_keeps_refusing_stops_the_reading_and_says_so(self):
         Store.refuse = True
         try:
@@ -151,6 +194,22 @@ class SiteFind(unittest.TestCase):
         self.assertLess(time.time() - started, 90)
         self.assertTrue(any("kept asking to slow down" in n for n in r["notes"]), r["notes"])
         self.assertEqual(r["found"], [])
+
+    def test_hidden_copies_of_a_pages_own_words_are_not_another_finding(self):
+        post = [("Bleecker", "page text", "Or stop by our store at 19 Bleecker Street in NYC to pick out your gifts IRL."),
+                ("Bleecker", "structured data", "\u2026(In-Stock Only)\\n\\nOr stop by our store at 19 Bleecker Street in NYC to pick out your gifts IRL.\\nShop"),
+                ("Bleecker", "structured data", "in our beloved space on 19 Bleecker Street, a storied neighborhood"),   # the excerpt: its own words
+                ("Bleecker", "meta description", "Fine jewelry at our atelier on the tree-lined Bleecker street in NoHo."),
+                ("Bleecker", "social preview", "Fine jewelry at our atelier on the tree-lined Bleecker street in NoHo.")]
+        self.assertEqual(sf.without_copies(post), [post[0], post[2], post[3]])
+        address = [("Bleecker", "page text", "19 Bleecker Street, New York"),
+                   ("Bleecker", "structured data", '"streetAddress":"19 Bleecker Street","addressLocality":"New York"')]
+        self.assertEqual(sf.without_copies(address), address)                 # Google's address is its own fix
+        self.assertIn("blog post", sf.fix_in("https://x.com/blogs/news/a", "structured data", False))
+
+    def test_the_site_with_and_without_www_is_one_site(self):
+        self.assertEqual(sf.on_host("https://example.com", "https://www.example.com/pages/a"), "https://www.example.com/")
+        self.assertEqual(sf.on_host("https://example.com/products/a?b=1", "https://www.example.com/"), "https://www.example.com/products/a?b=1")
 
     def test_matching_ignores_case_spacing_and_punctuation_but_not_letters(self):
         rx = sf.pattern("19 Bleecker St")

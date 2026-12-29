@@ -11,6 +11,8 @@ and changes nothing.
 How it reads:
   catalog   on a Shopify store, every product and collection in bulk, 250 at a time (/products.json,
             /collections.json): titles, descriptions, tags. A store with thousands of products is read in seconds.
+            Some stores refuse one of these lists (HTTP 429) while their pages open normally: then those products or
+            collections are read as pages, last, for as long as --minutes allows, and the notes say how many were read.
   pages     the site's sitemap.xml: every page and blog post, the home page, the contact page and the store
             policies, plus a few products and collections for the words their template adds. Read one by one at a
             polite pace: a Shopify store refuses readers that go faster (HTTP 429). With --all-pages, every address
@@ -37,6 +39,7 @@ Phrases are matched without regard to case, spacing or punctuation between words
 """
 import argparse
 import concurrent.futures
+import difflib
 import html as htmllib
 import json
 import os
@@ -252,6 +255,8 @@ def fix_in(url, where, site_wide):
         return "the menus (Online Store, Navigation), or the theme editor's header"
     if site_wide:
         return f"{editor}: the part every page shows (its header, footer or announcement bar)"
+    if where == "structured data" and kind_of(url) == "blog post":
+        return "the blog post (Online Store, Blog posts): its text or its excerpt"
     if where == "structured data":
         return "the theme's structured data, an SEO app, or Settings, Store details (find which with --theme)"
     if where in ("meta description", "social preview", "page title"):
@@ -267,7 +272,7 @@ def fix_in(url, where, site_wide):
 
 # ----------------------------------------------------------------------------------------- the pages
 
-def sitemap_urls(base, limit, notes):
+def sitemap_urls(base, limit, notes, pace):
     """Page addresses from sitemap.xml and the sitemaps it lists, up to `limit`."""
     urls, todo, done = [], [urllib.parse.urljoin(base, "/sitemap.xml")], set()
     while todo and len(urls) < limit and len(done) < 60:
@@ -275,13 +280,14 @@ def sitemap_urls(base, limit, notes):
         if sm in done:
             continue
         done.add(sm)
-        try:
-            status, _, _, body, _ = http_get(sm, timeout=20, max_bytes=8_000_000)
-        except Exception as e:
-            notes.append(f"Couldn't read {sm}: {type(e).__name__}.")
-            continue
+        status, _, body, why = fetch(sm, pace, timeout=20, max_bytes=8_000_000)
+        if why == "time":
+            notes.append("Stopped before the whole sitemap was read: some pages are missing from this list.")
+            break
         if status != 200:
-            if sm.endswith("/sitemap.xml"):
+            if status in (0, 429):
+                notes.append(f"Couldn't read {sm} ({why}): the pages it lists were not read.")
+            elif sm.endswith("/sitemap.xml"):
                 notes.append(f"No sitemap ({status}): only the home page, the contact page and the policies were read.")
             continue
         locs = [l.strip() for l in re.findall(r"<loc>\s*(.*?)\s*</loc>", body, re.S)]
@@ -299,10 +305,25 @@ def same_site(url, base):
 
 
 class Pace:
-    """One request at a time across all readers, `gap` seconds apart; slower after the site says too many (429)."""
+    """One request at a time across all readers, `gap` seconds apart; slower after the site says too many (429), and
+    back towards `gap` as it keeps answering."""
 
-    def __init__(self, gap, deadline):
-        self.gap, self.at, self.lock, self.deadline, self.refused = gap, 0.0, threading.Lock(), deadline, 0
+    def __init__(self, gap, deadline, rest=10):
+        self.gap, self.at, self.lock, self.deadline, self.rest = gap, 0.0, threading.Lock(), deadline, rest
+        self.base, self.good = gap, 0
+        self.refused = 0   # refusals in a row
+
+    def pause(self):
+        with self.lock:
+            self.at = max(self.at, time.time() + self.rest)
+
+    def answered(self):
+        with self.lock:
+            if self.refused < 6:   # once given up, stay stopped
+                self.refused = 0
+            self.good += 1
+            if self.good >= 15 and self.gap > self.base:
+                self.gap, self.good = max(self.base, self.gap / 2), 0
 
     def wait(self):
         with self.lock:
@@ -314,49 +335,60 @@ class Pace:
     def slow_down(self):
         with self.lock:
             self.refused += 1
-            self.gap = min(4.0, max(0.5, self.gap * 2))
-            self.at = max(self.at, time.time() + 10)
+            self.good = 0
+            self.gap = max(self.gap, min(0.4 * self.rest, max(0.05 * self.rest, self.gap * 2)))   # 0.5 to 4 seconds
+            self.at = max(self.at, time.time() + self.rest)
 
     def over(self):
-        """Out of time, or the site has refused six times: stop asking and report what was read."""
+        """Out of time, or the site has refused six times in a row: stop asking and report what was read."""
         return time.time() > self.deadline or self.refused >= 6
 
 
-def read_page(url, patterns, pace):
+def fetch(url, pace, timeout=25, max_bytes=5_000_000):
+    """One address at the site's pace, tried up to three times while it answers 429.
+    Returns (status, headers, text, why): why is None for a 200, "time" when the reading is over."""
     for attempt in range(3):
         if pace.over():
-            return url, None, "time"
+            return 0, {}, "", "time"
         pace.wait()
         try:
-            status, final, headers, body, _ = http_get(url, timeout=25)
+            status, _, headers, body, _ = http_get(url, timeout=timeout, max_bytes=max_bytes)
         except Exception as e:
-            return url, None, f"{type(e).__name__}"
+            return 0, {}, "", type(e).__name__
         if status == 429:
             pace.slow_down()
             continue
-        if status != 200:
-            return url, None, f"HTTP {status}"
-        if "html" not in (headers.get("Content-Type") or headers.get("content-type") or "html").lower():
-            return url, [], None
-        return url, page_matches(body, patterns), None
-    return url, None, "HTTP 429"
+        pace.answered()
+        return status, headers, body, None if status == 200 else f"HTTP {status}"
+    return 429, {}, "", "HTTP 429"
+
+
+def read_page(url, patterns, pace):
+    _, headers, body, why = fetch(url, pace)
+    if why:
+        return url, None, why
+    if "html" not in (headers.get("Content-Type") or headers.get("content-type") or "html").lower():
+        return url, [], None
+    return url, page_matches(body, patterns), None
 
 
 def plain(html):
     return squash(htmllib.unescape(re.sub(r"<[^>]+>", " ", html or "")))
 
 
-def catalog(site, patterns, pace, notes):
-    """A Shopify store's products and collections in bulk. Returns ({url: [(phrase, where, snippet)]}, counts), or
-    (None, {}) when the site has no such list (not Shopify, or the list is turned off)."""
-    hits, counts = {}, {}
+def catalog(site, patterns, pace):
+    """A Shopify store's products and collections in bulk. Returns ({url: [(phrase, where, snippet)]}, counts, refused),
+    or (None, {}, set()) when the site has no such list (not Shopify, or the list is turned off). `refused` holds the
+    kinds whose list the store wouldn't give (429 twice, or an error): a store can refuse one list and still open its
+    pages, so this never counts against the pages."""
+    hits, counts, refused = {}, {}, set()
     for kind, key in (("product", "products"), ("collection", "collections")):
         counts[key] = 0
-        page = 0
+        page, tried = 0, False
         while page < 80:
             page += 1
             if pace.over():
-                notes.append(f"Stopped reading the {key} list early: read {counts[key]} {key}.")
+                refused.add(kind)
                 break
             pace.wait()
             try:
@@ -364,16 +396,17 @@ def catalog(site, patterns, pace, notes):
                 items = json.loads(body).get(key) if status == 200 else None
             except Exception:
                 status, items = 0, None
-            if status == 429:
-                pace.slow_down()
-                page -= 1   # the same page again, slower
+            if status == 429 and not tried:
+                tried = True
+                pace.pause()
+                page -= 1   # the same page once more, after a rest
                 continue
             if items is None:
-                if page == 1 and kind == "product":
-                    return None, {}   # no catalog list: not Shopify, or turned off
-                if page == 1:
-                    notes.append(f"Couldn't read the {key} list: {key} were read only as pages.")
+                if page == 1 and kind == "product" and status != 429:
+                    return None, {}, set()   # no catalog list: not Shopify, or turned off
+                refused.add(kind)
                 break
+            tried = False
             if not items:
                 break
             counts[key] += len(items)
@@ -390,7 +423,7 @@ def catalog(site, patterns, pace, notes):
                             hit = (phrase, where, snippet(text, m))
                             if hit not in hits.setdefault(url, []):
                                 hits[url].append(hit)
-    return hits, counts
+    return hits, counts, refused
 
 
 def theme_matches(folder, patterns):
@@ -418,6 +451,28 @@ def theme_matches(folder, patterns):
 
 # ----------------------------------------------------------------------------------------- the report
 
+def without_copies(matches):
+    """One page's matches without the hidden copies of its own words: a blog post's text repeated in its structured
+    data, a meta description repeated for social previews. They change with the original, so they are not another fix.
+    A copy shares the words around the phrase too; an address on its own in the structured data stays."""
+    letters = lambda t: re.sub(r"[\W_]+", "", re.sub(r"\\[nrt]", " ", t)).lower()
+    originals = {"structured data": ("page text", "product description", "collection description"),
+                 "social preview": ("meta description",)}
+    out = []
+    for phrase, where, snip in matches:
+        mine, need = letters(snip), len(letters(phrase)) + 10
+        same = lambda other: difflib.SequenceMatcher(None, mine, other, autojunk=False).find_longest_match(0, len(mine), 0, len(other)).size
+        if not any(p == phrase and w in originals.get(where, ()) and same(letters(t)) >= need for p, w, t in matches):
+            out.append((phrase, where, snip))
+    return out
+
+
+def on_host(url, base):
+    """The same address on `base`'s host: example.com and www.example.com are one site, so one page."""
+    b, u = urllib.parse.urlsplit(base), urllib.parse.urlsplit(url)
+    return urllib.parse.urlunsplit((b.scheme, b.netloc, u.path or "/", u.query, ""))
+
+
 def group(results, scanned, from_catalog=None):
     """Matches grouped: the same words in the same place on many pages are one site-wide finding. The same words in
     many products' descriptions are many fixes, one per product, never site-wide."""
@@ -442,8 +497,7 @@ def group(results, scanned, from_catalog=None):
 def report_md(r):
     lines = [f"# Where the site still says {', '.join(repr(p) for p in r['phrases'])}", "",
              f"Read {r['scanned']} pages of {r['site']} on {r['read_at']}"
-             + (f", and {r['catalog']['products']} products and {r['catalog']['collections']} collections from the store's catalog"
-                if r.get("catalog") else "")
+             + "".join(f", and {n} {key} from the store's catalog" for key, n in (r.get("catalog") or {}).items() if n)
              + (f" ({len(r['failed'])} pages couldn't be read)" if r["failed"] else "") + ".", ""]
     lines += [f"> {n}" for n in r["notes"]] + ([""] if r["notes"] else [])
     if not r["found"] and not r["theme"]:
@@ -474,9 +528,10 @@ def main():
     ap.add_argument("phrases", nargs="+", help="what to find; one argument per spelling")
     ap.add_argument("--theme", help="a theme folder on this computer to search too")
     ap.add_argument("--all-pages", action="store_true", help="read every address the sitemap lists, not just the pages with their own words")
-    ap.add_argument("--max-pages", type=int, default=600, help="pages to read at most (default 600)")
+    ap.add_argument("--max-pages", type=int, default=2000, help="pages to read at most (default 2000; --minutes usually ends it first)")
     ap.add_argument("--gap", type=float, default=0.5, help="seconds between two requests (default 0.5)")
     ap.add_argument("--minutes", type=float, default=8, help="stop reading pages after this long and report (default 8)")
+    ap.add_argument("--rest", type=float, default=10, help="seconds to wait after the site says too many requests (default 10)")
     ap.add_argument("--out", help="folder for found.json and found.md (created)")
     a = ap.parse_args()
     site = a.site if re.match(r"https?://", a.site) else "https://" + a.site
@@ -486,39 +541,52 @@ def main():
         print(json.dumps({"error": "Nothing to find: give a phrase with letters or numbers."}))
         sys.exit(2)
     notes = []
-    pace = Pace(max(0.0, a.gap), time.time() + a.minutes * 60)
-    from_catalog, counts = catalog(site, patterns, pace, notes)
-    listed = [u for u in sitemap_urls(site, 100000, notes) if same_site(u, site)]
-    urls = [urllib.parse.urljoin(site, p) for p in ALWAYS]
+    pace = Pace(max(0.0, a.gap), time.time() + a.minutes * 60, max(0.0, a.rest))
+    from_catalog, counts, refused = catalog(site, patterns, pace)
+    listed = list(dict.fromkeys(u for u in sitemap_urls(site, 100000, notes, pace) if same_site(u, site)))
+    home = listed[0] if listed else site   # the host the site lists its pages on (with or without www)
+    listed = list(dict.fromkeys(on_host(u, home) for u in listed))
+    from_catalog = from_catalog and {on_host(u, home): m for u, m in from_catalog.items()}
+    urls = [on_host(urllib.parse.urljoin(site, p), home) for p in ALWAYS]
     if from_catalog is None or a.all_pages:
         wanted = listed
     else:
         # The catalog has every product's and collection's own words: read only a few of each as pages, for the
         # words their template adds (and the header and footer), and every other page in full.
-        products = [u for u in listed if kind_of(u) == "product"][:3]
-        collections = [u for u in listed if kind_of(u) == "collection"][:3]
-        wanted = [u for u in listed if kind_of(u) not in ("product", "collection")] + products + collections
+        products = [u for u in listed if kind_of(u) == "product"]
+        collections = [u for u in listed if kind_of(u) == "collection"]
+        wanted = [u for u in listed if kind_of(u) not in ("product", "collection")] + products[:3] + collections[:3]
+        # A list the store refused: those are read as pages, after everything else.
+        wanted += (products[3:] if "product" in refused else []) + (collections[3:] if "collection" in refused else [])
     for u in wanted:
         if u not in urls:
             urls.append(u)
     if len(urls) > a.max_pages:
         notes.append(f"The site lists {len(urls)} pages to read; read the first {a.max_pages}. Run again with --max-pages to read more.")
         urls = urls[:a.max_pages]
-    results, failed, unread = {}, [], 0
+    results, failed, unread = {}, [], []
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         for url, matches, why in pool.map(lambda u: read_page(u, patterns, pace), urls):
             if matches is not None:
-                results[url] = matches
+                results[url] = without_copies(matches)
             elif why == "time":
-                unread += 1
+                unread.append(url)
             elif not (why == "HTTP 404" and urllib.parse.urlsplit(url).path in ALWAYS):
                 # A store page that isn't there (a policy the store doesn't have) is not a failure worth naming
                 failed.append((url, why))
     if unread and pace.refused >= 6:
-        notes.append(f"The store kept asking to slow down (HTTP 429), so reading stopped with {unread} pages not read. "
+        notes.append(f"The store kept asking to slow down (HTTP 429), so reading stopped with {len(unread)} pages not read. "
                      "Wait 15 minutes and run again with a bigger --gap (for example 2).")
     elif unread:
-        notes.append(f"Stopped after {a.minutes:g} minutes with {unread} pages not read yet. Run again with --minutes to read them.")
+        notes.append(f"Stopped after {a.minutes:g} minutes with {len(unread)} pages not read yet. Run again with --minutes to read them.")
+    if unread and len(unread) <= 10:
+        notes.append("Not read: " + ", ".join(unread) + ".")
+    for kind, key in (("product", "products"), ("collection", "collections")):
+        if kind in refused:
+            total = sum(1 for u in listed if kind_of(u) == kind)
+            seen = sum(1 for u in results if kind_of(u) == kind)
+            notes.append(f"The store didn't give its {key} list, so {key} were read as pages: {seen} of {total} read"
+                         + (f" (and {counts[key]} from the part of the list it gave)" if counts[key] else "") + ".")
     theme = []
     if a.theme:
         if os.path.isdir(a.theme):

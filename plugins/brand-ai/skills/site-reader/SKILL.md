@@ -68,9 +68,11 @@ python <skill>/scripts/site_find.py example.com "19 Bleecker" "Bleecker St" --ou
 2. **The theme folder too**, when there is one on this computer (the staging theme's folder): add `--theme <folder>`.
    It names the file and line that hold a site-wide mention.
 3. **Run it in the background.** On a Shopify store it reads every product and collection in bulk and every page and
-   blog post one by one, at a pace the store accepts: usually 2 to 8 minutes. It stops by itself after `--minutes`
-   (8) or when the store keeps refusing, and says so in `notes`: then say what was read and offer to run it again
-   later. Never make it faster than the default gap.
+   blog post one by one, at a pace the store accepts: usually 2 to 8 minutes. Some stores refuse the bulk list of
+   products while their pages open normally: then the products are read as pages, last, and `notes` says how many of
+   them were read. It stops by itself after `--minutes` (8), or when the store refuses six times in a row, and says so
+   in `notes`: then say what was read and what was not, and offer to run it again (with more `--minutes` when time ran
+   out, later when the store refused). Never make it faster than the default gap.
 4. **The store's own records**, when the Shopify connector or the Shopify CLI is signed in: also search what the store
    keeps, read-only: pages, blog posts, products and collections (their text and search engine listings), the
    policies, the menus and the store's address under Settings, Store details (it shows on checkout and order emails).
