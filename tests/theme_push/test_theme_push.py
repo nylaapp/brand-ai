@@ -66,7 +66,8 @@ class ThemePushTest(unittest.TestCase):
         return p.read_text("utf-8") if p.exists() else None
 
     def run_helper(self, *args):
-        env = dict(os.environ, BRAND_AI_SHOPIFY_CLI=str(FAKE), FAKE_STORE=str(self.store))
+        env = dict(os.environ, BRAND_AI_SHOPIFY_CLI=str(FAKE), FAKE_STORE=str(self.store),
+                   BRAND_AI_READ_BACK_WAIT="0")
         proc = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=env,
                               encoding="utf-8")
         return proc.returncode, proc.stdout + proc.stderr

@@ -1526,6 +1526,12 @@ def signals(texts):
             "disclaimer_sentences": disclaimers[:12]}
 
 
+def holds_home(folder):
+    """The home folder, or a folder above it: never searched (ground-rules.md section 1c)."""
+    folder, home = Path(folder).resolve(), Path.home().resolve()
+    return folder == home or folder in home.parents or folder.parent == folder
+
+
 SKIP_PARTS = {".git", "node_modules", "assets", ".artifact-work", "locales", "dist", "build"}
 TEXT_SUFFIX = {".md", ".mjs", ".js", ".json", ".liquid", ".yml", ".yaml", ".txt"}
 
@@ -1760,7 +1766,10 @@ def main():
     texts += [d for m in out["blog"].get("sample", []) for d in m.get("disclaimer_like_text", [])]
     out["signals"] = signals(texts)
 
-    if a.repo:
+    if a.repo and holds_home(a.repo):
+        print("note: --repo is the home folder or above it, so it was not searched. Pass the theme or project folder.",
+              file=sys.stderr)
+    elif a.repo:
         brand = ((out.get("organization") or {}).get("name") or (out["shop_meta"] or {}).get("name")
                  or page.metas.get("og:site_name") or re.split(r"\s[|\u2013\u2014-]\s", page.title.strip())[0])
         out["repo"] = scan_repo(a.repo, brand)

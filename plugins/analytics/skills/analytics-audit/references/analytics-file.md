@@ -10,7 +10,7 @@ Pick the client slug the same way the brand files do (lowercase store or brand h
 
 | # | Where | Names accepted |
 |---|---|---|
-| 1 | Project root and subfolders up to three levels | `ANALYTICS.md`; legacy `ANALYTICS_GUARDRAILS.md` |
+| 1 | Project root and subfolders up to three levels (never the home folder's subfolders) | `ANALYTICS.md`; legacy `ANALYTICS_GUARDRAILS.md` |
 | 2 | `~/` and `~/.claude/` | `<slug>/ANALYTICS.md`, `ANALYTICS-<slug>.md` |
 | 3 | Central brand directory | `$BRAND_AI_HOME/brands/<slug>/ANALYTICS.md` (default `~/.brand-ai/brands/<slug>/`), next to `BRAND.md` |
 

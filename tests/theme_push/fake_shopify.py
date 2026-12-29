@@ -7,6 +7,7 @@ Every call is appended to calls.jsonl there. Knobs, also in FAKE_STORE:
   shopify-fill          (empty) the store saves layouts as Shopify does: a header comment, "settings": {} on
                         every section and block, "disabled": false dropped (seen on a real theme, 2026-12-14)
   fail-push             any content: `theme push` exits 1 without writing
+  cut-after-push        N: the N `theme pull` calls after the next `theme push` fail, as when the connection drops
   notice                any content: `theme list` prints a notice line before the JSON
 Like the real CLI: a pull into a folder that doesn't exist writes nothing and still exits 0; pushing to a live theme
 without --allow-live fails; --only names exact paths; without --nodelete, a named file missing locally is deleted.
@@ -61,6 +62,17 @@ def long_form(p):
 
 
 remote, local = store / theme["id"], long_form(opt("--path"))
+
+cut = store / "cut-after-push"
+if args[:2] == ["theme", "push"] and cut.exists():
+    (store / "cut-pulls").write_text(cut.read_text())
+    cut.unlink()
+if args[:2] == ["theme", "pull"] and (store / "cut-pulls").exists():
+    left = int((store / "cut-pulls").read_text())
+    if left > 0:
+        (store / "cut-pulls").write_text(str(left - 1))
+        print("fetch failed: ECONNRESET", file=sys.stderr)
+        sys.exit(1)
 
 if args[:2] == ["theme", "pull"]:
     if not local.is_dir():

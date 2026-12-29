@@ -185,6 +185,10 @@ def main():
     if not root.is_dir():
         print(f"error: {root} is not a folder", file=sys.stderr)
         return 2
+    home = Path.home().resolve()
+    if root == home or root in home.parents or root.parent == root:  # never searched (ground-rules.md section 1c)
+        print(f"error: {root} is the home folder or above it. Pass the theme or project folder.", file=sys.stderr)
+        return 2
 
     if a.remove:
         done = []

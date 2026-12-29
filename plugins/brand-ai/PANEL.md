@@ -52,7 +52,10 @@ the session, panel or not: no direct `shopify theme push`, no `--allow-live`/`--
 without reading the theme's role from the store first (the live theme, or a role it can't read, is refused), and
 publish, delete, `add-layout-live`, `publish-changes` (sending picked changes to live) and `unpublish-changes`
 only after the person types the phrase its dialog shows (`publish-changes --check` passes: it writes nothing). Every hook fails
-closed. Its tests are `tests/live-guard.test.ts`. It reads the command as written: a script file run by name, or a
+closed. Its tests are `tests/live-guard.test.ts`. It covers Bash, PowerShell, Monitor and the app's terminal panel, and
+reads a command the way its shell does: continued lines joined, comments dropped, `$(...)`, `bash -c "..."` and inline
+Python or Node read too. Theme changes through `shopify store execute` or the Admin API are refused; a store change whose
+content is in a file waits for the typed phrase `change the store`. A script file run by name, or a
 command assembled at run time, is not read, so it stops accidents, not a determined person.
 
 ## Develop

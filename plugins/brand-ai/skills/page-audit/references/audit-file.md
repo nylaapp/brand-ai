@@ -10,7 +10,7 @@ asking again. A re-audit updates it; it never starts over.
 
 Check, in order, and stop at the first confirmed match:
 
-1. The project root or working folder, then subfolders up to three levels.
+1. The project root or working folder, then subfolders up to three levels (never the home folder's subfolders).
 2. The folder where `BRAND.md` was found (see `intake.md`).
 3. The central brand directory: `$BRAND_AI_HOME/brands/<slug>/`, or
    `~/.brand-ai/brands/<slug>/` when the variable is unset.

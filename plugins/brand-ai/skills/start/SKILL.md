@@ -60,7 +60,7 @@ the stricter rule wins.
 Run `python ${CLAUDE_PLUGIN_ROOT}/scripts/brand_ai.py status --dir <project folder> --json`. Where that path isn't
 filled in, the script is `scripts/brand_ai.py` at the root of the brand-ai plugin, two folders up from this skill's
 folder. It finds the files with the lookup in `references/ground-rules.md` section 1 (project folder first, up to
-three levels down, then `~/` and `~/.claude/`, then the central brand directory), reads only front matter and a few
+three levels down, but never inside the home folder itself, then `~/` and `~/.claude/`, then the central brand directory), reads only front matter and a few
 headings, and writes nothing. Don't contact the store and don't read the website for this.
 
 With no Python, read the same files by hand:

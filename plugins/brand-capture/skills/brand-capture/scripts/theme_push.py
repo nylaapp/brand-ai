@@ -33,6 +33,8 @@ What it enforces, whatever the caller asks:
 - Only the named files are sent (one --only each, with --nodelete). A file is deleted only when named with --delete,
   or on undo when the change created it.
 - After writing, the files are pulled into a new folder and compared with what was sent. Any difference is a failure.
+- Every send is written into record.json before it starts ("pending"). If the connection drops before the check, the
+  next command on that change first looks at what the theme holds, so an undo is never lost.
 
 restore --to before undoes the change; restore --to change puts it back ("Put it back the way you had it").
 Both write the files into THEME first, so the working copy matches the theme.
@@ -72,6 +74,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
@@ -439,6 +442,74 @@ def drift(rec, current, files):
     return [f for f in files if md5(current[f]) != rec["files"][f]["on_theme"]]
 
 
+# ------------------------------------------------------------------------------------------------- a send that was cut
+
+UNKNOWN = "unknown"  # on_theme when the theme holds neither the earlier version nor what was sent: always a difference
+
+
+def begin(change, rec, action, folder, files):
+    """Write the send down before anything is sent, so a connection that drops (or a computer that sleeps) between
+    the writing and the check can't lose the undo. `folder` ("before" or "after") holds what is being sent."""
+    rec["pending"] = {"at": now(), "action": action, "folder": folder, "files": list(files)}
+    save_record(change, rec)
+
+
+def mark_changes(rec, copy, action, **more):
+    """Note on each picked change that it went to the live theme, or came back from it."""
+    for c in rec["live_publish"]["changes"]:
+        crec = load_record(Path(c))
+        if crec:
+            crec["events"].append(dict({"at": now(), "action": action, "theme": rec["theme"]["id"], "copy": str(copy)},
+                                       **more))
+            save_record(Path(c), crec)
+
+
+def settle(store, change, rec):
+    """Finish a send that was written down but never checked: look at what the theme holds now. Reads only."""
+    pending = rec.get("pending")
+    if not pending:
+        return
+    work = scratch(change, "settle")
+    current = pull(store, rec["theme"]["id"], pending["files"], work / "theme")
+    key = "md5_before" if pending["folder"] == "before" else "md5_change"
+    landed = []
+    for f in pending["files"]:
+        info = rec["files"][f]
+        want = None if info[key] is None else fs(change / pending["folder"] / f).read_bytes()
+        if (want is None and current[f] is None) or (
+                want is not None and current[f] is not None and same_content(want, current[f], f)[0]):
+            landed.append(f)
+            info["on_theme"] = md5(current[f])
+            if key == "md5_change":
+                info["md5_change"] = info["on_theme"]
+        elif md5(current[f]) != info["on_theme"]:
+            info["on_theme"] = UNKNOWN
+    rec["events"].append({"at": now(), "action": "checked-later", "of": pending["action"], "sent_at": pending["at"],
+                          "arrived": landed, "not_arrived": [f for f in pending["files"] if f not in landed]})
+    del rec["pending"]
+    save_record(change, rec)
+    if landed and pending["action"] == "publish-changes":
+        mark_changes(rec, change, "published-live", result="checked later")
+    if len(landed) == len(pending["files"]) and pending["action"] == "unpublish-changes":
+        mark_changes(rec, change, "unpublished-live")
+    shutil.rmtree(work, ignore_errors=True)
+
+
+def read_back(store, theme_id, files, dest, next_step):
+    """Pull what was just written. The store or the connection can fail for a moment, so it tries three times."""
+    wait = float(os.environ.get("BRAND_AI_READ_BACK_WAIT", "3"))
+    for last in (False, False, True):
+        try:
+            return pull(store, theme_id, files, dest)
+        except Stop as stop:
+            if last:
+                why = str(stop).replace("Nothing was changed", "").rstrip(". ")
+                raise Stop(ERROR, "I couldn't read theme %s back to check what I sent (%s). The change may be on the "
+                                  "theme. It is written down, so it can be undone. %s" % (theme_id, why, next_step))
+        time.sleep(wait)
+        shutil.rmtree(fs(dest), ignore_errors=True)
+
+
 # ------------------------------------------------------------------------------------------------- commands
 
 def cmd_role(a):
@@ -492,15 +563,22 @@ def preflight(store, rec, change, files, action, overwrite):
         raise Stop(DRIFT, "These files on %s (%s) changed since I last saw them, probably in the admin, so I wrote "
                           "nothing. Writing now would erase those changes. Their current versions are in %s:"
                    % (target["name"], target["id"], work / "theme-before-writing"), how)
+    for f in changed:  # the person said to overwrite these: what is there now is what the change replaces
+        rec["files"][f]["on_theme"] = md5(current[f])
     return work, changed
 
 
-def deliver(store, rec, src, uploads, deletes, action, work, overwritten):
-    """Role check again, right before writing; send; pull back into a new folder; compare; record."""
+def deliver(store, change, rec, src, uploads, deletes, action, folder, work, overwritten):
+    """Role check again, right before writing; write the send down; send; pull back into a new folder; compare."""
     theme_id = rec["theme"]["id"]
     target, live = check_role(store, theme_id)
     files = uploads + deletes
     sent = {f: fs(src / f).read_bytes() for f in uploads}
+    if action == "push":  # the change as sent: what "put it back" restores
+        for f in files:
+            put_file(change / "after", f, sent.get(f))
+            rec["files"][f].update(md5_change=md5(sent.get(f)), pushed=True)
+    begin(change, rec, action, folder, files)
     failures = []
     if uploads:
         ok, msg = send(store, theme_id, src, uploads)
@@ -510,7 +588,9 @@ def deliver(store, rec, src, uploads, deletes, action, work, overwritten):
         ok, msg = send(store, theme_id, src, deletes, delete=True)
         if not ok:
             failures.append("Deleting the files failed: %s" % msg)
-    back = pull(store, theme_id, files, work / "read-back")
+    back = read_back(store, theme_id, files, work / "read-back",
+                     "Run the same command again, or restore to undo it: both look at the theme first.")
+    del rec["pending"]
     problems, notes = list(failures), []
     for f in uploads:
         if back[f] is None:
@@ -550,6 +630,7 @@ def cmd_push(a):
         raise Stop(ERROR, "A file can't be both sent and deleted: %s" % ", ".join(sorted(set(uploads) & set(deletes))))
     rec = record_for(change, store, a.theme)
     check_theme_folder(src)
+    settle(store, change, rec)
     unsaved = [f for f in uploads + deletes if f not in rec["files"]]
     if unsaved:
         raise Stop(ERROR, "Save these first (save --only ...), so they can be undone:", unsaved)
@@ -560,12 +641,12 @@ def cmd_push(a):
     if present:
         raise Stop(ERROR, "Named to delete but still in %s. Remove them from the working copy first:" % src, present)
     work, overwritten = preflight(store, rec, change, uploads + deletes, "push", a.overwrite_edits)
-    sent, result, lines, problems = deliver(store, rec, src, uploads, deletes, "push", work, overwritten)
-    for f in uploads + deletes:  # the change as sent: what "put it back" restores
-        put_file(change / "after", f, sent.get(f))
+    sent, result, lines, problems = deliver(store, change, rec, src, uploads, deletes, "push", "after", work,
+                                            overwritten)
+    if not problems:
         # As the theme holds it when it arrived intact (Shopify may fill in defaults), so "put back" knows it's there.
-        rec["files"][f]["md5_change"] = rec["files"][f]["on_theme"] if not problems else md5(sent.get(f))
-        rec["files"][f]["pushed"] = True
+        for f in uploads + deletes:
+            rec["files"][f]["md5_change"] = rec["files"][f]["on_theme"]
     save_record(change, rec)
     if problems:
         raise Stop(ERROR if result["cli_failed"] else MISMATCH, "The theme doesn't hold what was sent. What it holds "
@@ -583,6 +664,7 @@ def cmd_restore(a):
     store, change, src = norm_store(a.store), Path(a.copy), Path(getattr(a, "from"))
     rec = record_for(change, store, a.theme)
     check_theme_folder(src)
+    settle(store, change, rec)
     to_before = a.to == "before"
     word = "undo" if to_before else "put back"
     files = [f for f, i in rec["files"].items() if i["pushed"]]
@@ -602,7 +684,8 @@ def cmd_restore(a):
         put_file(src, f, fs(folder / f).read_bytes() if goal[f] is not None else None)
     uploads = [f for f in todo if goal[f] is not None]
     deletes = [f for f in todo if goal[f] is None]
-    _, result, lines, problems = deliver(store, rec, src, uploads, deletes, action, work, overwritten)
+    _, result, lines, problems = deliver(store, change, rec, src, uploads, deletes, action, folder.name, work,
+                                         overwritten)
     save_record(change, rec)
     if problems:
         raise Stop(ERROR if result["cli_failed"] else MISMATCH, "The theme doesn't hold the %s version. What it "
@@ -687,23 +770,29 @@ def cmd_add_layout_live(a):
         raise Stop(REFUSED, "%s appeared on the live theme meanwhile. Nothing was changed." % layout)
     args = ["theme", "push", "--store", store, "--theme", live["id"], "--path", str(src), "--only", layout,
             "--nodelete", "--allow-live"]
+    name = layout[len("templates/"):-len(".json")].split(".", 1)[1]
+    rec = {"schema": 1, "store": store, "created": now(),
+           "theme": {"id": live["id"], "name": live["name"], "role_when_saved": live["role"]},
+           "live_layout": {"layout": layout, "template_name": name, "staging": staging["id"], "approved": a.approved},
+           "files": {layout: {"existed_before": False, "md5_before": None, "on_theme": None, "md5_change": md5(sent),
+                              "pushed": True}},
+           "events": []}
+    put_file(change / "after", layout, sent)
+    begin(change, rec, "add-layout-live", "after", [layout])
     code, out, err = run_cli(args, live_layout=layout)
-    back = pull(store, live["id"], [layout], work / "read-back")[layout]
+    back = read_back(store, live["id"], [layout], work / "read-back",
+                     "Customers see nothing until a page uses the layout. Run it again with a new folder: it says "
+                     "whether the layout is on the live theme.")[layout]
     problems = [] if code == 0 else ["Sending failed: %s" % last_words(err, out)]
     if back is None:
         problems.append("%s: not on the live theme after sending" % layout)
     elif not same_content(sent, back, layout)[0]:
         problems.append("%s: on the live theme, but different from what was sent" % layout)
-    name = layout[len("templates/"):-len(".json")].split(".", 1)[1]
-    rec = {"schema": 1, "store": store, "created": now(),
-           "theme": {"id": live["id"], "name": live["name"], "role_when_saved": live["role"]},
-           "live_layout": {"layout": layout, "template_name": name, "staging": staging["id"], "approved": a.approved},
-           "files": {layout: {"existed_before": False, "md5_before": None, "on_theme": md5(back),
-                              "md5_change": md5(sent), "pushed": True}},
-           "events": [{"at": now(), "action": "add-layout-live", "theme": live["id"], "sent": [layout],
-                       "approved": a.approved, "uses": uses, "warnings": warnings,
-                       "result": "differences" if problems else "identical", "problems": problems}]}
-    put_file(change / "after", layout, sent)
+    del rec["pending"]
+    rec["files"][layout]["on_theme"] = md5(back)
+    rec["events"].append({"at": now(), "action": "add-layout-live", "theme": live["id"], "sent": [layout],
+                          "approved": a.approved, "uses": uses, "warnings": warnings,
+                          "result": "differences" if problems else "identical", "problems": problems})
     save_record(change, rec)
     if problems:
         raise Stop(ERROR if code != 0 else MISMATCH, "The live theme doesn't hold the layout as sent (kept in %s):"
@@ -854,6 +943,8 @@ def staging_changes(folder, store, staging_id):
 
 
 def change_state(rec):
+    if rec.get("pending"):
+        return "sent, not checked"
     files = {f: i for f, i in rec["files"].items() if i.get("pushed")}
     if not files:
         return "never sent"
@@ -884,6 +975,7 @@ def plan_changes(store, live, staging, changes, work):
         if rec["store"] != store or rec["theme"]["id"] != staging["id"] or rec.get("live_layout") or rec.get("live_publish"):
             raise Stop(REFUSED, "%s wasn't made on the preview theme %s (%s) of %s. Nothing was changed."
                        % (change_name(c), staging["name"], staging["id"], store))
+        settle(store, c, rec)
         state = change_state(rec)
         if state not in ("on the preview", "on the live theme too"):
             problems.append("%s: %s on the preview, so there's nothing to send" % (change_name(c), state))
@@ -1007,28 +1099,33 @@ def cmd_publish_changes(a):
     args = ["theme", "push", "--store", store, "--theme", live["id"], "--path", str(out)]
     for f in send:
         args += ["--only", f]
+    rec = {"schema": 1, "store": store, "created": now(),
+           "theme": {"id": live["id"], "name": live["name"], "role_when_saved": live["role"]},
+           "live_publish": {"changes": [str(c) for c, _ in recs], "staging": staging["id"], "approved": a.approved},
+           "files": {f: {"existed_before": on_live[f] is not None, "md5_before": md5(on_live[f]),
+                         "on_theme": md5(again[f]), "md5_change": md5(target[f]), "pushed": True} for f in send},
+           "events": []}
+    begin(copy, rec, "publish-changes", "after", send)
     code, sout, serr = run_cli(args + ["--nodelete", "--allow-live"], live_files={f: "send" for f in send})
-    back = pull(store, live["id"], send, work / "read-back")
+    back = read_back(store, live["id"], send, work / "read-back",
+                     "Tell the person now. unpublish-changes with --copy %s undoes it; publish-changes --check with "
+                     "a new folder says what is still missing on the live theme." % copy)
     problems = [] if code == 0 else ["Sending failed: %s" % last_words(serr, sout)]
     for f in send:
         if back[f] is None:
             problems.append("%s: not on the live theme after sending" % f)
         elif not same_content(target[f], back[f], f)[0]:
             problems.append("%s: on the live theme, but different from what was sent" % f)
-    rec = {"schema": 1, "store": store, "created": now(),
-           "theme": {"id": live["id"], "name": live["name"], "role_when_saved": live["role"]},
-           "live_publish": {"changes": [str(c) for c, _ in recs], "staging": staging["id"], "approved": a.approved},
-           "files": {f: {"existed_before": on_live[f] is not None, "md5_before": md5(on_live[f]),
-                         "on_theme": md5(back[f]), "md5_change": md5(back[f]) if not problems else md5(target[f]),
-                         "pushed": True} for f in send},
-           "events": [{"at": now(), "action": "publish-changes", "theme": live["id"], "sent": send,
-                       "changes": [c.name for c, _ in recs], "approved": a.approved,
-                       "result": "differences" if problems else "identical", "problems": problems}]}
+    del rec["pending"]
+    for f in send:
+        rec["files"][f]["on_theme"] = md5(back[f])
+        if not problems:
+            rec["files"][f]["md5_change"] = md5(back[f])
+    rec["events"].append({"at": now(), "action": "publish-changes", "theme": live["id"], "sent": send,
+                          "changes": [c.name for c, _ in recs], "approved": a.approved,
+                          "result": "differences" if problems else "identical", "problems": problems})
     save_record(copy, rec)
-    for c, crec in recs:
-        crec["events"].append({"at": now(), "action": "published-live", "theme": live["id"], "copy": str(copy),
-                               "result": "differences" if problems else "identical"})
-        save_record(c, crec)
+    mark_changes(rec, copy, "published-live", result="differences" if problems else "identical")
     if problems:
         raise Stop(ERROR if code != 0 else MISMATCH, "The live theme doesn't hold what was sent. Its files now are "
                    "in %s and recorded in %s:" % (work / "read-back", copy), problems)
@@ -1068,6 +1165,7 @@ def cmd_unpublish_changes(a):
     if live is None or live["role"] not in LIVE_ROLES:
         raise Stop(REFUSED, "Theme %s isn't the live theme on %s now, so this doesn't undo anything customers see. "
                             "Nothing was changed." % (a.theme, store))
+    settle(store, copy, rec)
     files = list(rec["files"])
     todo = [f for f in files if rec["files"][f]["on_theme"] != rec["files"][f]["md5_before"]]
     if not todo:
@@ -1086,6 +1184,7 @@ def cmd_unpublish_changes(a):
     deletes = [f for f in todo if rec["files"][f]["md5_before"] is None]
     for f in uploads:
         put_file(out, f, fs(copy / "before" / f).read_bytes())
+    begin(copy, rec, "unpublish-changes", "before", todo)
     failures = []
     for group, mode in ((uploads, "send"), (deletes, "delete")):
         if not group or failures:
@@ -1097,7 +1196,9 @@ def cmd_unpublish_changes(a):
         code, sout, serr = run_cli(args, live_files={f: mode for f in group})
         if code != 0:
             failures.append("%s failed: %s" % ("Sending" if mode == "send" else "Deleting", last_words(serr, sout)))
-    back = pull(store, live["id"], todo, work / "read-back")
+    back = read_back(store, live["id"], todo, work / "read-back",
+                     "Tell the person now, and run the same command again: it looks at the live theme first.")
+    del rec["pending"]
     problems = list(failures)
     for f in uploads:
         if back[f] is None or not same_content(fs(copy / "before" / f).read_bytes(), back[f], f)[0]:
@@ -1110,11 +1211,7 @@ def cmd_unpublish_changes(a):
                           "problems": problems})
     save_record(copy, rec)
     if not problems:
-        for c in rec["live_publish"]["changes"]:
-            crec = load_record(Path(c))
-            if crec:
-                crec["events"].append({"at": now(), "action": "unpublished-live", "theme": live["id"], "copy": str(copy)})
-                save_record(Path(c), crec)
+        mark_changes(rec, copy, "unpublished-live")
     if problems:
         raise Stop(ERROR if failures else MISMATCH, "The live theme doesn't hold the earlier versions. What it holds "
                    "now is in %s and recorded:" % (work / "read-back"), problems)

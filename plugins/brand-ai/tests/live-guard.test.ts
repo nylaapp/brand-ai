@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { checkShell, planConnector, readRole, scriptWrites, segments } from '../hooks/live-guard'
+import { checkShell, checkTool, planConnector, readRole, scriptWrites, segments } from '../hooks/live-guard'
 
 const STORE = 'example.myshopify.com'
 const LIVE = 'gid://shopify/OnlineStoreTheme/100'
@@ -90,6 +90,123 @@ test('shell: pieces split outside quotes only', async () => {
   expect(segments('git commit -m "x; y && z"')).toEqual(['git commit -m "x; y && z"'])
 })
 
+test('shell: a command that goes on over several lines is read whole', async () => {
+  for (const command of [
+    'shopify theme \\\n  push --theme 100',
+    'shopify \\\r\n  theme push --theme 100',
+    'shopify theme dev \\\n  --theme 100',
+    'shopify theme rename \\\n  --live --name x',
+    'shopify --no-color theme push --theme 100',
+    'shopify theme:push --theme 100',
+  ]) {
+    expect({ command, kind: kind(command) }).toEqual({ command, kind: 'deny' })
+  }
+  for (const command of ['shopify theme `\n  push --theme 100', 'shopify theme dev `\r\n  --theme 100']) {
+    expect({ command, kind: checkShell(command, 'powershell').kind }).toEqual({ command, kind: 'deny' })
+  }
+  const send = checkShell(`python theme_push.py \\\n  publish-changes --store ${STORE} --theme 100 \\\n  --staging 200 --copy c \\\n  --change theme-changes/one \\\n  --change theme-changes/two --approved me`)
+  expect(send.kind === 'confirm' && send.typed).toBe('send 2 changes to live')
+  expect(send.kind === 'confirm' && send.question).toContain(`LIVE theme 100 on ${STORE}: one, two`)
+  expect(kind('python theme_push.py publish-changes --theme 100 \\\n  --change x --approved me \\\n  --check')).toBe('pass')
+})
+
+test('shell: an apostrophe or a comment never hides the command after it', async () => {
+  for (const command of [
+    "# don't touch live\nshopify theme push --theme 100",
+    "echo It\\'s ready; shopify theme push --theme 100",
+    "echo it's\nshopify theme push --theme 100",
+    'echo "a \\" b"; shopify theme push --theme 100',
+    'echo 1 # note\nshopify theme push --theme 100',
+    "echo $((1 << n))\nshopify theme push --theme 100",
+  ]) {
+    expect({ command, kind: kind(command) }).toEqual({ command, kind: 'deny' })
+  }
+  expect(checkShell("# don't\nshopify theme push --theme 100", 'powershell').kind).toBe('deny')
+  expect(checkShell("Write-Output 'it''s ready'; shopify theme push --theme 100", 'powershell').kind).toBe('deny')
+  expect(checkShell('$p = "C:\\brand\\"; shopify theme push --theme 100', 'powershell').kind).toBe('deny')
+  expect(kind('# shopify theme push --theme 100\necho done')).toBe('pass')   // only a comment
+})
+
+test('shell: a command inside another one is read too', async () => {
+  for (const command of [
+    'echo "$(shopify theme push --theme 100)"',
+    'x="$(cd theme && shopify theme push --theme 100)"',
+    'echo "`shopify theme push --theme 100`"',
+    'echo "shopify theme push --theme 100" | bash',
+    'bash -c "bash -c \'shopify theme push --theme 100\'"',
+    'python -c "import subprocess; subprocess.run([\'shopify\', \'theme\', \'push\', \'--theme\', \'100\'])"',
+    "python - <<'EOF'\nimport os\nos.system('shopify theme push --theme 100')\nEOF",
+    'node -e "require(\'child_process\').execSync(\'shopify theme publish --theme 100\')"',
+    'SHOPIFY_FLAG_ALLOW_LIVE=1 python deploy.py',
+  ]) {
+    expect({ command, kind: kind(command) }).toEqual({ command, kind: 'deny' })
+  }
+  expect(checkShell("Start-Process shopify -ArgumentList 'theme','push','--theme','100'", 'powershell').kind).toBe('deny')
+  expect(checkShell('Start-Process -FilePath "shopify" -ArgumentList "theme push --theme 100"', 'powershell').kind).toBe('deny')
+})
+
+test('shell: a theme change sent straight to the store is refused, a hidden one waits for the person', async () => {
+  const api = `https://${STORE}/admin/api/2026-10`
+  for (const command of [
+    `shopify store execute -s ${STORE} --allow-mutations -q 'mutation { themePublish(id: "gid://shopify/OnlineStoreTheme/200") { theme { id } } }'`,
+    `shopify store execute -s ${STORE} --allow-mutations -q 'mutation { themeFilesUpsert(themeId: "x", files: []) { userErrors { message } } }'`,
+    `curl -X POST ${api}/graphql.json -d '{"query":"mutation { themeFilesUpsert }"}'`,
+    `curl -X PUT ${api}/themes/100/assets.json -d @asset.json`,
+    `python -c "import requests; requests.put('${api}/themes/100/assets.json', json={})"`,
+  ]) {
+    expect({ command, kind: kind(command) }).toEqual({ command, kind: 'deny' })
+  }
+  expect(checkShell(`Invoke-RestMethod -Method Put -Uri ${api}/themes/100.json -Body $b`, 'powershell').kind).toBe('deny')
+  const hidden = checkShell(`shopify store execute --store ${STORE} --allow-mutations --query-file change.graphql`)
+  expect(hidden.kind === 'confirm' && hidden.typed).toBe('change the store')
+  expect(hidden.kind === 'confirm' && hidden.question).toContain(STORE)
+  expect(kind(`curl ${api}/graphql.json -d @change.json`)).toBe('confirm')
+  expect(kind(`python -c "import os; os.system('shopify store execute --store ${STORE} --allow-mutations --query-file x.graphql')"`)).toBe('confirm')
+})
+
+test('shell: ordinary work is left alone', async () => {
+  for (const command of [
+    `shopify store execute -s ${STORE} -q '{ themes(first: 5) { nodes { id role } } }'`,
+    `shopify store execute -s ${STORE} --query-file report.graphql`,
+    `curl https://${STORE}/products.json?limit=250`,
+    `curl ${'https://' + STORE}/admin/api/2026-10/themes.json`,
+    "git commit -m \"Don't run shopify theme push\"",
+    'git commit -m "Fix bash quoting" -m "Block shopify theme push"',
+    'git log --grep "bash" --grep "shopify theme push"',
+    'python -c "print(1)" && node --version',
+    'shopify theme push --help 2>&1 | grep nodelete',
+    'python -m unittest discover -s tests/theme_push 2>&1 | tail -3',
+    "for f in *.json; do python -c \"import json,sys; json.load(open(sys.argv[1]))\" \"$f\"; done",
+    'echo "$(date) $(git status --short | wc -l)"',
+  ]) {
+    expect({ command, kind: kind(command) }).toEqual({ command, kind: 'pass' })
+  }
+  for (const command of ["Get-ChildItem | Where-Object { $_.Name -like '*.json' }", '$msg = @"\nshopify theme push\n"@\ngit commit -m $msg', "git commit -m @'\nIt's about shopify theme push\n'@"]) {
+    expect({ command, kind: checkShell(command, 'powershell').kind }).toEqual({ command, kind: 'pass' })
+  }
+})
+
+test('shell: a tangle of open quotes is answered at once', async () => {
+  const started = Date.now()
+  expect(kind('echo "' + '$('.repeat(20000) + '" shopify')).toBe('deny')
+  expect(kind('echo "' + '$('.repeat(20000) + '"')).toBe('pass')   // nothing about a store in it
+  expect(kind("a'b\"".repeat(20000) + '\nshopify theme list')).toBe('pass')
+  expect(kind('bash ' + "a'b\"".repeat(20000) + '\nshopify theme list')).toBe('deny')
+  expect(kind('shop\\\nify theme push --theme 100')).toBe('deny')
+  expect(Date.now() - started).toBeLessThan(5000)
+})
+
+test('shell: every tool that runs a command line is read in its own shell', async () => {
+  const split = 'shopify theme `\n push --theme 100'
+  expect(checkTool('PowerShell', split).kind).toBe('deny')
+  expect(checkTool('Monitor', 'while true; do shopify theme push --theme 100; done').kind).toBe('deny')
+  expect(checkTool('mcp__terminal__run_in_terminal', 'shopify theme push --theme 100').kind).toBe('deny')
+  expect(checkTool('mcp__terminal__run_in_terminal', 'shopify theme publish --theme 200').kind).toBe('confirm')
+  expect(checkTool('mcp__terminal__run_in_terminal', 'npm run dev').kind).toBe('pass')
+  // read as PowerShell and as bash: a backslash before a closing quote ends the string in one and not in the other
+  expect(checkTool('mcp__terminal__run_in_terminal', 'cd "C:\\brand\\"; shopify theme push --theme 100').kind).toBe('deny')
+})
+
 // ------------------------------------------------------------------------------------------------ connector, no engine
 
 test('connector: what each call needs', async () => {
@@ -165,6 +282,18 @@ test('engine: a direct push never reaches the shell', async ($, on) => {
   const ok = await $.tool.call({ tool: 'Bash', command: 'shopify theme list --json' } as any)
   expect(refused(ok)).toBeUndefined()
   expect(ran).toEqual(['shopify theme list --json'])
+})
+
+test('engine: the terminal panel, Monitor and PowerShell are guarded too', async ($, on) => {
+  engine(on)
+  const ran: string[] = []
+  on('tool.call', { tool: /^(?:PowerShell|Monitor)$|^mcp__terminal__/ }, (_: unknown, e: any) => { ran.push(e.tool); return { result: 'ok' } })
+  for (const tool of ['PowerShell', 'Monitor', 'mcp__terminal__run_in_terminal']) {
+    expect(refused(await $.tool.call({ tool, command: 'shopify theme push --theme 100', description: 'x', timeout_ms: 1000 } as any))).toMatch(/live-theme guard/)
+  }
+  expect(ran).toEqual([])
+  expect(refused(await $.tool.call({ tool: 'mcp__terminal__run_in_terminal', command: 'npm run dev' } as any))).toBeUndefined()
+  expect(ran).toEqual(['mcp__terminal__run_in_terminal'])
 })
 
 test('engine: publish runs only on the person\'s own yes', async ($, on) => {

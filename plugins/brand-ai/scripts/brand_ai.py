@@ -7,7 +7,8 @@
                                                         the theme's templates, best match for a request first
 
 DIR is the folder to start from (default: the current folder). Files are found the way the ground rules say: this
-folder and up to three levels down, then ~/ and ~/.claude/, then the central brand directory
+folder and up to three levels down (only the folder itself when it is the home folder or above it, as in a chat with
+no folder of its own: personal folders are never listed), then ~/ and ~/.claude/, then the central brand directory
 ($BRAND_AI_HOME/brands/<slug>/, default ~/.brand-ai/brands/<slug>/, following BRAND-HOME.md). Nothing is written.
 """
 import argparse
@@ -62,9 +63,19 @@ def mtime(path):
 
 # --------------------------------------------------------------------------------------------- finding files
 
+def holds_home(folder):
+    """The home folder, or a folder above it (/Users, C:\\, /): never searched (ground-rules.md section 1c). Listing
+    Music or Pictures makes a Mac ask to let Claude into Apple Music or Photos."""
+    folder, home = Path(folder).resolve(), Path.home().resolve()
+    return folder == home or folder in home.parents or folder.parent == folder
+
+
 def walk(start, depth=3):
     """Folders from `start` down to `depth` levels, shallowest first, skipping theme and tool folders."""
     start = Path(start)
+    if holds_home(start):
+        yield start
+        return
     level = [start]
     for _ in range(depth + 1):
         nxt = []

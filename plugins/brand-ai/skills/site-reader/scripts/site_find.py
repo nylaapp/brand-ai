@@ -589,7 +589,10 @@ def main():
                          + (f" (and {counts[key]} from the part of the list it gave)" if counts[key] else "") + ".")
     theme = []
     if a.theme:
-        if os.path.isdir(a.theme):
+        folder, person = os.path.realpath(a.theme), os.path.realpath(os.path.expanduser("~"))
+        if person == folder or person.startswith(folder.rstrip("\\/") + os.sep) or os.path.dirname(folder) == folder:
+            notes.append(f"{a.theme} is the home folder or above it, so it was not searched. Give the theme's own folder.")
+        elif os.path.isdir(a.theme):
             theme = [{"phrase": p, "file": f, "line": n, "words": s} for p, f, n, s in theme_matches(a.theme, patterns)]
         else:
             notes.append(f"No theme folder at {a.theme}: the theme's files were not searched.")

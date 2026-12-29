@@ -17,6 +17,11 @@ the working copy, sends them, then deletes the files the change created, pulls t
 the way you had it" is the same command with `--to change`. Exit codes as in `ship-to-draft.md` step 4. Then step 5,
 item 3 (load the page) and step 6 (log it).
 
+**If the connection dropped while a change was being sent** (exit 2, "I couldn't read theme … back"), the change may be
+on the theme. Tell the person, then run the same `restore`, `push` or `unpublish-changes` once the connection is back:
+the send was written into `record.json` before it started, so the helper looks at the theme first and undoes exactly
+what arrived. Never say "nothing was changed" after this message.
+
 **CLI route, an older change with no `record.json`:** save the files as they are now into a new change folder
 (`theme-changes/<YYYY-MM-DD>-undo-<what>/`, `save`), copy the baseline files into the working copy and remove the
 files the change added from it, then `push` them (`--delete` for the removed ones). That undo can itself be undone

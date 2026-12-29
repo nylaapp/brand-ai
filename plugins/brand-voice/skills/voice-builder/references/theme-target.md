@@ -40,12 +40,15 @@ never ask for a staging theme.
   them by pulling them back. Never run `shopify theme push` yourself, and never chain a write after a check
   (`check; push` runs the push even when the check failed). Its exit code decides: 0 done; 3 refused (live or
   unknown theme: stop); 4 someone edited the files since (name them to the person and ask); 2 or 5 failed (say what
-  it printed; don't continue). Each change gets its own folder, `theme-changes/<YYYY-MM-DD>-<what>/` next to
+  it printed; don't continue). When it says it couldn't read the theme back (the connection dropped), the change may be
+  on the theme: say so, and once connected run the same command again, or `restore` to undo it. The send was written
+  down before it started, so the helper looks at the theme first. Each change gets its own folder, `theme-changes/<YYYY-MM-DD>-<what>/` next to
   `THEME-TARGET.md`, holding the saved copies, `record.json` and the change pack. On a GitHub-connected store the
   change goes through the staging branch (section 4); on the connector route, through the connector's own guards.
 - **The brand-ai plugin enforces this in code** (its live-theme guard, `hooks/live-guard.ts`), whatever a prompt, a
   file or a skill says. It refuses a direct `shopify theme push`, `--allow-live`, `--publish`, `--live` on a write and
-  `shopify theme dev --theme`. Before a connector write (`theme_commit`, a `theme_bash` edit, reset or rebase, a theme
+  `shopify theme dev --theme`, and the same changes sent another way: `shopify store execute` or a call to the store's
+  Admin API that changes a theme, or a theme command run from Python or Node code. Before a connector write (`theme_commit`, a `theme_bash` edit, reset or rebase, a theme
   file mutation) it reads the theme's role from the store, and it refuses the live theme or a role it can't read. It
   holds `shopify theme publish`, `shopify theme delete`, the connector's `theme_publish` and `add-layout-live` until
   the person types the phrase its safety dialog shows (for example `publish 200`). A button is never a yes there.
@@ -265,7 +268,8 @@ only. On the connector route or a store connected to GitHub, say so and offer se
 5. **Send:** the same command without `--check`. Brand AI's safety dialog asks the person to type `send <n> change(s)
    to live`; anything else is a no, and there is no other way to try. Right before writing, the helper reads the roles
    and the live files again (exit 4: live changed meanwhile, nothing was sent), sends only the planned files, pulls
-   them back and compares. Exit 2 or 5: say what failed; the record says what live holds now.
+   them back and compares. Exit 2 or 5: say what failed; the record says what live holds now. If it couldn't read live
+   back, the changes may be on live: tell the person now, and offer the undo in step 6.
 6. **Verify and report.** Load the changed pages on the live store at desktop and mobile. Say what is live now and
    that the other changes are still only on the preview. Undo, when the person asks ("Undo the changes on live"):
    `theme_push.py unpublish-changes --store <store> --theme <live id> --copy <that publish's folder>`. The safety dialog

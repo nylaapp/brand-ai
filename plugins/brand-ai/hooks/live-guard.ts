@@ -6,7 +6,8 @@
  * theme_push.py). This guard is the same rule enforced in code, for the times a model forgets, improvises or is told
  * otherwise in a file it read:
  *
- * Shell (Bash and PowerShell), `shopify theme <command>` however the CLI is reached:
+ * Shell (Bash, PowerShell, Monitor and the app's terminal panel), `shopify theme <command>` however the CLI is reached,
+ * read the way the shell reads it (lines joined with \ or `, comments, quotes, `$(...)`, `bash -c "..."`):
  *   push                          refused: theme files go through theme_push.py, which reads the role right before
  *                                 writing and refuses the live theme
  *   dev --theme / -t              refused: it uploads the whole folder over that theme (and deletes what isn't local)
@@ -17,6 +18,9 @@
  * `theme_push.py add-layout-live` (a new page layout on the live theme, theme-target.md section 7b), `publish-changes`
  * (the changes a person picked from the preview, section 7a) and `unpublish-changes` (undoing those): the person types
  * a confirmation. `publish-changes --check` passes: it only prints the plan.
+ * The same writes reached another way: `shopify store execute` (or `app execute`) and calls to the store's Admin API
+ * that change a theme are refused; one whose change is in a file, so it can't be read here, waits for the person. The
+ * commands above run from Python, Node or another program's inline code are refused.
  *
  * The Shopify connector, before it writes (a PreviewStore, named by `store`, passes: it has no customers yet):
  *   theme_commit, theme_bash reset / rebase, a theme_bash script that changes files,
@@ -27,7 +31,7 @@
  *   themePublish, themeDelete     refused (never through a mutation)
  *
  * Every guard fails closed: a guard that errors refuses the call. It stops accidents, not a determined person: a
- * script file run by name, or a command assembled at run time, is not read.
+ * script file run by name, a command assembled at run time, or a click in the store's admin in a browser is not read.
  */
 import type { EngineInterface, On } from 'claude-code'
 
@@ -53,87 +57,221 @@ export function confirm(header: string, what: string, ask: string, typed: string
 
 // ------------------------------------------------------------------------------------------------ shell commands
 
-/** The Shopify CLI however it is reached (shopify, shopify.cmd, a full path, npx/pnpm/yarn, @shopify/cli), then `theme`. */
-const SHOPIFY_THEME = /(?:^|[\s"'`&|;(\\/])(?:shopify(?:\.cmd|\.exe|\.ps1)?|@shopify\/cli(?:@[\w.^~-]+)?)["']?\s+theme\s+([a-z][a-z-]*)/gi
-const ADD_LAYOUT_LIVE = /theme_push\.py["']?\s+add-layout-live\b/gi
-const LIVE_CHANGES = /theme_push\.py["']?\s+(publish-changes|unpublish-changes)\b/gi
+/** What may stand right before a program's name. */
+const BEFORE = String.raw`(?:^|[\s"'\`&|;(){}=\\/])`
+/** Options between a program and its subcommand (`shopify --no-color theme push`). */
+const OPTIONS = String.raw`(?:\s+--?[\w-]+(?:=\S+)?)*`
+/** The Shopify CLI however it is reached (shopify, shopify.cmd, a full path, npx/pnpm/yarn, @shopify/cli). */
+const SHOPIFY = String.raw`${BEFORE}(?:shopify(?:\.cmd|\.exe|\.ps1)?|@shopify\/cli(?:@[\w.^~-]+)?)["']?${OPTIONS}\s+["']?`
+const SHOPIFY_THEME = new RegExp(String.raw`${SHOPIFY}theme(?:["']?\s+["']?|:)([a-z][a-z-]*)`, 'gi')
+const SHOPIFY_EXECUTE = new RegExp(String.raw`${SHOPIFY}(?:store|app)(?:["']?\s+["']?|:)(?:bulk(?:["']?\s+["']?|:))?execute\b`, 'gi')
+const ADD_LAYOUT_LIVE = /theme_push\.py["']?\s+["']?add-layout-live\b/gi
+const LIVE_CHANGES = /theme_push\.py["']?\s+["']?(publish-changes|unpublish-changes)\b/gi
+/** The CLI also takes its flags from the environment. */
+const LIVE_ENV = /\bSHOPIFY_FLAG_(?:ALLOW_LIVE|LIVE|PUBLISH)\b/gi
 /** A program that runs the text it is given as a command: what it is handed in quotes or a heredoc runs too. */
-const RUNNER = /(?:^|[\s"'`&|;(\\/])(?:bash|sh|zsh|dash|pwsh|powershell|cmd|wsl|ssh|eval|iex|invoke-expression|start-process)(?:\.exe)?(?=[\s"']|$)/i
+const RUNNER = new RegExp(String.raw`${BEFORE}(bash|sh|zsh|dash|ksh|fish|pwsh|powershell|cmd|wsl|ssh|eval|iex|invoke-expression|start-process|watch|parallel|osascript)(?:\.exe)?(?=[\s"']|$)`, 'i')
+/** Programs that only read or print the words they are given. */
+const TEXT_ONLY = /^\s*(?:git|gh|grep|rg|echo|printf|sed|awk|write-output|write-host|select-string)\b/i
+const POWERSHELLS = /^(?:pwsh|powershell|cmd|iex|invoke-expression|start-process)$/i
+/** A program that runs the text it is given as code. */
+const INTERPRETER = new RegExp(String.raw`${BEFORE}(?:python[\d.]*|py|node|deno|bun|ruby|perl|php)(?:\.exe)?(?=[\s"']|$)`, 'i')
+const HTTP_CLIENT = new RegExp(String.raw`${BEFORE}(?:curl|wget|https?|xh|iwr|irm|invoke-restmethod|invoke-webrequest)(?:\.exe)?(?=\s)`, 'gi')
+/** Admin API mutations that write to, publish or delete a theme. */
+const THEME_MUTATION = /\btheme(?:Publish|Delete|Create|Update|FilesUpsert|FilesDelete|FilesCopy)\b/
 const NEVER_FLAGS = new Set(['--allow-live', '-a', '--publish'])
 const LIVE_FLAGS = new Set(['--live', '-l'])
 const LIVE_FLAG_COMMANDS = new Set(['push', 'dev', 'delete', 'rename'])
 
-/**
- * The pieces of a command line that run: split at newlines, `;`, `&&`, `||` and `|` outside quotes. A heredoc's body
- * is text (a commit message, a file being written) and is dropped, unless a shell reads it (`bash <<EOF`).
- */
-export function segments(command: string): string[] {
+export type Shell = 'bash' | 'powershell'
+/** One command of a command line: its text (joined over continued lines, comments gone) and its quoted strings, each
+ *  as [opening quote, closing quote]. */
+type Piece = { text: string; quoted: [number, number][]; isPiped: boolean }
+
+const escapeOf = (shell: Shell) => (shell === 'bash' ? '\\' : '`')
+/** The length of the line break at `at`, or 0. */
+const breakAt = (s: string, at: number) => (s[at] === '\n' ? 1 : s[at] === '\r' && s[at + 1] === '\n' ? 2 : 0)
+
+/** How many characters the reader may look at for one command. A tangle past it (thousands of quotes that never close)
+ *  is refused instead of holding the session up. */
+const MOST_STEPS = 3_000_000
+const TANGLED = 'tangled'
+let steps = 0
+const step = (n = 1) => { if ((steps += n) > MOST_STEPS) throw new Error(TANGLED) }
+
+/** Where the quote opened at `open` closes, or -1. A `$(...)` inside double quotes has quotes of its own. */
+function closingQuote(s: string, open: number, shell: Shell): number {
+  const q = s[open]
+  const escapes = q === '"' || (shell === 'bash' && s[open - 1] === '$')   // '...' has no escapes; $'...' does
+  for (let k = open + 1; k < s.length; k++) {
+    step()
+    const c = s[k]
+    if (escapes && c === escapeOf(shell)) { k++; continue }
+    if (q === '"' && c === '$' && s[k + 1] === '(') {
+      const end = closingParen(s, k + 1, shell)
+      if (end > 0) k = end
+      continue
+    }
+    if (c !== q) continue
+    if (shell === 'powershell' && s[k + 1] === q) { k++; continue }        // '' and "" stand for the quote itself
+    return k
+  }
+  return -1
+}
+
+/** Where the parenthesis opened at `open` closes, or -1. */
+function closingParen(s: string, open: number, shell: Shell): number {
+  let depth = 0
+  for (let k = open; k < s.length; k++) {
+    step()
+    const c = s[k]
+    if (c === escapeOf(shell)) { k++; continue }
+    if (c === '"' || c === "'") {
+      const end = closingQuote(s, k, shell)
+      if (end > 0) k = end
+    } else if (c === '(') depth++
+    else if (c === ')' && --depth === 0) return k
+  }
+  return -1
+}
+
+/** The commands inside a double-quoted string: `$(...)`, and `...` in bash. They run. */
+function substitutions(text: string, shell: Shell): string[] {
+  const out: string[] = []
+  for (let k = 0; k < text.length; k++) {
+    if (text[k] === escapeOf(shell)) { k++; continue }
+    if (text[k] === '$' && text[k + 1] === '(') {
+      const end = closingParen(text, k + 1, shell)
+      out.push(text.slice(k + 2, end > 0 ? end : undefined))
+      if (end < 0) break
+      k = end
+    } else if (shell === 'bash' && text[k] === '`') {
+      const end = text.indexOf('`', k + 1)
+      out.push(text.slice(k + 1, end > 0 ? end : undefined))
+      if (end < 0) break
+      k = end
+    }
+  }
+  return out
+}
+
+/** A heredoc's body is text (a commit message, a file being written) and is dropped, unless the line hands it to a
+ *  shell (`bash <<EOF`, `cat <<EOF | sh`), where it runs, or to an interpreter, where it is code. */
+function withoutHeredocs(command: string, code: string[]): string {
   const lines = command.split(/\r?\n/)
   const kept: string[] = []
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? ''
     kept.push(line)
-    const h = /<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1/.exec(line)
+    const h = /(?<!<)<<-?\s*\\?(['"]?)([A-Za-z_][\w-]*)\1/.exec(line)
     if (!h) continue
     let j = i + 1
     while (j < lines.length && (lines[j] ?? '').trim() !== h[2]) j++
-    if (RUNNER.test(line.slice(0, h.index))) kept.push(...lines.slice(i + 1, j))
+    if (j >= lines.length) continue                    // never closed: not a heredoc (`1 << n`), so nothing is dropped
+    const body = lines.slice(i + 1, j)
+    const around = line.slice(0, h.index) + ' ' + line.slice(h.index + h[0].length)
+    if (RUNNER.test(around)) kept.push(...body)
+    else if (INTERPRETER.test(around)) code.push(body.join('\n'))
     i = j
   }
-  const text = kept.join('\n')
-  const out: string[] = []
-  let cur = ''
-  let quote = ''
-  for (let k = 0; k < text.length; k++) {
-    const c = text[k]
-    if (quote) {
-      cur += c
-      if (c === quote && text[k - 1] !== '\\') quote = ''
-    } else if (c === '"' || c === "'") {
-      quote = c
-      cur += c
-    } else if (c === '\n' || c === ';' || c === '|' || (c === '&' && text[k + 1] === '&')) {
-      out.push(cur)
-      cur = ''
-      if (text[k + 1] === c) k++   // && and ||
-    } else {
-      cur += c
-    }
-  }
-  out.push(cur)
-  return out.map(s => s.trim()).filter(Boolean)
+  return kept.join('\n')
 }
 
-/** The quoted string [open, close] holding position `at` in a piece, if any. */
-function quotedSpan(piece: string, at: number): [number, number] | null {
-  let open = -1
-  let quote = ''
-  for (let k = 0; k < piece.length; k++) {
-    const c = piece[k]
-    if (quote) {
-      if (c === quote && piece[k - 1] !== '\\') {
-        if (open <= at && at <= k) return [open, k]
-        quote = ''
-      }
+/**
+ * The commands of a command line, as the shell would run them: split at line breaks, `;`, `&`, `&&`, `||` and `|`
+ * outside quotes; a line ending in \ (bash) or ` (PowerShell) goes on; comments dropped. Then the commands inside them:
+ * `$(...)` in double quotes, and the strings a shell is handed (`bash -c "..."`, `echo "..." | sh`). `code` collects
+ * what an interpreter is handed. A quote that never closes is an ordinary character, so nothing hides behind it.
+ */
+function pieces(command: string, shell: Shell, code: string[], depth = 0): Piece[] {
+  if (depth > 6) return [{ text: command, quoted: [], isPiped: false }]
+  const src = shell === 'bash' ? withoutHeredocs(command, code) : command
+  const out: Piece[] = []
+  const inner: [string, Shell][] = []
+  let text = ''
+  let quoted: [number, number][] = []
+  const end = (isPiped = false) => {
+    if (text.trim()) out.push({ text, quoted, isPiped })
+    text = ''
+    quoted = []
+  }
+  for (let k = 0; k < src.length;) {
+    const c = src[k] ?? ''
+    if (c === escapeOf(shell)) {
+      const br = breakAt(src, k + 1)
+      if (br) { k += 1 + br; if (shell === 'powershell') text += ' '; continue }
+      text += c + (src[k + 1] ?? '')
+      k += 2
+    } else if (shell === 'powershell' && c === '<' && src[k + 1] === '#') {
+      const close = src.indexOf('#>', k)
+      k = close < 0 ? k + 2 : close + 2
+    } else if (c === '#' && (k === 0 || /[\s;|&(]/.test(src[k - 1] ?? ''))) {
+      while (k < src.length && !breakAt(src, k)) k++
     } else if (c === '"' || c === "'") {
-      quote = c
-      open = k
+      const here = shell === 'powershell' && src[k - 1] === '@' && breakAt(src, k + 1) > 0   // @' ... '@
+      const at = here ? src.indexOf('\n' + c + '@', k) : -1
+      const close = here ? (at < 0 ? -1 : at + 1) : closingQuote(src, k, shell)
+      if (close < 0) { text += c; k++; continue }
+      const body = src.slice(k + 1, close)
+      if (c === '"') for (const run of substitutions(body, shell)) inner.push([run, shell])
+      const from = text.length
+      text += c + body + c
+      quoted.push([from, text.length - 1])
+      k = close + 1
+    } else if (breakAt(src, k)) {
+      end()
+      k += breakAt(src, k)
+    } else if (c === ';') {
+      end()
+      k++
+    } else if (c === '|') {
+      const isOr = src[k + 1] === '|'
+      end(!isOr)
+      k += isOr ? 2 : 1
+    } else if (c === '&' && src[k + 1] !== '>' && src[k - 1] !== '>' && src[k - 1] !== '<') {   // not 2>&1, &>
+      end()
+      k += src[k + 1] === '&' ? 2 : 1
+    } else {
+      text += c
+      k++
     }
   }
-  return quote && open <= at ? [open, piece.length] : null
+  end()
+  out.forEach((p, i) => {
+    const next = p.isPiped ? out[i + 1]?.text.trim() ?? '' : ''
+    // `Start-Process shopify -ArgumentList 'theme','push'`: the same command, its words listed
+    if (/\b(?:start-process|saps)\b/i.test(p.text)) inner.push([p.text.replace(/\b(?:start-process|saps)\b|-(?:ArgumentList|Args|FilePath)\b|["',@()]/gi, ' '), shell])
+    const handsOver = RUNNER.test(p.text) || RUNNER.test(next) || INTERPRETER.test(p.text) || INTERPRETER.test(next)
+    for (const [open, close] of handsOver ? p.quoted : []) {
+      step(open >> 3)
+      const words = p.text.slice(0, open)
+      // what stands before the string, without the other strings in it (a quoted program path at the start stays)
+      const before = TEXT_ONLY.test(words) ? '' : words.replace(/(\S\s*)(?:"[^"]*"|'[^']*')/g, '$1 ')
+      const raw = p.text.slice(open + 1, close)
+      const body = p.text[open] === '"' ? (shell === 'bash' ? raw.replace(/\\(["\\$`])/g, '$1') : raw.replace(/""|`"/g, '"')) : raw
+      const runner = RUNNER.exec(before) ?? RUNNER.exec(next)
+      if (runner) inner.push([body, POWERSHELLS.test(runner[1] ?? '') ? 'powershell' : 'bash'])
+      if ((INTERPRETER.test(before) && /\s(?:-\w*[cer]|--eval|--print|eval)[\s=]*$/i.test(before)) || INTERPRETER.test(next)) code.push(body)
+    }
+  })
+  return [...out, ...inner.flatMap(([run, sh]) => pieces(run, sh, code, depth + 1))]
+}
+
+/** The commands of a command line, as text. */
+export function segments(command: string, shell: Shell = 'bash'): string[] {
+  return pieces(command, shell, []).map(p => p.text.trim())
 }
 
 /** The matches of `pattern` in a piece that would run. Words wholly inside quotes are text (`git commit -m "..."`,
- *  `grep "..."`), unless a shell is handed them (`bash -c "..."`). A quoted program path (`"C:\...\shopify.cmd" theme
+ *  `grep "..."`); the strings that do run are pieces of their own. A quoted program path (`"C:\...\shopify.cmd" theme
  *  push`) runs: the match goes past its closing quote. */
-function running(piece: string, pattern: RegExp): RegExpExecArray[] {
+function running(piece: Piece, pattern: RegExp): RegExpExecArray[] {
   const found: RegExpExecArray[] = []
   pattern.lastIndex = 0
-  for (let m = pattern.exec(piece); m; m = pattern.exec(piece)) {
-    const start = m.index + (/^[\s"'`&|;(\\/]/.test(m[0]) ? 1 : 0)
-    const span = quotedSpan(piece, start)
-    const isText = span !== null && span[1] >= m.index + m[0].length && !RUNNER.test(piece.slice(0, span[0]))
-    if (!isText) found.push(m)
+  for (let m = pattern.exec(piece.text); m; m = pattern.exec(piece.text)) {
+    const start = m.index + (/^[\s"'`&|;(){}=\\/]/.test(m[0]) ? 1 : 0)
+    const end = m.index + m[0].length
+    if (!piece.quoted.some(([open, close]) => open <= start && start <= close && close >= end)) found.push(m)
   }
   return found
 }
@@ -162,6 +300,7 @@ function shopifyTheme(segment: string, m: RegExpExecArray): Verdict {
   const sub = (m[1] ?? '').toLowerCase()
   const args = tokens(segment.slice((m.index ?? 0) + m[0].length))
   const used = flags(args)
+  if (used.has('--help')) return PASS   // prints the command's help, does nothing
   const store = flag(args, '--store', '-s') ?? 'the store in the CLI config'
   const theme = flag(args, '--theme', '-t')
   const banned = [...used].filter(f => NEVER_FLAGS.has(f))
@@ -220,21 +359,90 @@ function liveChanges(segment: string, m: RegExpExecArray): Verdict {
     `send ${changes} to live`) }
 }
 
+const CHANGE_THE_STORE = 'change the store'
+const CANT_READ = (what: string, store: string): Verdict => ({ kind: 'confirm', ...confirm('Live store', `${what} on ${store}`,
+  `Claude wants to send a change to ${store} that this check can't read, because it isn't written in the command itself. It could change what customers see.`,
+  CHANGE_THE_STORE) })
+const NOT_THIS_WAY = (how: string): Verdict =>
+  deny(`${how} would change a theme without the checks. Theme files go through theme_push.py; publishing goes through the go-live gate (theme-target.md section 7).`)
+
+/** `shopify store execute` and `shopify app execute`: GraphQL straight to the store. Queries pass. */
+function execute(text: string): Verdict {
+  const args = tokens(text)
+  if (THEME_MUTATION.test(text)) return NOT_THIS_WAY('This `shopify ... execute` command')
+  const canWrite = /--allow-mutations\b|\bSHOPIFY_FLAG_ALLOW_MUTATIONS\b|\bapp(?:\s+|:)(?:bulk\s+)?execute\b/.test(text)
+  return canWrite && !/\bmutation\b|\bquery\b\s*[\w({]|["']\s*\{/.test(text) ? CANT_READ('running a change from a file', flag(args, '--store', '-s') ?? 'the store') : PASS
+}
+
+/** A call to the store's Admin API with curl and the like. */
+function adminApi(text: string): Verdict {
+  if (!/\/admin\/(?:api\/|themes)/i.test(text)) return PASS
+  if (THEME_MUTATION.test(text)) return NOT_THIS_WAY('This call to the store')
+  const isWrite = /\b(?:PUT|POST|DELETE|PATCH)\b/i.test(text) || /\s(?:-d|--data[\w-]*|--json|-T|--upload-file|-F|--form|-Body|-InFile)\b/i.test(text)
+  if (isWrite && /\/themes\b/i.test(text)) return NOT_THIS_WAY('This call to the store')
+  if (/\/graphql\.json/i.test(text) && /(?:-d|--data[\w-]*|--json|-T|--upload-file)[\s=]*["']?@|-InFile\b|\$\(|-Body\s+\$/i.test(text)) {
+    return CANT_READ('sending a request from a file', /https?:\/\/([\w.-]+)/i.exec(text)?.[1] ?? 'the store')
+  }
+  return PASS
+}
+
+/** Inline Python, Node and the like: a theme command it starts, or a theme change it sends, is refused. */
+function checkCode(code: string): Verdict {
+  const argv = /["'`](?:[^"'`\s]*[\\/])?(?:shopify(?:\.cmd|\.exe)?|@shopify\/cli[^"'`]*)["'`]\s*,\s*\[?\s*["'`]theme["'`]\s*,\s*["'`](push|publish|delete|dev|rename)["'`]/i.exec(code)
+    ?? /theme_push\.py["'`]\s*,\s*["'`](add-layout-live|publish-changes|unpublish-changes)["'`]/i.exec(code)
+  const starts = [...code.matchAll(/\b(?:system|popen|run|call|check_call|check_output|getoutput|exec\w*|spawn\w*)\s*\(\s*[rfbu]{0,2}(["'`])([^\n]*?)\1/gi)]
+  const started = starts.map(m => readShell(m[2] ?? '', 'bash')).filter(v => v.kind !== 'pass')
+  const change = started.find(v => v.kind === 'confirm' && v.typed === CHANGE_THE_STORE)
+  if (!argv && change && started.every(v => v.kind === 'confirm' && v.typed === CHANGE_THE_STORE)) return change
+  if (argv || started.length) {
+    return deny(`This code runs a theme command (${argv?.[1] ?? 'shopify theme'}) from inside another program, where the check can't follow it. Run that command on its own.`)
+  }
+  const api = adminApi(code)
+  return api.kind === 'pass' ? PASS : NOT_THIS_WAY('This code')
+}
+
 /** What a shell command does to a live theme. A refusal anywhere wins; then the first thing to confirm. */
-export function checkShell(command: string): Verdict {
+export function checkShell(command: string, shell: Shell = 'bash'): Verdict {
+  // None of the names every rule below needs: nothing to read. (A name may be split over two lines.)
+  if (!/shopify|theme_push|\/admin\//i.test(command.replace(/[\\`]\r?\n/g, ''))) return PASS
+  steps = 0
+  try {
+    return readShell(command, shell)
+  } catch (error) {
+    if (!(error instanceof Error && error.message === TANGLED)) throw error
+    return deny('This command has too many open quotes or parentheses to read, and it names the store or its theme tools. Write it in a simpler way.')
+  }
+}
+
+function readShell(command: string, shell: Shell): Verdict {
   let confirm: Verdict | undefined
-  for (const segment of segments(command)) {
-    const found = [
-      ...running(segment, SHOPIFY_THEME).map(m => shopifyTheme(segment, m)),
-      ...running(segment, ADD_LAYOUT_LIVE).map(m => addLayoutLive(segment, m)),
-      ...running(segment, LIVE_CHANGES).map(m => liveChanges(segment, m)),
-    ]
-    for (const v of found) {
-      if (v.kind === 'deny') return v
-      if (v.kind === 'confirm' && !confirm) confirm = v
-    }
+  const code: string[] = []
+  const all = pieces(command, shell, code)
+  const found = [...all.flatMap(piece => [
+    ...running(piece, SHOPIFY_THEME).map(m => shopifyTheme(piece.text, m)),
+    ...running(piece, ADD_LAYOUT_LIVE).map(m => addLayoutLive(piece.text, m)),
+    ...running(piece, LIVE_CHANGES).map(m => liveChanges(piece.text, m)),
+    ...running(piece, SHOPIFY_EXECUTE).map(() => execute(piece.text)),
+    ...running(piece, HTTP_CLIENT).slice(0, 1).map(() => adminApi(piece.text)),
+    ...running(piece, LIVE_ENV).map(() => deny('SHOPIFY_FLAG_ALLOW_LIVE, SHOPIFY_FLAG_LIVE and SHOPIFY_FLAG_PUBLISH make the Shopify CLI write to the live theme, and they are never set here (theme-target.md section 1).')),
+  ]), ...code.map(checkCode)]
+  for (const v of found) {
+    if (v.kind === 'deny') return v
+    if (v.kind === 'confirm' && !confirm) confirm = v
   }
   return confirm ?? PASS
+}
+
+/** The tools that run a command line: Bash, PowerShell, Monitor (Bash) and the app's terminal panel. */
+export const SHELL_TOOL = /^(?:Bash|PowerShell|Monitor)$|__run_in_terminal$/
+
+/** What a tool's command does. The terminal panel is PowerShell on Windows and zsh or bash elsewhere: read as both. */
+export function checkTool(tool: string, command: string): Verdict {
+  if (tool === 'PowerShell') return checkShell(command, 'powershell')
+  const bash = checkShell(command)
+  if (tool === 'Bash' || tool === 'Monitor' || bash.kind === 'deny') return bash
+  const powershell = checkShell(command, 'powershell')
+  return powershell.kind === 'pass' ? bash : powershell.kind === 'deny' || bash.kind === 'pass' ? powershell : bash
 }
 
 // ------------------------------------------------------------------------------------------------ the Shopify connector
@@ -332,8 +540,8 @@ async function roleOf($: Engine, server: string, id: string) {
 }
 
 export function registerLiveGuard(on: On) {
-  on('tool.call', { tool: /^(?:Bash|PowerShell)$/ }, async ($, e, next) => {
-    const v = checkShell(String((e as unknown as { command?: unknown }).command ?? ''))
+  on('tool.call', { tool: SHELL_TOOL }, async ($, e, next) => {
+    const v = checkTool(String(e.tool), String((e as unknown as { command?: unknown }).command ?? ''))
     if (v.kind === 'deny') return { deny: v.reason }
     if (v.kind === 'confirm' && !(await personSaysYes($, v))) return { deny: SAID_NO(v.what) }
     return next(e)

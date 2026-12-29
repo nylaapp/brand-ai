@@ -42,6 +42,54 @@ class TempHome(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
 
+class HomeFolderTest(TempHome):
+    """A chat with no folder of its own starts in the home folder: its personal folders are never listed."""
+
+    def listed(self, start):
+        seen = []
+        real = Path.iterdir
+
+        def spy(folder):
+            seen.append(folder.resolve())
+            return real(folder)
+        with mock.patch.object(Path, "iterdir", spy):
+            facts = brand_ai.status(start)
+            brand_ai.templates(start, "holiday sale", None)
+        return facts, seen
+
+    def test_the_home_folder_is_never_searched(self):
+        for name in ("Music/Music/Media", "Pictures/Photos Library.photoslibrary", "Documents/shop"):
+            (self.home / name).mkdir(parents=True)
+        (self.home / "Documents" / "shop" / "BRAND.md").write_text("---\nbrand: Hidden\n---\n", "utf-8")
+        for start in (self.home, self.tmp):
+            facts, seen = self.listed(start)
+            self.assertFalse(facts["brand"]["found"])
+            self.assertEqual([p for p in seen if self.home.resolve() in (p, *p.parents)], [])
+
+    def test_a_brand_file_directly_in_the_home_folder_is_found(self):
+        (self.home / "BRAND.md").write_text("---\nbrand: Acme\n---\n", "utf-8")
+        (self.home / "Music").mkdir()
+        facts, seen = self.listed(self.home)
+        self.assertEqual(facts["brand"]["brand"], "Acme")
+        self.assertNotIn((self.home / "Music").resolve(), seen)
+
+    def test_a_project_inside_the_home_folder_is_still_searched(self):
+        project = self.home / "Documents" / "shop"
+        (project / "clients" / "acme").mkdir(parents=True)
+        (project / "clients" / "acme" / "BRAND.md").write_text("---\nbrand: Acme\n---\n", "utf-8")
+        self.assertEqual(brand_ai.status(project)["brand"]["brand"], "Acme")
+
+    def test_the_capture_scripts_refuse_the_home_folder(self):
+        scripts = REPO / "plugins" / "brand-capture" / "skills" / "brand-capture" / "scripts"
+        env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home))
+        (self.home / "AGENTS.md").write_text("# mine\n", "utf-8")
+        for folder in (self.home, self.tmp):
+            p = subprocess.run([sys.executable, str(scripts / "link_brand.py"), str(folder), "--apply", "all"],
+                               capture_output=True, text=True, env=env)
+            self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertEqual((self.home / "AGENTS.md").read_text("utf-8"), "# mine\n")
+
+
 class StatusTest(TempHome):
     def test_demo_store_facts(self):
         f = brand_ai.status(DEMO)
