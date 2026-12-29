@@ -20,8 +20,8 @@ const values = atom({ plugin: 'brand-ai', key: 'values' } as const, {} as FormVa
 const stage = atom({ plugin: 'brand-ai', key: 'stage' } as const, '', { shape: 'stage-2' })
 const qi = atom({ plugin: 'brand-ai', key: 'qi' } as const, 0, { shape: 'qi-1' })
 const home = atom({ plugin: 'brand-ai', key: 'home' } as const, '', { shape: 'home-1' })
-const NO_RUN: CaptureRun = { isActive: false, isAsking: false, pages: 0, lastPage: '', written: [], folder: '', startedAt: 0, endedAt: 0 }
-const run = atom({ plugin: 'brand-ai', key: 'run' } as const, NO_RUN, { shape: 'run-1' })
+const NO_RUN: CaptureRun = { isActive: false, isAsking: false, pages: 0, lastPage: '', now: '', written: [], folder: '', startedAt: 0, endedAt: 0 }
+const run = atom({ plugin: 'brand-ai', key: 'run' } as const, NO_RUN, { shape: 'run-2' })
 const NO_TASK: TaskRun = { id: '', title: '', isActive: false, isAsking: false, activity: [], preview: '', files: [], summary: '', isError: false, startedAt: 0, endedAt: 0 }
 const task = atom({ plugin: 'brand-ai', key: 'task' } as const, NO_TASK, { shape: 'task-1' })
 const milestones = atom({ plugin: 'brand-ai', key: 'milestones' } as const, {} as Milestones, { shape: 'milestones-1' })
@@ -150,8 +150,8 @@ const DOOR_GROUPS = GROUPS.filter(g => g.id !== 'helpers')
 const DOORS: Record<string, { icon: string; desc: string; milestones: readonly string[] }> = {
   brand: { icon: 'capture', desc: 'Learn your brand from your site, read pages, and research your competitors.', milestones: ['capture', 'competitors'] },
   voice: { icon: 'voice', desc: 'Define how you sound, write copy in it, and check every claim.', milestones: ['voice', 'checks'] },
-  theme: { icon: 'theme', desc: 'Your colours, fonts and buttons on a staging copy, plus speed and tracking checks.', milestones: ['theme', 'speed', 'tracking'] },
-  page: { icon: 'landing', desc: "Build, edit and audit pages from your theme's own sections, on the staging theme.", milestones: ['landing', 'audit', 'edit', 'cro'] },
+  theme: { icon: 'theme', desc: 'Your colours, fonts and buttons on a staging copy, plus speed and accessibility checks.', milestones: ['theme', 'speed'] },
+  page: { icon: 'landing', desc: "Build, edit and audit pages from your theme's own sections, on the staging theme.", milestones: ['landing', 'audit', 'edit'] },
   campaign: { icon: 'campaign', desc: 'A plan, banner, sale page and email drafts from one sentence.', milestones: ['campaign'] },
   blog: { icon: 'blog', desc: 'Researched posts in your voice, saved as hidden drafts, then checked for search.', milestones: ['blog'] },
 }
@@ -215,8 +215,8 @@ const SKILLS: readonly Skill[] = [
     prompt: v => `On ${v.page}: ${v.change}` },
   { id: 'page-find', group: 'page', via: 'the page door', title: 'Find old info on the site', desc: 'Every page that still says something out of date, like an old address or phone number, and where each is fixed. Changes nothing.',
     fields: [
-      { id: 'old', label: 'What to find', kind: 'text', placeholder: 'For example: 19 Bleecker Street', required: true },
-      { id: 'now', label: 'What it says now (optional)', kind: 'text', placeholder: 'For example: 70 Lafayette Street' },
+      { id: 'old', label: 'What to find', kind: 'text', placeholder: 'For example: 48 Juniper Street', required: true },
+      { id: 'now', label: 'What it says now (optional)', kind: 'text', placeholder: 'For example: 210 Harbor Street' },
     ],
     prompt: v => findPrompt(v.old ?? '', v.now ?? '') },
   { id: 'page-new', group: 'page', via: 'the page door', title: 'Make a new page', desc: "A page or a reusable landing page template, built from your theme's own sections on the preview.", needsBrand: true,
@@ -260,7 +260,8 @@ const SKILLS: readonly Skill[] = [
     fields: [{ id: 'url', label: 'Post link', kind: 'text', placeholder: 'https://', required: true }],
     prompt: v => `I published the post: ${v.url}` },
 
-  // Helpers: shared abilities the doors call, also reachable by a direct sentence
+  // Helpers: shared abilities the doors call, also reachable by a direct sentence. A job that needs an add-on customers
+  // can't install (the conversion and tracking audits) is not offered here; typing it still reaches the analytics helper.
   { id: 'competitors', group: 'helpers', via: 'the competitors helper', title: 'Research our competitors', desc: 'Compares your top competitors on prices, offers, content and positioning.', needsBrand: true,
     fields: [{ id: 'names', label: 'Competitors (optional)', kind: 'text', placeholder: 'Leave empty to use the ones in the brand file' }],
     prompt: v => `Research our competitors${opt(v.names, `: ${v.names}`)}.` },
@@ -278,12 +279,7 @@ const SKILLS: readonly Skill[] = [
       { id: 'lanes', label: 'Check', kind: 'select', options: ['Accessibility', 'Speed', 'Both'] },
     ],
     prompt: v => ((v.lanes ?? 'Accessibility') === 'Speed' ? `Why is ${v.page} slow?` : (v.lanes ?? 'Accessibility') === 'Both' ? `Is ${v.page} accessible, and why is it slow?` : `Is ${v.page} accessible?`) },
-  { id: 'cro', group: 'helpers', via: 'the analytics helper (cro-audit add-on)', title: 'Find lost sales', desc: 'A conversion audit that says what to fix, test or research. Changes nothing.',
-    fields: [{ id: 'page', label: 'Page or store', kind: 'text', placeholder: 'A link, or "the homepage"', required: true }],
-    prompt: v => `Run a full CRO audit on ${v.page}.` },
-  { id: 'tracking', group: 'helpers', via: 'the analytics helper (analytics add-on)', title: 'Audit our tracking', desc: "Lists every tag, what it sends, and what's broken or doubled. Changes nothing.",
-    fields: [], prompt: () => 'Audit our tracking.' },
-  { id: 'results', group: 'helpers', via: 'the analytics helper', title: 'How did the campaign do?', desc: 'Sales, visits and conversion for the last campaign, read from the store.',
+  { id: 'results', group: 'helpers', via: 'the analytics helper', title: 'How did the campaign do?', desc: 'Visits, orders and conversion for the last campaign. Claude asks for the numbers it needs.',
     fields: [], prompt: () => 'How did the campaign do?' },
 ]
 
@@ -534,12 +530,14 @@ function brandSvg(b: BrandInfo): string {
 
 function progressSvg(r: CaptureRun): string {
   const wrote = (f: string) => r.written.includes(f)
+  const read = [r.pages ? `${r.pages} page${r.pages > 1 ? 's' : ''} read` : '', clip(r.now || r.lastPage, 38)].filter(Boolean).join(' · ')
+  const doing = (idle: string) => (r.now && !r.now.startsWith('Writing ') ? clip(r.now, 52) : idle)   // the step's own label already says it is writing
   const steps = [
-    { label: 'Reading your website', sub: r.pages ? `${r.pages} page${r.pages > 1 ? 's' : ''} read${r.lastPage ? ' · ' + clip(r.lastPage, 34) : ''}` : 'Starting…', isDone: r.written.length > 0 || !r.isActive, isNow: r.isActive && !r.written.length && !r.isAsking },
+    { label: 'Reading your website', sub: r.written.length ? (r.pages ? `${r.pages} page${r.pages > 1 ? 's' : ''} read` : 'Done') : read || 'Starting…', isDone: r.written.length > 0 || !r.isActive, isNow: r.isActive && !r.written.length && !r.isAsking },
     { label: r.isAsking ? 'Waiting for your answer in the chat' : 'Asking you a few questions', sub: r.isAsking ? 'Answer in the chat to continue' : 'Competitors, inspiration, approvals', isDone: !r.isAsking && (r.written.length > 0 || !r.isActive), isNow: r.isAsking },
-    { label: 'Writing BRAND.md', sub: 'Who you are', isDone: wrote('BRAND.md'), isNow: r.isActive && !wrote('BRAND.md') && r.written.length > 0 },
-    { label: 'Writing BRAND-VOICE.md', sub: 'How you sound', isDone: wrote('BRAND-VOICE.md'), isNow: r.isActive && wrote('BRAND.md') && !wrote('BRAND-VOICE.md') },
-    { label: 'Writing design.md', sub: 'How you look', isDone: wrote('design.md'), isNow: r.isActive && wrote('BRAND-VOICE.md') && !wrote('design.md') },
+    { label: 'Writing BRAND.md', sub: r.written.length && !wrote('BRAND.md') ? doing('Who you are') : 'Who you are', isDone: wrote('BRAND.md'), isNow: r.isActive && !wrote('BRAND.md') && r.written.length > 0 },
+    { label: 'Writing BRAND-VOICE.md', sub: wrote('BRAND.md') && !wrote('BRAND-VOICE.md') ? doing('How you sound') : 'How you sound', isDone: wrote('BRAND-VOICE.md'), isNow: r.isActive && wrote('BRAND.md') && !wrote('BRAND-VOICE.md') },
+    { label: 'Writing design.md', sub: wrote('BRAND-VOICE.md') && !wrote('design.md') ? doing('How you look') : 'How you look', isDone: wrote('design.md'), isNow: r.isActive && wrote('BRAND-VOICE.md') && !wrote('design.md') },
   ]
   const rows = steps.map((s, i) => {
     const y = 64 + i * 44
@@ -580,7 +578,8 @@ function matches(s: Skill, q: string) {
 // ---------------------------------------------------------------- the guided flow
 
 /**
- * The brand score: each kind of work is worth points, bigger work more. They add up to 100.
+ * The brand score: each kind of work is worth points, bigger work more. They add up to 100, and every one can be done
+ * with Brand AI alone (no add-on), so 100% can be reached.
  * Scored by the skills that do the work (a door hands each request to one of them), by short name.
  */
 const SCORE = [
@@ -590,13 +589,11 @@ const SCORE = [
   { id: 'audit', label: 'Audit a page', points: 8, skills: ['page-audit'] },
   { id: 'blog', label: 'Write a blog post', points: 7, skills: ['blog-generator', 'blog-rewriter', 'blog-autopilot'] },
   { id: 'speed', label: 'Check speed and accessibility', points: 6, skills: ['theme-audit'] },
-  { id: 'campaign', label: 'Plan a campaign', points: 6, skills: ['campaign-launcher'] },
+  { id: 'campaign', label: 'Plan a campaign', points: 8, skills: ['campaign-launcher'] },
   { id: 'competitors', label: 'Research competitors', points: 5, skills: ['competitor-research'] },
-  { id: 'cro', label: 'Find lost sales', points: 5, skills: ['cro-audit'] },
-  { id: 'voice', label: 'Define how you sound', points: 4, skills: ['voice-builder', 'copywriter'] },
+  { id: 'voice', label: 'Define how you sound', points: 7, skills: ['voice-builder', 'copywriter'] },
   { id: 'edit', label: 'Edit a page', points: 4, skills: ['page-edit-content', 'page-edit-design'] },
-  { id: 'checks', label: 'Check facts and search', points: 3, skills: ['fact-check', 'fact-checker', 'seo-audit'] },
-  { id: 'tracking', label: 'Check your tracking', points: 2, skills: ['analytics-audit', 'analytics-setup', 'analytics-cleanup', 'analytics-guardrails'] },
+  { id: 'checks', label: 'Check facts and search', points: 5, skills: ['fact-check', 'fact-checker', 'seo-audit'] },
 ] as const
 
 const groupOf = (skill: string) => SCORE.find(g => (g.skills as readonly string[]).includes(skill))?.id ?? ''
@@ -607,7 +604,7 @@ const scoreOf = (reached: ReadonlySet<string>) => Math.min(100, SCORE.reduce((n,
 const QUESTIONS = [
   { id: 'site', guide: 'your-website', title: "What's your brand's website?", help: 'Your store or website address. Claude reads its public pages.', placeholder: 'example.com', required: true },
   { id: 'book', guide: 'brand-book', title: 'Do you have a brand book?', help: 'A link or file path to brand guidelines. Skip if you have none.', placeholder: 'A link or a file path' },
-  { id: 'staging', guide: 'the-preview-theme', title: 'Which theme should changes go to?', help: 'An unpublished copy of your theme where every change lands first. Its theme ID is the most exact; its name works too. Skip and Claude helps you make one.', placeholder: 'Theme ID, for example 132359880762, or its name' },
+  { id: 'staging', guide: 'the-preview-theme', title: 'Which theme should changes go to?', help: 'An unpublished copy of your theme where every change lands first. Its theme ID is the most exact; its name works too. Skip and Claude helps you make one.', placeholder: 'Theme ID, for example 140000000001, or its name' },
   { id: 'competitors', guide: 'competitors', title: 'Who are your top 3 competitors?', help: 'Brands your customers compare you with. Not sure? Skip, and Claude proposes three for you to check.', placeholder: 'For example: Brand A, Brand B, Brand C' },
   { id: 'inspirations', guide: 'brands-you-admire', title: 'Which brands do you admire?', help: '2 or 3 brands outside your market whose style you like.', placeholder: 'For example: Aesop, Glossier' },
   { id: 'approvers', guide: 'who-approves', title: 'Who approves brand decisions and copy?', help: 'Claude never contacts them. It tells you whose sign-off a change needs before it goes out.', placeholder: 'For example: Dana (owner) approves both' },
@@ -619,10 +616,14 @@ const QUESTIONS = [
 /**
  * Where the customer guides are published. Their source is guides/brand-ai in this repository, one page per step;
  * tests/brand_ai/test_guides.py checks that every page and heading the panel links to exists there.
- * Empty until the guides are published, and with no address there is no Help button. Set it to the published address
- * (for example https://help.nyla.app/brand-ai). BRAND_AI_GUIDES_URL in the environment overrides it, to try a draft.
+ * They are read on GitHub, where this repository is public: a page there needs its .md ending. If the repository goes
+ * private, the pages need another home (for example https://help.nyla.app/brand-ai) or this has to be '', which takes
+ * the Help button away. BRAND_AI_GUIDES_URL in the environment overrides it, to try a draft ("none": no button).
  */
-const GUIDES_URL = ''
+const GUIDES_URL = 'https://github.com/nylaapp/brand-ai/blob/main/guides/brand-ai'
+
+/** The full address of a guide page (`<page>#<heading>`) under the guides address. */
+const guideUrl = (guides: string, page: string) => `${guides}/${guides.startsWith('https://github.com/') ? page.replace(/^[^#]+/, '$&.md') : page}`
 
 /** The guide page behind each screen's Help button. A question, the door picked in the dropdown or a door's form adds its own heading. */
 const HELP: Record<string, string> = {
@@ -677,7 +678,7 @@ const PRESETS: readonly Preset[] = [
     field: { label: 'Topic', placeholder: 'For example: how to choose a facial', required: true },
     prompt: v => `Write a blog post about ${v}. Guided mode, delivered as a hidden Shopify draft.` },
   { id: 'find', title: 'Find old info on the site', desc: 'Every page that still says something out of date, like an old address. Changes nothing.',
-    field: { label: 'What to find', placeholder: 'For example: 19 Bleecker Street', required: true },
+    field: { label: 'What to find', placeholder: 'For example: 48 Juniper Street', required: true },
     prompt: v => findPrompt(v, '') },
   { id: 'campaign', milestone: 'campaign', title: 'Plan a campaign', desc: 'A plan, banner, sale page and email drafts from one sentence.',
     field: { label: 'The campaign', placeholder: 'For example: a Black Friday sale, 25% off sitewide', required: true },
@@ -686,12 +687,39 @@ const PRESETS: readonly Preset[] = [
 
 const PREVIEW_RE = /https?:\/\/[^\s)<>"'`\]]*preview_theme_id=\d+[^\s)<>"'`\]]*/
 
+/** The tools that run a command: the shells of each system, and the app's terminal panel. */
+const isShell = (tool: string) => tool === 'Bash' || tool === 'PowerShell' || tool.endsWith('__run_in_terminal')
+const bareUrl = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/$/, '')
+
+/** The web pages a tool call opens, whichever way Claude reads them: its fetch tool, a browser, or Brand AI's page reader. */
+function pagesOpened(tool: string, e: Record<string, unknown>): string[] {
+  const web = (u: unknown) => (/^(https?:\/\/)?[\w-]+(\.[\w-]+)+([/?#:]|$)/i.test(String(u ?? '')) ? [String(u)] : [])
+  if (tool === 'WebFetch' || /__(navigate|preview_start)$/.test(tool)) return web(e.url)
+  if (tool.endsWith('__browser_batch') && Array.isArray(e.actions)) {
+    return (e.actions as { name?: unknown; input?: { url?: unknown } }[]).flatMap(a => (String(a?.name ?? '').endsWith('navigate') ? web(a?.input?.url) : []))
+  }
+  if (isShell(tool) && /site_read\.py/.test(String(e.command ?? ''))) return String(e.command).match(/https?:\/\/[^\s"'`<>|;&]+/g) ?? []
+  return []
+}
+
+/** Brand AI's site scan: one command that reads the whole site, and ends by saying how many pages it saved. */
+const isScan = (tool: string, e: Record<string, unknown>) => isShell(tool) && /scrape_site\.py["']?\s+(?!--?h)/.test(String(e.command ?? ''))
+const SCANNED_RE = /evidence: (\d+) pages saved/
+
 function describeTool(tool: string, e: Record<string, unknown>): string {
   const s = (k: string) => String(e[k] ?? '')
+  if (isScan(tool, e)) return 'Scanning your website, about a minute'
+  const opened = tool === 'WebFetch' ? [] : pagesOpened(tool, e)
+  if (opened.length) return 'Reading ' + clip(bareUrl(opened[opened.length - 1] ?? ''), 48)
+  if (isShell(tool)) return clip(s('description') || 'Running a command', 56)
+  if (/__(graphql_query|store_info)$/.test(tool)) return 'Reading your store'
+  if (tool.endsWith('__graphql_mutation')) return 'Making a change in your store'
+  if (/__theme_(bash|commit)$/.test(tool)) return 'Working on the theme'
+  if (/__(theme_screenshot|computer|read_page|get_page_text)$/.test(tool)) return 'Looking at the page'
   switch (tool) {
     case 'WebFetch': return 'Reading ' + clip(s('url').replace(/^https?:\/\//, ''), 48)
     case 'WebSearch': return 'Searching: ' + clip(s('query'), 44)
-    case 'Bash': return clip(s('description') || 'Running a command', 56)
+    case 'Agent': case 'Task': case 'Monitor': return clip(s('description'), 56)
     case 'Write': return 'Writing ' + baseName(s('file_path'))
     case 'Edit': return 'Updating ' + baseName(s('file_path'))
     case 'Read': return 'Reading ' + baseName(s('file_path'))
@@ -1214,7 +1242,11 @@ export const register: Register = on => {
         await update($, stage, () => 'capturing')
       }
       const r = await read($, run)
-      if (r.isActive && tool === 'WebFetch') await update($, run, x => ({ ...x, pages: x.pages + 1, lastPage: String(ev.url ?? '').replace(/^https?:\/\//, '') }))
+      if (r.isActive) {
+        const opened = pagesOpened(tool, ev), doing = opened.length ? '' : describeTool(tool, ev)
+        if (opened.length) await update($, run, x => ({ ...x, pages: x.pages + opened.length, lastPage: bareUrl(opened[opened.length - 1] ?? ''), now: '' }))
+        else if (doing && tool !== 'AskUserQuestion') await update($, run, x => ({ ...x, now: doing }))
+      }
       if (r.isActive && tool === 'AskUserQuestion') await update($, run, x => ({ ...x, isAsking: true }))
       const t = await read($, task)
       if (t.isActive) {
@@ -1249,6 +1281,10 @@ export const register: Register = on => {
         }
         if (/\.(md|html)$/.test(path)) await update($, task, x => (x.isActive && !x.files.includes(path) ? { ...x, files: [...x.files, path] } : x))
       }
+      // The scan says how many pages it saved, here or in the output of a run left in the background. Run again for a
+      // missed page it reads them all again, so its count is a total, never added up.
+      const scanned = Number(text.match(SCANNED_RE)?.[1] ?? 0)
+      if (scanned) await update($, run, x => (x.isActive ? { ...x, pages: Math.max(x.pages, scanned), now: '' } : x))
       const url = text.match(PREVIEW_RE)?.[0]
       if (url) await update($, task, x => (x.isActive ? { ...x, preview: url } : x))
     } catch { /* as above */ }
@@ -1407,6 +1443,7 @@ export const register: Register = on => {
     // once the guides have an address.
     let guides = GUIDES_URL
     try { guides = String((await $.env.get('BRAND_AI_GUIDES_URL')) ?? '').trim().replace(/\/+$/, '') || GUIDES_URL } catch { /* no environment */ }
+    if (guides === 'none') guides = ''
     const version = await versionOf($)
     const newest = await read($, latest)
     if (!lookedUp) { lookedUp = true; later($, () => lookUpLatest($)) }
@@ -1419,7 +1456,7 @@ export const register: Register = on => {
         {top}
         {guides
           ? <Box key="help-row" flexDirection="row" justifyContent="flex-end">
-              <Button key="help" label="Help" variant="secondary" onPress={() => openPath(`${guides}/${help}`)} />
+              <Button key="help" label="Help" variant="secondary" onPress={() => openPath(guideUrl(guides, help))} />
             </Box>
           : null}
         {body}
@@ -1595,7 +1632,8 @@ export const register: Register = on => {
     if (screen === 'capturing') {
       return frame(
         <Box key="cap" flexDirection="column" gap={1}>
-          {Svg ? <Svg source={progressSvg(r)} alt={`Brand capture: ${r.pages} pages read, ${r.written.length} files written`} /> : <Text bold>Capturing your brand…</Text>}
+          {Svg ? <Svg source={progressSvg(r)} alt={`Brand capture: ${r.pages} pages read, ${r.written.length} files written${r.now ? `. ${r.now}` : ''}`} /> : <Text bold>Capturing your brand…</Text>}
+          {!Svg && <Text key="cap-now" dimColor>{`· ${r.pages} pages read, ${r.written.length} files written${r.now ? ` · ${r.now}` : ''}`}</Text>}
           <Text dimColor>{r.isAsking ? 'Claude needs an answer from you in the chat. Answer it there and the capture carries on.' : 'Claude is working in the chat. It usually takes 15 to 30 minutes, and each file ticks off as it is saved. You can keep working meanwhile.'}</Text>
           <Button key="cap-restart" label="Start over" variant="secondary" onPress={async () => {
             await update($, run, () => NO_RUN)       // leave the capture screen; stop Claude in the chat if it is still working

@@ -109,14 +109,14 @@ Single use and high value: it runs once per client, and every other skill relies
 | Working context | about 80,000 tokens | about 150,000 tokens |
 | Budget, Opus 5.5 at high or above | about USD 3 to 4 | about USD 4 to 6 |
 
-Measured on Anna Sheffield (691 products, two stores, 10 known conflicts on the site) on 2026-10-05, same site and
+Measured on a real jewellery store (about 700 products, 10 known conflicts on the site) on 2026-10-05, same site and
 same answers:
 
 | Setting | Time | Cost (estimate) | Conflicts caught |
 |---|---|---|---|
 | Opus 5.5, xhigh | 36 min, including waits for answers and about 20 pages read by hand (before the scanner fixes) | about USD 3.60 | 10 of 10 |
-| Opus 5.5, high | 10 min | about USD 3.20 | 8 of 10: missed a homepage still sending walk-ins to an old address, and the treated-stones disclosure |
-| Sonnet 5.5, high | 6 min | about USD 1.50 | 8 of 10: missed treated stones and the gemstone-lore wording rule. Not recommended |
+| Opus 5.5, high | 10 min | about USD 3.20 | 8 of 10: missed an old address on the homepage, and a required product disclosure |
+| Sonnet 5.5, high | 6 min | about USD 1.50 | 8 of 10: missed the disclosure and a wording rule. Not recommended |
 
 All three wrote a usable, category-correct file with 4 sensible questions; the difference is how many conflicts
 reach the client. Cost is an estimate from token counts at API list prices, not a bill; on a Claude Pro plan,

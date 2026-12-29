@@ -47,19 +47,18 @@ For whoever reviews BRAND.md. Each stays a `[[CLIENT TO CONFIRM]]` line in BRAND
 
 ## Worked examples
 
-**AYA Medical Spa** (medical spa group, 12 locations, several trading names; scan of 2026-10-01). Sent:
+**Acme Medical Spa** (fictional: a medical spa group, 12 locations, several trading names). Sent:
 
 | Id | Question | Why it made the 4 |
 |---|---|---|
-| Q-01 | Your blog disclaimer says "locations across Atlanta and Dallas", but you also have New York and Florida clinics. May we update it to all four regions? | Legal text that every new post copies |
-| Q-02 | Your site says "over 25 years", but a 2018 post celebrates "15 Years of Skincare Excellence". Which is right today? | A proof point copy repeats often |
-| Q-03 | Location pages call AYA "NYC's leading medical spa" and "one of the best medspas in Atlanta". Keep each with a source, soften, or remove? | Superlative claims |
-| Q-04 | Which name should copy use by default: "AYA Medical Spa" or "AYA Skin"? And are the three New York practice names right? | Names: half the clinics trade under another name |
+| Q-01 | Your blog disclaimer says "locations across Oregon and Utah", but you also have Ohio and Maine clinics. May we update it to all four regions? | Legal text that every new post copies |
+| Q-02 | Your site says "over 20 years", but a post from four years ago celebrates "10 years of great skin". Which is right today? | A proof point copy repeats often |
+| Q-03 | Location pages call Acme "the city's leading clinic" and "one of the best med spas in the state". Keep each with a source, soften, or remove? | Superlative claims |
+| Q-04 | Which name should copy use by default: "Acme Medical Spa" or "Acme Skin"? And are the three Ohio practice names right? | Names: half the clinics trade under another name |
 
-Held for later: the awards behind "award-winning", ÉLAN's co-founder surname (Pirkl or Cronk), the "Georgia and
-Texas" line on the Locations page, the Dallas street number, the founding story, the Search Console property, the
-Saans TRIAL font licence. The last three are not brand questions for the client at all: the report lists them
-for the agency.
+Held for later: the awards behind "award-winning", a co-founder's surname spelled two ways, the "Oregon and Utah" line
+on the Locations page, a street number, the founding story, the Search Console property, the trial font licence. The
+last three are not brand questions for the client at all: the report lists them for the agency.
 
 **A jewellery store** (illustration of what the same rules produce for a non-regulated brand). Sent:
 

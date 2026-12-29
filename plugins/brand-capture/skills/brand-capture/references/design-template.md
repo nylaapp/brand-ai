@@ -164,7 +164,7 @@ Where a template doesn't exist, say so.*
 - **Logo:** <description, file and URL or path, rendered height in the header at 1440 and 390, inverse version if the site uses a light logo on dark, clear space and minimum size if stated>
 - **Favicon:** <the favicon and touch-icon links in the page head, sizes, format, or "not set">
 - **Icons:** <size range, fill or stroke, colour, style>
-- **Custom-code prefix:** <only when a connected repo uses one (e.g. `aya-`), otherwise delete this line>
+- **Custom-code prefix:** <only when a connected repo uses one (e.g. `acme-`), otherwise delete this line>
 
 ## 10. Visual parity
 *Only when the work will rebuild existing pages: the live page is the specification, measured at 1440 and 390.

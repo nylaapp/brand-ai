@@ -1,13 +1,11 @@
 ---
 name: campaign
 description: >-
-  Brand AI's door for launching marketing faster. Turns one sentence about a sale, product launch or seasonal
-  campaign into a dated plan, then readies the site on the preview (campaign page from a template, announcement bar,
-  homepage hero, optional countdown), drafts email, SMS and ads, and sets Launch and Stop reminders. Use when the
-  person says "Launch a campaign", "Launch our Black Friday sale", "Plan our holiday sale", "We're launching a new
-  product", "Put the sale on the homepage", "Add a countdown", "Stop the campaign", "The sale is over" or "How did the
-  campaign do?", or sends a campaign brief, graphic or video. When Brand AI is installed, use this door instead of
-  calling campaign-launcher directly.
+  Brand AI's door for sales, launches and seasonal campaigns. Use for "Launch a campaign", "Launch our Black Friday
+  sale", "Plan our holiday sale", "We're launching a new product", "Put the sale on the homepage", "Add a
+  countdown", "Stop the campaign", "The sale is over", "How did the campaign do?", or when the person sends a
+  campaign brief, graphic or video. Makes a dated plan, readies the site on the preview, drafts email, SMS and ads,
+  and sets Launch and Stop reminders.
 ---
 
 # Campaign

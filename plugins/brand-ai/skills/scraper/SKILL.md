@@ -1,13 +1,10 @@
 ---
 name: scraper
 description: >-
-  Brand AI helper for looking at a live page quickly: what it says (title, headings, copy, links), how it is laid
-  out at desktop and mobile (sections, first screen, calls to action, popups, fonts and colours as measured), and
-  which theme a preview link really shows. Pictures only on request. Read only. Called by the page and start doors,
-  and answers directly: "What does the homepage look like on mobile?", "Is there a popup on the first screen?",
-  "Read this page", "Which theme is this preview showing?", "Where does the site still say <old address>?", "Find
-  every page that mentions <old name>". When Brand AI is installed, use this helper instead of
-  calling site-reader directly. Not for speed scores (the a11y helper).
+  Brand AI helper for looking at a live page quickly, and for finding old information across the whole site. Read
+  only. Use for "What does the homepage look like on mobile?", "Is there a popup on the first screen?", "Read this
+  page", "Which theme is this preview showing?", "Where does the site still say …?" or "Find every page that
+  mentions …". Not for speed scores (the a11y helper).
 user-invocable: false
 ---
 

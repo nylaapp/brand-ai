@@ -53,9 +53,8 @@ stricter rule wins.
 - **Hidden first.** Everything this skill creates in the store is saved hidden (`isPublished: false`), so the
   person can preview it before customers see it. Any theme change goes to the staging theme, never the live one.
 - **Visible only when the person asks.** Never suggest, offer or schedule making a post visible, and never do it
-  in an automated run. Only when the person asks in their own words in this chat, run the go-live gate
-  (`references/ground-rules.md` section 3): checks (fact-check and review checklist done, preview seen), then two
-  confirmations, the second typed.
+  in an automated run. Only when the person asks in their own words in this chat: the checks (fact-check and
+  review checklist done, preview seen), then one confirmation (`references/ground-rules.md` section 3, "Store content").
 
 ## The rule: the destination store's blog conventions always win
 
@@ -399,7 +398,7 @@ What to do:
 
 **Final summary** (short): "First draft ready for your review and edits." Delivery method (draft in Shopify, or HTML fallback with the reason), preview and edit links (draft only), author used, word count before and after, placeholders resolved, QA and fact-check results, number of claim flags, missing input, and what a human should check (claims, images, tone). Close with: "The post is hidden. Please edit and polish it in Shopify. Your live store has not changed." Don't suggest or offer making it visible. Never call it finished or ready to publish.
 
-**Making a post visible.** Only when the person asks in their own words in this chat (for example "make the post visible"). Never in an unattended run or a series batch run on without stopping. Run the go-live gate in `references/ground-rules.md` section 3: checks (fact-check and review checklist done, preview seen), then two confirmations, the second typed (the post's title). If the person only asks how, explain both ways: they set it to Visible themselves in Shopify admin (give numbered steps), or they ask Claude to do it, which runs those checks.
+**Making a post visible.** Only when the person asks in their own words in this chat (for example "make the post visible"). Never in an unattended run or a series batch run on without stopping. Follow "Store content" in `references/ground-rules.md` section 3: checks (fact-check and review checklist done, preview seen), then one confirmation, the phrase Brand AI's safety check asks them to type. If the person only asks how, explain both ways: they set it to Visible themselves in Shopify admin (give numbered steps), or they ask Claude to do it, which runs those checks.
 
 <!-- shared:ending (from shared/blocks/ending.md; edit that file and run scripts/sync-shared.sh, never this copy) -->
 ## How the job ends (every run)

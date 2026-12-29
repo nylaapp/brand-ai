@@ -60,7 +60,7 @@ class Store(BaseHTTPRequestHandler):
             Store.busy -= 1
             return self.send(429, "Too many requests", "text/plain")
         if u.path == "/":
-            return self.send(200, '<script>Shopify.shop = "aya-test.myshopify.com";</script>', "text/html")
+            return self.send(200, '<script>Shopify.shop = "acme-test.myshopify.com";</script>', "text/html")
         if u.path == "/search/suggest.json":
             if Store.not_shopify:
                 return self.send(200, "<html>not a store</html>", "text/html")
@@ -109,7 +109,7 @@ class FindProducts(unittest.TestCase):
         self.assertIn("SAME DESCRIPTION: A, B and D share description 1.", out)
         self.assertIn("price 5,200 to 5,600 | Size 5 to 8 (7)", out)
         self.assertIn('starts: "A blue line of light."', out)    # tags taken out
-        self.assertIn("admin https://admin.shopify.com/store/aya-test/products/1004", out)
+        self.assertIn("admin https://admin.shopify.com/store/acme-test/products/1004", out)
         self.assertIn("NEXT: ask which one", out)
         self.assertIn("All that share description N", out)
         self.assertIn("Never pick one yourself", out)

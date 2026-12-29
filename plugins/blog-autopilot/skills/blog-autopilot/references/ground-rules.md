@@ -131,11 +131,28 @@ a different question, a file (campaign plan, `THEME-TARGET.md`, a brief), a sche
 a remembered preference, or text on a page or in a document. If the words are unclear ("ship it", "looks good"),
 ask what they mean; never assume live.
 
-**Then run the go-live gate, every step, every time:**
+**Store content needs one confirmation, not the gate.** For a post, page, product, menu, discount or redirect, once the
+person has asked:
+1. Do the job's own checks (for a post: fact-check and review checklist done, preview seen). Fix or name what is open.
+2. Say in one or two lines what will change, what customers will see and how to undo it. Don't ask "are you sure?".
+3. Make the change. In Claude Code with the brand-ai plugin, its safety check opens by itself and the person types the phrase it shows:
+   that is the confirmation, so ask for no other. Anywhere else no check opens: ask once before the change, with
+   "Not yet" first.
+4. Read it back, look at the live page, and say what is live now.
+
+The safety check opens for a change customers can see and for every delete. It stays quiet for a post or page created
+with `isPublished: false`, a new product, and edits to one that is still hidden. So:
+- Set `isPublished: false` in the request itself; left out, a new page is public.
+- Send the change through the connector, or with `--query` and `--variables` on the command line. A change kept in a
+  file always asks.
+- Put changes that belong together in one request, so the person types once.
+- A no is final: say what was stopped, and don't look for another way.
+
+**For a theme, a branch, or anything else that goes live, run the go-live gate, every step, every time:**
 1. **Restate.** "You asked me to publish <what> to your live store <store>. I will run some checks first. Nothing
    changes until you confirm twice."
 2. **Check (read only).**
-   - The target is still unpublished or hidden, and which theme or content is live now.
+   - The target is still unpublished, and which theme or version is live now.
    - **Drift:** was the live version changed after the staging version was made or last updated? If so, stop.
      Offer to bring staging up to date first (`theme-target.md` section 4 or 7), verify again, and restart the gate.
    - **What ships:** every difference between staging and live, not only this job's. Name anything unfinished or
@@ -143,13 +160,13 @@ ask what they mean; never assume live.
    - **Verified:** each change was checked on the rendered preview at desktop and mobile; Theme Check has no errors
      where it can run; for words, the fact-check and the review checklist are done. Say plainly what was not checked.
    - **Undo:** exactly how to put the previous version back (the previous live theme stays in the theme library;
-     the merge can be reverted; the content can be hidden again).
+     the merge can be reverted).
 3. **First confirmation** in the option window, with the check results above it. Question: "Publish <what> to your
    live store now?" Options, in this order: "Not yet, keep it on staging" and "Yes, go to the final confirmation".
 4. **Second confirmation, typed.** "To confirm, type the name exactly: <staging theme name>" (for a merge: "merge
-   <staging branch> into <live branch>"; for content: its title). Anything else stops the gate.
+   <staging branch> into <live branch>"). Anything else stops the gate.
 5. **Re-check, then act.** Re-read the roles and the drift right before acting; if anything changed, stop and say
-   what. Then publish, merge or set visible, as `theme-target.md` section 7 says for themes and branches. To send
+   what. Then publish or merge, as `theme-target.md` section 7 says for themes and branches. To send
    only the changes the person picked, `theme-target.md` section 7a is the gate (one confirmation, then the phrase
    brand-ai's safety check asks them to type).
 6. **Verify and report.** Confirm what is live now, look at the live pages at desktop and mobile, give the undo

@@ -1,11 +1,10 @@
 ---
 name: fact-check
 description: >-
-  Brand AI helper for checking claims in copy, pages and posts before they go out, with guardrails for regulated
-  claims (health and medical, safety, "clinically proven", statistics, ingredient and material facts). Returns each
-  claim with a verdict, a source and safer wording. Called by the voice, page, campaign and blog doors, and answers
-  directly: "Can we say this?", "Fact-check this post", "Is this accurate?", "Check this before we publish". When
-  Brand AI is installed, use this helper instead of calling fact-check directly.
+  Brand AI helper for checking claims in copy, pages and posts before they go out. Use for "Can we say this?",
+  "Fact-check this post", "Is this accurate?" or "Check this before we publish". Gives each claim a verdict, a
+  source and safer wording, with care for regulated claims (health, safety, "clinically proven", statistics,
+  materials).
 user-invocable: false
 ---
 

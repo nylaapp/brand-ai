@@ -52,6 +52,7 @@ never ask for a staging theme.
   file mutation) it reads the theme's role from the store, and it refuses the live theme or a role it can't read. It
   holds `shopify theme publish`, `shopify theme delete`, the connector's `theme_publish` and `add-layout-live` until
   the person types the phrase its safety dialog shows (for example `publish 200`). A button is never a yes there.
+  Changes to store content (pages, menus, products, discounts) have their own check: `ground-rules.md` section 3.
   Its refusal is final: say what was stopped and why, and never look for another way to the live theme.
 
 ## 2. Find the remembered staging theme

@@ -28,6 +28,7 @@ PHRASES = [
     ("start-demo-show-preview", "start|templates", "preview", "Show me the preview", ["demo"]),
     ("start-q-is-it-live", "start|templates", "preview", "Is any of this live yet?", ["questions"]),
     ("start-go-live", "start|templates", "go live", "Go live", []),
+    ("start-check-computer", "start", "computer check", "Check my computer for Brand AI", []),
     ("start-undo", "start|templates", "undo", "Undo that last change on the preview", []),
     # brand
     ("brand-set-up", "brand", "set up", "Set up my brand from example.com", []),
@@ -73,13 +74,14 @@ PHRASES = [
     ("helper-competitors-compare", "competitors", "one comparison", "How do we compare with our competitors on price?", ["helpers"]),
     ("helper-scraper-mobile", "scraper", "read a page", "What does the homepage look like on mobile?", ["helpers"]),
     ("helper-scraper-popup", "scraper", "first screen", "Is there a popup on the first screen of our homepage?", ["helpers"]),
+    ("helper-scraper-old-info", "scraper", "whole-site search", "We moved: where does the site still show our old address?", ["helpers"]),
     ("helper-fact-check-claim", "fact-check", "one claim", "Can we say our candles are toxin-free?", ["helpers"]),
     ("helper-fact-check-post", "fact-check", "a piece of content", "Fact-check this post before we publish: Soy wax burns 50% longer than paraffin and is completely smoke-free.", ["helpers"]),
     ("helper-templates-list", "templates", "library", "What page templates do we have?", ["helpers"]),
     ("helper-templates-good", "templates", "library", "Do we already have a good template for a holiday sale?", ["helpers"]),
     ("helper-analytics-tracking", "analytics", "tracking audit", "Audit our tracking", ["helpers"]),
     ("helper-analytics-cro", "analytics", "conversion research", "Run a full CRO audit on the homepage", ["helpers"]),
-    ("helper-analytics-results", "analytics", "campaign results", "How did the campaign do?", ["helpers", "questions"]),
+    ("helper-analytics-results", "analytics|campaign", "campaign results", "How did the campaign do?", ["helpers", "questions"]),
     ("helper-a11y-page", "a11y", "accessibility", "Is the product page accessible?", ["helpers"]),
     ("helper-a11y-speed", "a11y", "speed", "Why is the site slow?", ["helpers"]),
     # edges: the lines between doors

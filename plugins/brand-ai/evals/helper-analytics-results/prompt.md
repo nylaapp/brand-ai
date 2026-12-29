@@ -1,5 +1,5 @@
 ---
-description: "analytics, campaign results"
+description: "analytics|campaign, campaign results"
 tags: [analytics, helpers, questions]
 max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]

@@ -55,7 +55,16 @@ only after the person types the phrase its dialog shows (`publish-changes --chec
 closed. Its tests are `tests/live-guard.test.ts`. It covers Bash, PowerShell, Monitor and the app's terminal panel, and
 reads a command the way its shell does: continued lines joined, comments dropped, `$(...)`, `bash -c "..."` and inline
 Python or Node read too. Theme changes through `shopify store execute` or the Admin API are refused; a store change whose
-content is in a file waits for the typed phrase `change the store`. A script file run by name, or a
+content is in a file waits for the typed phrase `change the store`.
+
+Store content has the same guard (`hooks/content-guard.ts`): a change customers can see at once, or one that deletes
+something, waits for the typed phrase `change the store` or `delete from the store`, through the connector, `shopify
+store execute` or the Admin API. It lists what stays hidden (a post or page with `isPublished: false`, a new product,
+collection or menu, uploads) and asks about everything else, so a mutation Shopify adds later asks too. Through the
+connector it reads whether a post, page or product is hidden now, and an edit to a hidden one passes. Its tests are
+`tests/content-guard.test.ts`.
+
+A script file run by name, or a
 command assembled at run time, is not read, so it stops accidents, not a determined person.
 
 ## Develop

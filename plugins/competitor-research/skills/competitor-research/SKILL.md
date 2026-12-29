@@ -62,7 +62,7 @@ Occasional and high value: run it on the strongest model available, at high effo
 | Web requests | 100 to 180 | 150 to 260 |
 | Budget on the strongest model | about USD 1.50 | about USD 2.50 |
 
-Estimated from the AYA run on 2026-10-02 (2 competitors and 2 inspiration brands at the time), with the inspiration
+Estimated from a real run on 2026-10-02 (2 competitors and 2 inspiration brands at the time), with the inspiration
 share removed. Cost is an estimate from token counts at API list prices, not a bill. Stop and
 tell the person if a run passes 30 minutes or USD 10. Re-run every 3 months, or before a strategy meeting; prices and
 offers go stale within weeks.

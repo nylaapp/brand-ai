@@ -1,14 +1,12 @@
 ---
 name: start
 description: >-
-  Start here with Brand AI. Shows the three jobs it does (make the site match the brand, improve pages for
-  conversion, launch marketing faster), what is already set up for this store, and the exact words to type next.
-  Also the way in to the preview link, undoing the last change and, only when the person asks in their own words,
-  the go-live checks (through the templates helper), and to the documentation. Also checks this computer for the
-  tools Brand AI needs and helps install what is missing. Use when the person says "Check my computer for Brand AI",
-  "Set up Brand AI", "Is my computer ready?", "What can you do?", "Where do I start?", "Help", "What's next?", "Show me the preview", "Is any of this live yet?", "Undo
-  that", "Go live", "Publish the preview" or "Show the documentation". Not for doing a job: each job has its own
-  Brand AI door (brand, theme, voice, page, campaign, blog).
+  Start here with Brand AI: what it can do, what is set up for this store, and the exact words to type next. Also
+  the way in to the preview link, undoing the last change, the documentation, checking this computer for the tools
+  it needs and, only when the person asks in their own words, going live. Use for "What can you do?", "Where do I
+  start?", "Help", "What's next?", "Show me the preview", "Is any of this live yet?", "Undo that", "Go live",
+  "Publish the preview", "Show the documentation", "Check my computer for Brand AI" or "Set up Brand AI". Each job
+  has its own door: brand, theme, voice, page, campaign, blog.
 ---
 
 # Start

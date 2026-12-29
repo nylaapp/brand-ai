@@ -16,8 +16,8 @@ spec.json:
   "regions": [
     {"region": "hero", "label": "Hero",
      "options": [
-       {"id": "hero_a", "type": "hero-image", "settings": {"heading": "35% off Cousin Walk"}},
-       {"id": "hero_b", "type": "hero-video", "settings": {"heading": "35% off Cousin Walk"}}
+       {"id": "hero_a", "type": "hero-image", "settings": {"heading": "35% off Winter Sale"}},
+       {"id": "hero_b", "type": "hero-video", "settings": {"heading": "35% off Winter Sale"}}
      ]},
     {"region": "products", "label": "Products",
      "options": [{"id": "products_a", "type": "featured-collection", "settings": {}}]}

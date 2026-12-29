@@ -55,7 +55,7 @@ stricter rule wins.
 | Tokens | not yet measured | about 130,000, mostly reading the project the first time | about 125,000 to 135,000 for the website part |
 
 Use Opus 5.5 at high effort or above: dates, claims and "everything vs sitewide" are what weaker settings get wrong
-(inferred from the AYA brand runs, not measured for this skill). If the run passes 15 minutes, something is looping:
+(inferred from brand-capture runs, not measured for this skill). If the run passes 15 minutes, something is looping:
 stop and say what's blocking.
 
 ## What good looks like

@@ -49,7 +49,7 @@ test('shell: publish, delete and add-layout-live wait for the person', async () 
 })
 
 test('shell: sending picked changes to live, and undoing them, wait for the person', async () => {
-  const send = checkShell(`python "C:\\brand\\scripts\\theme_push.py" publish-changes --store ${STORE} --theme 100 --staging 200 --copy theme-changes/2026-12-17-live --change theme-changes/2026-12-17-about-headline --change "theme-changes\\2026-12-17-hero" --approved "Krizia, today"`)
+  const send = checkShell(`python "C:\\brand\\scripts\\theme_push.py" publish-changes --store ${STORE} --theme 100 --staging 200 --copy theme-changes/2026-12-17-live --change theme-changes/2026-12-17-about-headline --change "theme-changes\\2026-12-17-hero" --approved "Ana, today"`)
   expect(send.kind).toBe('confirm')
   expect(send.kind === 'confirm' && send.typed).toBe('send 2 changes to live')
   expect(send.kind === 'confirm' && send.question).toContain('2026-12-17-about-headline, 2026-12-17-hero')

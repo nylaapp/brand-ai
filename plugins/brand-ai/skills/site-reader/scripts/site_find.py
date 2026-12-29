@@ -4,8 +4,8 @@ r"""Find every place on a site that still says something out of date: an old add
 Standard library only. Read-only: it reads the site's public pages (and, when given, a theme folder on this computer)
 and changes nothing.
 
-  python site_find.py https://example.com "19 Bleecker" --out site-find/old-address
-  python site_find.py example.com "19 Bleecker" "Bleecker St" --theme ./theme --out site-find/old-address
+  python site_find.py https://example.com "48 Juniper" --out site-find/old-address
+  python site_find.py example.com "48 Juniper" "Juniper St" --theme ./theme --out site-find/old-address
   python site_find.py example.com "555-0100" --max-pages 800
 
 How it reads:
@@ -34,8 +34,8 @@ What it can't see is listed under `not_checked`: the store's own settings (the a
 notifications), Google Business Profile and Maps, social profiles, PDFs and text inside images.
 
 Prints a short JSON summary; with --out also writes found.json (everything) and found.md (a readable report).
-Phrases are matched without regard to case, spacing or punctuation between words: "19 Bleecker" also finds
-"19, Bleecker" and "19  BLEECKER". Give each spelling that differs in letters ("Bleecker St", "Bleecker Street").
+Phrases are matched without regard to case, spacing or punctuation between words: "48 Juniper" also finds
+"48, Juniper" and "48  JUNIPER". Give each spelling that differs in letters ("Juniper St", "Juniper Street").
 """
 import argparse
 import concurrent.futures

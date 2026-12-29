@@ -1,12 +1,10 @@
 ---
 name: a11y
 description: >-
-  Brand AI helper for accessibility and speed: scores a page with the full Lighthouse suite (accessibility, speed,
-  best practices, SEO, phone and desktop), Shopify's Theme Inspector and Theme Check, explains it in plain words
-  with who owns each problem, and applies safe fixes on the preview theme after approval. Called by the theme and
-  page doors, and answers directly: "Is the product page accessible?", "Why is the site slow?", "Run an
-  accessibility audit", "Check contrast across the site", "Get this to 100%". When Brand AI is installed, use this
-  helper instead of calling theme-audit directly.
+  Brand AI helper for accessibility and speed. Use for "Is the product page accessible?", "Why is the site slow?",
+  "Run an accessibility audit", "Check contrast across the site" or "Get this to 100%". Scores a page with
+  Lighthouse, Theme Inspector and Theme Check, says in plain words who owns each problem, and applies safe fixes on
+  the preview after approval.
 user-invocable: false
 ---
 

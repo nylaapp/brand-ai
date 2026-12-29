@@ -18,11 +18,13 @@ plain words, the same words the panel and the doors use (brand file, preview, te
 ## Where they are published
 
 `GUIDES_URL` in `plugins/brand-ai/hooks/register.tsx` is the address the panel opens: `<GUIDES_URL>/<page>#<heading>`.
-It is empty until the guides are published, and with no address the panel shows no Help button. When they are
-published, set that one line. To try a draft site first, set `BRAND_AI_GUIDES_URL` in the environment Claude starts
-in; it overrides the line.
+Today that is this folder on GitHub, where the repository is public (the panel adds the `.md` ending there), so a change
+here reaches customers when it lands on `main`. If the repository goes private, move the pages to another host and set
+that one line, or set it to `''` and the panel shows no Help button. To try a draft site first, set
+`BRAND_AI_GUIDES_URL` in the environment Claude starts in; it overrides the line.
 
-Each page is Markdown with a `title` and `description` front matter, so any docs host can serve the folder as it is.
+Each page is Markdown with a `title` and `description` front matter, and links to the others by file name
+(`home.md`), so GitHub and any docs host can serve the folder as it is.
 
 ## Before you change a page
 

@@ -19,7 +19,7 @@ The user just picks "Post to Shopify as a draft"; you pick the method. Use **1A 
 
 ## Option 1A — Create a Shopify draft via the connector
 
-Never set `isPublished: true` while creating or updating the draft. Making a post visible happens only when the person asks in their own words in this chat, through the go-live gate (`ground-rules.md` section 3), and never in a fully automated or autopilot run.
+Never set `isPublished: true` while creating or updating the draft. Making a post visible happens only when the person asks in their own words in this chat, with one confirmation (`ground-rules.md` section 3, "Store content"), and never in a fully automated or autopilot run.
 
 **Confirmation depends on mode:**
 - **Guided:** before the first mutation, show a short summary (store name, blog, title, handle, tags, image count, "will be created hidden") and get a clear yes — unless the user already approved the finished post at the review checkpoint.

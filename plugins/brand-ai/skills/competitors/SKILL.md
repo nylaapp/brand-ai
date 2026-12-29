@@ -1,11 +1,9 @@
 ---
 name: competitors
 description: >-
-  Brand AI helper for competitor research: deep, dated research on the competitors and inspiration brands a store
-  named in BRAND.md (where they sell, prices and pricing model, offers, content, positioning, openings), written to
-  COMPETITORS.md. Called by the brand door, and answers directly: "Research our competitors", "Competitor analysis",
-  "How do we compare with our competitors?", "Refresh the competitor research", "Build COMPETITORS.md". When Brand
-  AI is installed, use this helper instead of calling competitor-research directly.
+  Brand AI helper for competitor research, written to COMPETITORS.md. Use for "Research our competitors",
+  "Competitor analysis", "How do we compare with our competitors?" or "Refresh the competitor research". Dated
+  research on where they sell, prices, offers, content and positioning, with the openings for this brand.
 user-invocable: false
 ---
 

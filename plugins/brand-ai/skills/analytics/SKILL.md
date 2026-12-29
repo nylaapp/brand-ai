@@ -1,11 +1,9 @@
 ---
 name: analytics
 description: >-
-  Brand AI helper for numbers: whether tracking works (audit, fixes, tag cleanup, guarding it from breaking),
-  conversion research (where the funnel leaks, what to test, A/B results) and how a campaign did. Works through the
-  analytics and cro-audit add-ons when they are installed, and says who can add them when they aren't. Called by the
-  page door (full conversion audit) and the campaign door (results), and answers directly: "Audit our tracking",
-  "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test", "How did the campaign do?".
+  Brand AI helper for numbers: tracking, conversion research and campaign results. Use for "Audit our tracking",
+  "Run a full CRO audit", "Why isn't this converting?", "Plan an A/B test" or "How did the campaign do?". Works
+  through the analytics and cro-audit add-ons when they are installed, and says who can add them when they aren't.
 user-invocable: false
 ---
 

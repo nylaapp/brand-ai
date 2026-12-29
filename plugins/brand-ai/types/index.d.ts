@@ -66,6 +66,8 @@ export type CaptureRun = {
   isAsking: boolean
   pages: number
   lastPage: string
+  /** What Claude is doing right now, in plain words, when it isn't reading a page. */
+  now: string
   written: string[]
   folder: string
   startedAt: number

@@ -64,7 +64,7 @@ Keep this coverage table for the report, one row per page type, each linking the
 | About / story | yes | ... | |
 | Careers | yes | ... | values found |
 
-Why it's mandatory: the scan alone misses whole facts. On AYA, the mission was only in a news post and the values only on the careers page; a BRAND.md written without this reading stated "no formal mission" and "names no leaders", both false.
+Why it's mandatory: the scan alone misses whole facts. On one clinic group, the mission was only in a news post and the values only on the careers page; a BRAND.md written without this reading stated "no formal mission" and "names no leaders", both false.
 
 ## 2b. Reading a brand book and other documents
 
@@ -108,7 +108,7 @@ points to it and carries the three words. Terminology, below, stays in BRAND.md.
 - Quote two or three signature phrases verbatim.
 - Write 3 to 5 do / don't pairs, each with a short real example rewritten in the brand's voice. A writer acts on examples, not adjectives.
 - "Avoid" lists come from evidence: words the brand never uses where competitors do, tone it clearly steers away from, and anything from Claim limits.
-- Terminology: collect the names, trademarks and spellings the brand uses consistently (a registered mark such as "Beauty Bank®", accented names such as "ÉLAN", a generic term preferred over a trademark such as "wrinkle relaxers" rather than "Botox").
+- Terminology: collect the names, trademarks and spellings the brand uses consistently (a registered mark such as "Glow Club®", accented names such as "LUMÉN", a generic term preferred over a trademark such as "wrinkle relaxers" rather than "Botox").
 - When the site has two registers (short site copy, older SEO-led blog posts), describe the one new writing should follow and say which.
 
 ## 3a. Conflicts
@@ -134,15 +134,15 @@ Merge items that one answer settles (two pages that disagree on the same number 
 
 Never ask the client what has a safe default: the byline (the brand name), the default name (the one on the site), a bio, a founding story the site doesn't tell.
 
-Worked example (AYA, 2026-10-01):
+Worked example (Acme Medical Spa, a fictional clinic group):
 
 | What disagrees | Side A | Side B |
 |---|---|---|
-| Where AYA operates | Locations page: in-person services "in Georgia and Texas" | The same page lists New York and Florida clinics |
-| Dallas street number | Locations page: "6825 Snider Plaza" | Dallas page: "6818 Snider Plaza" |
-| Years in business | About and consultations pages: "over 25 years" | A 2018 post celebrates "15 Years of Skincare Excellence" |
-| ÉLAN co-founder | `scripts/aya-page-metafields.mjs:462`: "Lindsey Pirkl" | `scripts/aya-page-metafields.mjs:482`: "Lindsey Cronk" |
-| New York practice names | Careers page: "SkinLab NYC by AYA Skin" for New York | The repo's verified location data names three different practices (§6a) |
+| Where Acme operates | Locations page: in-person services "in Oregon and Utah" | The same page lists Ohio and Maine clinics |
+| Portland street number | Locations page: "120 Example Avenue" | Portland page: "102 Example Avenue" |
+| Years in business | About page: "over 20 years" | A post from four years ago celebrates "10 years of great skin" |
+| Co-founder's surname | `scripts/location-data.mjs:62`: "Jane Doe" | `scripts/location-data.mjs:82`: "Jane Roe" |
+| Ohio practice names | Careers page: "Northside Skin by Acme" for Ohio | The repo's verified location data names three different practices (§6a) |
 
 ## 4. Assigning color and type roles
 
@@ -185,7 +185,7 @@ Any category: no absolute claims ("safe for everyone", "no side effects", "perma
 Claim limits holds three lists, so a reader can tell an approved claim from a scraped one:
 
 - **Approved claims:** only claims the client approved (`(client, YYYY-MM-DD)`), or wording the client already publishes as a formal disclaimer, marked `(from site, pending Q-..)` until confirmed. Never promote a marketing sentence from the site to an approved claim on your own.
-- **Not allowed:** the site's own absolutes ("safe for all skin types and tones", "no downtime"), superlatives about the brand ("the best med spa in Atlanta", "NYC's leading medical spa"), and vendor claims found in product copy that the brand must not repeat as its own ("#1 Dermatologist recommended", "clinically proven", "Pregnancy and Nursing Safe"). Quote each with where it appears. Superlatives that the client may be able to source become a client question ("keep with a source, soften, or remove?").
+- **Not allowed:** the site's own absolutes ("safe for all skin types and tones", "no downtime"), superlatives about the brand ("the best med spa in town", "the city's leading clinic"), and vendor claims found in product copy that the brand must not repeat as its own ("#1 Dermatologist recommended", "clinically proven", "Pregnancy and Nursing Safe"). Quote each with where it appears. Superlatives that the client may be able to source become a client question ("keep with a source, soften, or remove?").
 - **Required disclaimers:** the verbatim text of each disclaimer the brand uses, and where each one is used (blog, promotions, financing, prescriptions). One approved text per disclaimer; the Blog section points here instead of keeping a second copy. A disclaimer whose wording is outdated (for example it names fewer locations than the brand has) stays verbatim with a Q-id for the update.
 
 ## 6. Competitors and inspiration
@@ -196,7 +196,7 @@ The user names them; you don't discover them. Never research or suggest competit
 - **Light research only, for every brand the user named** (about 1 minute each): its official site (one search per brand), its blog feed if any (Shopify: `/blogs/<handle>.atom`; others: `/feed`, `/rss.xml`, `/blog/rss.xml`), one line on what it is, and for competitors the **overlap** with the brand: shared cities or neighbourhoods for businesses with locations (read its locations page), shared marketplaces, channels or price band for online-only brands.
 - **Deep competitor research is a separate skill.** Pricing models, offers, memberships, content cadence and authorship, and side-by-side comparisons of the top 3 competitors belong to the competitor-research skill, which writes `COMPETITORS.md`. brand-capture doesn't do it; BRAND.md just points to `COMPETITORS.md`, and the report offers the competitor-research skill as the next step.
 - **Inspiration brands are owned here.** competitor-research does not ask for or research them. brand-capture asks for them (Step 1, question 2) and studies them (§6b), and BRAND.md is the only place they are recorded.
-- **An inspiration brand that also competes** (it has a location in the brand's markets, or sells the same products to the same customers): keep it where the client put it and note it in the report for the reviewer. Not a client question unless the client asked about it. AYA example: Peachy Studio, given as inspiration, has an Atlanta Midtown studio.
+- **An inspiration brand that also competes** (it has a location in the brand's markets, or sells the same products to the same customers): keep it where the client put it and note it in the report for the reviewer. Not a client question unless the client asked about it. For example, a facial studio given as inspiration that has a branch in one of the brand's own cities.
 - **"Suggest", only when the user explicitly asks:** answer after the scan, from the category and markets it found. Give 3 names per list, each with overlap evidence and `(suggested)`, and never present a suggestion as the client's choice.
 
 ## 6b. Studying inspiration brands
@@ -228,18 +228,18 @@ Every name the business trades under, and which one to use where, is a brand fac
 
 Fill the Brand architecture section: one row per name (type, use it for, don't use it for), and for multi-location businesses the Locations table (name used in copy, SEO business name, region, source). Every disagreement between sources becomes a client question (§3a); never pick one yourself.
 
-Worked example (AYA). Run 2 inferred from the careers page that "SkinLab NYC by AYA Skin" covers the New York practices. The theme repo's location data (`scripts/aya-page-metafields.mjs`, marked "Verified live 2026-08-10") says otherwise:
+Worked example (Acme Medical Spa, fictional). The careers page suggests that "Northside Skin by Acme" covers the Ohio practices. The theme repo's location data (`scripts/location-data.mjs`, marked "Verified live") says otherwise:
 
 | Location | Business name in the repo | Source |
 |---|---|---|
-| Armonk | Park Avenue Medical Spa by AYA Skin | `aya-page-metafields.mjs:349` |
-| Tribeca | Tribeca MedSpa by AYA Skin | `aya-page-metafields.mjs:387` |
-| Upper East Side | SkinLab NYC by AYA Skin | `aya-page-metafields.mjs:425` |
-| Tampa | ÉLAN Aesthetics by AYA Skin | `aya-page-metafields.mjs:465` |
-| Windermere | Windermere Medical Spa & Laser Institute | `aya-page-metafields.mjs:505` |
-| Winter Park | Windermere Medical Spa & Laser Institute - Winter Park | `aya-page-metafields.mjs:543` |
+| Ohio, first clinic | Parkview Medical Spa by Acme | `location-data.mjs:49` |
+| Ohio, second clinic | Riverside Medical Spa by Acme | `location-data.mjs:87` |
+| Ohio, third clinic | Northside Skin by Acme | `location-data.mjs:125` |
+| Maine, first clinic | Lumén Aesthetics by Acme | `location-data.mjs:165` |
+| Maine, second clinic | Harborview Laser Institute | `location-data.mjs:205` |
+| Maine, third clinic | Harborview Laser Institute - East | `location-data.mjs:243` |
 
-The six Georgia and Texas clinics trade as "AYA Medical Spa <name>" (for example "AYA Medical Spa Avalon – Alpharetta"). So 6 of 12 clinics use another name, and a default of "AYA Medical Spa" + location name would be wrong for half of them.
+The six Oregon and Utah clinics trade as "Acme Medical Spa <name>" (for example "Acme Medical Spa Portland"). So 6 of 12 clinics use another name, and a default of "Acme Medical Spa" + location name would be wrong for half of them.
 
 ## 7. Reading the scan JSON
 

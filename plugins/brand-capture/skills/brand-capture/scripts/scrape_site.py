@@ -1424,7 +1424,7 @@ def scrape_blog(f, base, urls, page, max_posts, evidence=None):
     shared = drop_shared([m["_texts"] for m in measured])
     for m in measured:
         m["words"] -= sum(len(t.split()) for t in set(m.pop("_texts")) if t in shared)
-    # visible bylines run into the first word of the post ("by AYA Medical Spa Whether"): keep the shared part
+    # visible bylines run into the first word of the post ("by Acme Medical Spa Whether"): keep the shared part
     bylines = [m["author"].split() for m in measured if m.pop("_byline", False)]
     if len(bylines) >= 2:
         common = os.path.commonprefix(bylines)

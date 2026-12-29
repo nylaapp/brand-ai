@@ -57,6 +57,17 @@ publishes only if you type the short phrase it shows, for example `publish 200`.
 or a question left open while you're away never publishes anything. The same check guards deleting a theme, adding
 a new page layout and sending only some changes to your live store.
 
+## Pages, products, menus and discounts
+
+These aren't part of the preview: a change to one of them can reach your customers right away. So the safety check asks
+you once, says what will change, and goes ahead only if you type `change the store`. It asks before:
+
+- changing a menu, a discount, a redirect, a price, or a post, page or product that customers can see;
+- making something hidden visible;
+- deleting anything, even a hidden draft. For that you type `delete from the store`.
+
+It doesn't ask for hidden work: a new post or page saved hidden, or a change to one that is still hidden.
+
 ## Going live with only some changes
 
 The preview can hold work that isn't ready. To send only some changes to your live store, say so in your own words,

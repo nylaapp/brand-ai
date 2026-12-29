@@ -1,12 +1,10 @@
 ---
 name: blog
 description: >-
-  Brand AI's door for the store's blog, delivered as hidden drafts. Writes a new post (SEO and AI-answer friendly),
-  rewrites an existing article in the brand's voice, decides what to post and when, and checks a post after it is
-  live. Use when the person says "Write a blog post about …", "Write a buying guide for …", "Rewrite this article in
-  our voice", "Put this guest post on brand", "What should we blog about this week?", "Set up blogging on a schedule",
-  "I published the post" or "Did the post get indexed?". When Brand AI is installed, use this door instead of calling
-  blog-generator, blog-rewriter, blog-autopilot or seo-audit directly.
+  Brand AI's door for the store's blog, delivered as hidden drafts. Use for "Write a blog post about …", "Write a
+  buying guide for …", "Rewrite this article in our voice", "Put this guest post on brand", "What should we blog
+  about this week?", "Set up blogging on a schedule", "I published the post" or "Did the post get indexed?". Writes
+  and rewrites posts for search and AI answers, decides what to post and when, and checks a post once it is live.
 ---
 
 # Blog
@@ -46,7 +44,7 @@ the stricter rule wins.
   this door hands to checks them and stops to ask when one is missing. This door doesn't repeat the check.
 - **Staging only.** Posts are saved hidden. No theme changes.
 - **Live only when the person asks.** Never suggest, offer or schedule making a post visible. If the person asks, the
-  skill that made the post runs the go-live gate (`references/ground-rules.md` section 3).
+  skill that made the post checks it and asks for one confirmation (`references/ground-rules.md` section 3).
 
 ## 1. Which mode
 

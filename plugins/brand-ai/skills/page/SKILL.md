@@ -1,14 +1,11 @@
 ---
 name: page
 description: >-
-  Brand AI's door for pages: create on-brand content and improve pages for conversion, on the preview. Tightens up a
-  page (reviews it, ranks small brand and conversion fixes, applies the ones the person picks), changes words, images,
-  links, layout or style, makes a new landing page template whose sections swap in one switch, or builds a new page.
-  Use when the person says "Tighten up the homepage", "Improve the product page", "What should we fix on this page?",
-  "Change the headline to …", "Move the reviews up", "Put this copy on the homepage", "Make a landing page template
-  for …" or "Make a page for …". When Brand AI is installed, use this door instead of calling page-studio,
-  page-audit, page-create, page-edit-content, page-edit-design or campaign-page directly. Not for the whole site's
-  look (the theme door) or blog posts (the blog door).
+  Brand AI's door for pages: improve, change or build one, on the preview. Use for "Tighten up the homepage",
+  "Improve the product page", "What should we fix on this page?", "Change the headline to …", "Move the reviews up",
+  "Put this copy on the homepage", "Make a landing page template for …" or "Make a page for …". Reviews a page and
+  applies the fixes the person picks, changes words, images, links, layout or style, and makes templates and new
+  pages. Not for the whole site's look (the theme door) or blog posts (the blog door).
 ---
 
 # Page

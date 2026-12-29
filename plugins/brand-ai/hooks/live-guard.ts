@@ -30,14 +30,19 @@
  *   theme_publish                 the person types a confirmation in a dialog first
  *   themePublish, themeDelete     refused (never through a mutation)
  *
+ * Store content (content-guard.ts), through the connector's graphql_mutation, `shopify store execute` or the Admin API: a
+ * change customers can see at once, or one that deletes something, waits for the person's typed yes; a hidden draft
+ * passes. The connector is asked whether a post, page or product is hidden now; a shell command can't ask, so it waits.
+ *
  * Every guard fails closed: a guard that errors refuses the call. It stops accidents, not a determined person: a
  * script file run by name, a command assembled at run time, or a click in the store's admin in a browser is not read.
  */
 import type { EngineInterface, On } from 'claude-code'
+import { type Change, MOST_ITEMS, STATE_QUERY, changesIn, listed, readStates, restChange, visible } from './content-guard'
 
 /** A question only a person can answer yes to: the yes is a phrase typed under "Other" (`typed`), never a button. A
  *  dialog that settles by itself while the person is away, or a misclick, picks a button, and every button is a no. */
-export type Confirm = { header: string; question: string; options: [string, string]; typed: string; what: string }
+export type Confirm = { header: string; question: string; options: [string, string]; typed: string; what: string; changes?: Change[] }
 export type Verdict = { kind: 'pass' } | { kind: 'deny'; reason: string } | ({ kind: 'confirm' } & Confirm)
 
 const PASS: Verdict = { kind: 'pass' }
@@ -54,6 +59,20 @@ export function confirm(header: string, what: string, ask: string, typed: string
     question: `Brand AI safety check: ${ask} To allow it, choose Other and type exactly: ${typed}`,
   }
 }
+
+/** The question for changes to the store's content: what they are, in the person's words. */
+export function confirmContent(changes: Change[], store: string): Confirm {
+  const deletes = changes.some(c => c.deletes), what = listed(changes)
+  return {
+    ...confirm(deletes ? 'Delete' : 'Live store', `${what} on ${store}`,
+      `Claude wants to make ${changes.length === 1 ? 'this change' : 'these changes'} on ${store}: ${what}. ${deletes ? "What is deleted can't be brought back." : 'Customers may see it at once.'}`,
+      deletes ? DELETE_FROM_THE_STORE : CHANGE_THE_STORE),
+    changes,
+  }
+}
+const CHANGE_THE_STORE = 'change the store'
+const DELETE_FROM_THE_STORE = 'delete from the store'
+const content = (changes: Change[], store: string): Verdict => (changes.length ? { kind: 'confirm', ...confirmContent(changes, store) } : PASS)
 
 // ------------------------------------------------------------------------------------------------ shell commands
 
@@ -359,7 +378,6 @@ function liveChanges(segment: string, m: RegExpExecArray): Verdict {
     `send ${changes} to live`) }
 }
 
-const CHANGE_THE_STORE = 'change the store'
 const CANT_READ = (what: string, store: string): Verdict => ({ kind: 'confirm', ...confirm('Live store', `${what} on ${store}`,
   `Claude wants to send a change to ${store} that this check can't read, because it isn't written in the command itself. It could change what customers see.`,
   CHANGE_THE_STORE) })
@@ -370,20 +388,38 @@ const NOT_THIS_WAY = (how: string): Verdict =>
 function execute(text: string): Verdict {
   const args = tokens(text)
   if (THEME_MUTATION.test(text)) return NOT_THIS_WAY('This `shopify ... execute` command')
+  const store = flag(args, '--store', '-s') ?? 'the store'
   const canWrite = /--allow-mutations\b|\bSHOPIFY_FLAG_ALLOW_MUTATIONS\b|\bapp(?:\s+|:)(?:bulk\s+)?execute\b/.test(text)
-  return canWrite && !/\bmutation\b|\bquery\b\s*[\w({]|["']\s*\{/.test(text) ? CANT_READ('running a change from a file', flag(args, '--store', '-s') ?? 'the store') : PASS
+  if (!canWrite) return PASS   // the CLI itself refuses a change without that flag
+  if (/\bmutation\b/.test(text)) return content(changesIn(quotedAfter(text, '--query|-q') ?? 'mutation', quotedAfter(text, '--variables|-v') ?? {}), store)
+  return !/\bquery\b\s*[\w({]|["']\s*\{/.test(text) ? CANT_READ('running a change from a file', store) : PASS
+}
+
+/** The quoted text after an option, as the program gets it. */
+function quotedAfter(text: string, options: string): string | undefined {
+  const m = new RegExp(String.raw`(?:^|\s)(?:${options})[=\s]+(?:'([^']*)'|"((?:[^"\\\x60]|[\\\x60][\s\S])*)")`).exec(text)
+  return m ? m[1] ?? (m[2] ?? '').replace(/[\\`](["\\$`])/g, '$1') : undefined
 }
 
 /** A call to the store's Admin API with curl and the like. */
 function adminApi(text: string): Verdict {
   if (!/\/admin\/(?:api\/|themes)/i.test(text)) return PASS
   if (THEME_MUTATION.test(text)) return NOT_THIS_WAY('This call to the store')
+  const store = /https?:\/\/([\w.-]+)/i.exec(text)?.[1] ?? 'the store'
   const isWrite = /\b(?:PUT|POST|DELETE|PATCH)\b/i.test(text) || /\s(?:-d|--data[\w-]*|--json|-T|--upload-file|-F|--form|-Body|-InFile)\b/i.test(text)
   if (isWrite && /\/themes\b/i.test(text)) return NOT_THIS_WAY('This call to the store')
   if (/\/graphql\.json/i.test(text) && /(?:-d|--data[\w-]*|--json|-T|--upload-file)[\s=]*["']?@|-InFile\b|\$\(|-Body\s+\$/i.test(text)) {
-    return CANT_READ('sending a request from a file', /https?:\/\/([\w.-]+)/i.exec(text)?.[1] ?? 'the store')
+    return CANT_READ('sending a request from a file', store)
   }
-  return PASS
+  if (/\/graphql\.json/i.test(text)) {
+    if (!/\bmutation\b/.test(text)) return PASS
+    let body: { query?: unknown; variables?: unknown } = {}
+    try { body = JSON.parse(quotedAfter(text, '-d|--data[\\w-]*|--json|-Body') ?? '') as typeof body } catch { /* not readable here: it asks */ }
+    return content(changesIn(String(body?.query ?? 'mutation'), body?.variables), store)
+  }
+  if (!isWrite || /\s(?:-G|--get)\b/.test(text)) return PASS
+  const method = (/\b(PUT|DELETE|PATCH)\b/i.exec(text)?.[1] ?? 'POST').toUpperCase()
+  return content(restChange(method, /\/admin\/api\/[\w-]+\/([^\s"'`?]+)/i.exec(text)?.[1] ?? '', text), store)
 }
 
 /** Inline Python, Node and the like: a theme command it starts, or a theme change it sends, is refused. */
@@ -392,13 +428,13 @@ function checkCode(code: string): Verdict {
     ?? /theme_push\.py["'`]\s*,\s*["'`](add-layout-live|publish-changes|unpublish-changes)["'`]/i.exec(code)
   const starts = [...code.matchAll(/\b(?:system|popen|run|call|check_call|check_output|getoutput|exec\w*|spawn\w*)\s*\(\s*[rfbu]{0,2}(["'`])([^\n]*?)\1/gi)]
   const started = starts.map(m => readShell(m[2] ?? '', 'bash')).filter(v => v.kind !== 'pass')
-  const change = started.find(v => v.kind === 'confirm' && v.typed === CHANGE_THE_STORE)
-  if (!argv && change && started.every(v => v.kind === 'confirm' && v.typed === CHANGE_THE_STORE)) return change
+  const isContent = (v: Verdict) => v.kind === 'confirm' && (!!v.changes || v.typed === CHANGE_THE_STORE)
+  if (!argv && started.length && started.every(isContent)) return merged(started)
   if (argv || started.length) {
     return deny(`This code runs a theme command (${argv?.[1] ?? 'shopify theme'}) from inside another program, where the check can't follow it. Run that command on its own.`)
   }
   const api = adminApi(code)
-  return api.kind === 'pass' ? PASS : NOT_THIS_WAY('This code')
+  return api.kind === 'pass' || (api.kind === 'confirm' && api.changes) ? api : NOT_THIS_WAY('This code')
 }
 
 /** What a shell command does to a live theme. A refusal anywhere wins; then the first thing to confirm. */
@@ -414,8 +450,18 @@ export function checkShell(command: string, shell: Shell = 'bash'): Verdict {
   }
 }
 
+/** What a person is asked for a whole command. Several content changes make one question. A yes covers only what its
+ *  question names, so a command that needs two different ones is split. */
+function merged(asked: Verdict[]): Verdict {
+  const all = asked.filter((v): v is Extract<Verdict, { kind: 'confirm' }> => v.kind === 'confirm')
+  const changes = all.flatMap(v => v.changes ?? [])
+  if (!changes.length) return all[0] ?? PASS
+  if (all.some(v => !v.changes)) return deny('This command makes changes that each need their own yes. Run them one at a time.')
+  const stores = [...new Set(all.map(v => v.what.split(' on ').pop() ?? 'the store'))]
+  return content(changes, stores.join(' and '))
+}
+
 function readShell(command: string, shell: Shell): Verdict {
-  let confirm: Verdict | undefined
   const code: string[] = []
   const all = pieces(command, shell, code)
   const found = [...all.flatMap(piece => [
@@ -426,11 +472,7 @@ function readShell(command: string, shell: Shell): Verdict {
     ...running(piece, HTTP_CLIENT).slice(0, 1).map(() => adminApi(piece.text)),
     ...running(piece, LIVE_ENV).map(() => deny('SHOPIFY_FLAG_ALLOW_LIVE, SHOPIFY_FLAG_LIVE and SHOPIFY_FLAG_PUBLISH make the Shopify CLI write to the live theme, and they are never set here (theme-target.md section 1).')),
   ]), ...code.map(checkCode)]
-  for (const v of found) {
-    if (v.kind === 'deny') return v
-    if (v.kind === 'confirm' && !confirm) confirm = v
-  }
-  return confirm ?? PASS
+  return found.find(v => v.kind === 'deny') ?? merged(found)
 }
 
 /** The tools that run a command line: Bash, PowerShell, Monitor (Bash) and the app's terminal panel. */
@@ -447,7 +489,7 @@ export function checkTool(tool: string, command: string): Verdict {
 
 // ------------------------------------------------------------------------------------------------ the Shopify connector
 
-const CONNECTOR_TOOL = /^mcp__(.+)__(theme_bash|theme_commit|theme_publish|graphql_mutation)$/
+const CONNECTOR_TOOL = /^mcp__(.+)__(theme_bash|theme_commit|theme_publish|graphql_mutation|publish-digital-product|import_mock_shop)$/
 const THEME_GID = /gid:\/\/shopify\/OnlineStoreTheme\/\d+/g
 
 export type ConnectorPlan =
@@ -482,7 +524,7 @@ export function planConnector(tool: string, input: Record<string, unknown>): Con
     }
     return scriptWrites(String(input.script ?? '')) ? { kind: 'check-role', server, themeIds: [themeId], what: 'changing theme files' } : PASS
   }
-  // graphql_mutation
+  if (name !== 'graphql_mutation') return PASS
   let text = String(input.query ?? '')
   try { text += ' ' + JSON.stringify(input.variables ?? {}) } catch { /* not JSON: the query alone */ }
   if (/\btheme(?:Publish|Delete)\b/.test(text)) {
@@ -495,6 +537,16 @@ export function planConnector(tool: string, input: Record<string, unknown>): Con
     return { kind: 'check-role', server, themeIds: ids, what: 'changing theme files' }
   }
   return PASS
+}
+
+/** The changes to the store's content in a Shopify connector call that may need a person's yes. */
+export function planContent(tool: string, input: Record<string, unknown>): Change[] {
+  const name = CONNECTOR_TOOL.exec(tool)?.[2]
+  if (typeof input.store === 'string' && input.store.trim()) return []   // a PreviewStore: password-locked, no customers
+  if (name === 'graphql_mutation') return changesIn(String(input.query ?? ''), input.variables)
+  if (name === 'publish-digital-product') return [{ what: 'put a digital product on sale', deletes: false, ids: [String(input.productId ?? '')], hiddenIf: false }]
+  if (name === 'import_mock_shop') return [{ what: 'add and publish sample products', deletes: false, ids: [], hiddenIf: false }]
+  return []
 }
 
 /** A theme's role and name, read from the connector's answer to `theme(id) { id name role }`. */
@@ -529,6 +581,19 @@ async function personSaysYes($: Engine, c: Confirm): Promise<boolean> {
 
 const SAID_NO = (what: string) =>
   `${NAME}: the person said no to ${what} in the safety check (or it couldn't be asked), so it did not run. ${DONT_RETRY}`
+const SAID_NO_TO_CHANGE = (what: string) =>
+  `Brand AI store guard: the person said no to this in the safety check (or it couldn't be asked), so it did not run: ${what}. Nothing was changed. Don't try another way to make the change: tell the person what was stopped. A new post or page saved hidden (isPublished: false) needs no yes.`
+
+/** The items these changes touch, as the store has them now. Nothing known when it can't be asked. */
+async function statesOf($: Engine, server: string, changes: Change[]) {
+  const ids = [...new Set(changes.flatMap(c => c.ids))]
+  if (!ids.length || ids.length > MOST_ITEMS) return readStates(null)
+  try {
+    return readStates((await $.mcp.call(server, 'graphql_query', { query: STATE_QUERY, variables: { ids } })) as never)
+  } catch {
+    return readStates(null)
+  }
+}
 
 async function roleOf($: Engine, server: string, id: string) {
   try {
@@ -543,7 +608,7 @@ export function registerLiveGuard(on: On) {
   on('tool.call', { tool: SHELL_TOOL }, async ($, e, next) => {
     const v = checkTool(String(e.tool), String((e as unknown as { command?: unknown }).command ?? ''))
     if (v.kind === 'deny') return { deny: v.reason }
-    if (v.kind === 'confirm' && !(await personSaysYes($, v))) return { deny: SAID_NO(v.what) }
+    if (v.kind === 'confirm' && !(await personSaysYes($, v))) return { deny: v.changes ? SAID_NO_TO_CHANGE(v.what) : SAID_NO(v.what) }
     return next(e)
   }).catch(($, e, next) => (next.called ? next(e) : { deny: `${NAME}: the check failed, so the command did not run. Try again.` }))
 
@@ -571,6 +636,12 @@ export function registerLiveGuard(on: On) {
           return { deny: `${NAME}: ${found.name || id} is a ${found.role} theme, not an unpublished staging theme, so ${p.what} did not run. ${DONT_RETRY}` }
         }
       }
+    }
+    const changes = planContent(String(e.tool), e as unknown as Record<string, unknown>)
+    if (changes.length) {
+      const shown = visible(changes, await statesOf($, CONNECTOR_TOOL.exec(String(e.tool))?.[1] ?? '', changes))
+      const c = confirmContent(shown, 'your store')
+      if (shown.length && !(await personSaysYes($, c))) return { deny: SAID_NO_TO_CHANGE(c.what) }
     }
     return next(e)
   }).catch(($, e, next) => (next.called ? next(e) : { deny: `${NAME}: the check failed, so nothing was written. Try again.` }))

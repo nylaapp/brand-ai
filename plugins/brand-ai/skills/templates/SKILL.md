@@ -1,12 +1,10 @@
 ---
 name: templates
 description: >-
-  Brand AI helper for the preview and the template library ("template control"). Gives the preview link, lists the
-  theme's page templates and says whether a good one already exists for a page or campaign, undoes the last change,
-  and runs the go-live checks only when the person asks in their own words. Called by the doors: start (preview,
-  undo, go live), campaign (is there a good campaign template?), page (is there a template to start from?). Also
-  answers directly: "What page templates do we have?", "Do we already have a template for a holiday sale?", "Show me
-  the preview", "Undo that", "Go live", "Publish the preview". Never builds or edits a template itself.
+  Brand AI helper for the preview and the template library. Use for "What page templates do we have?", "Do we
+  already have a template for a holiday sale?", "Show me the preview", "Undo that", "Go live" or "Publish the
+  preview". Lists the theme's page templates, gives the preview link, undoes the last change, and runs the go-live
+  checks only when the person asks in their own words. Never builds or edits a template.
 user-invocable: false
 ---
 

@@ -87,13 +87,13 @@ captured_by: brand-capture 1.3.0
 
 | Name | Type | Use it for | Don't use it for | Status |
 |---|---|---|---|---|
-| <AYA Skin> | <parent company> | <corporate news, careers> | <consumer copy> | <(from site)> |
+| <Acme Skin> | <parent company> | <corporate news, careers> | <consumer copy> | <(from site)> |
 
 **Locations** *(only for multi-location businesses)*
 
 | Location | Name used in copy | SEO business name | Region | Source |
 |---|---|---|---|---|
-| <Buckhead> | <AYA Medical Spa Buckhead> | <AYA Medical Spa Buckhead> | <Atlanta> | <url or repo file> |
+| <Riverside> | <Acme Medical Spa Riverside> | <Acme Medical Spa Riverside> | <Portland> | <url or repo file> |
 
 ## Story
 - **Founding idea:** <why the brand exists, in its own words, quoted with source>
@@ -141,7 +141,7 @@ the imagery rule). Only when design.md could not be made, list:*
 - **Typical post:** <word range of the body (not counting the disclaimer); headings; images; byline; tags; CTA>
 - **Byline:** <default author line>
 - **Standard disclaimer:** see Claim limits → Required disclaimers (one approved text, never two copies)
-- **Procedures:** <name the repo skill or workflow that governs publishing, e.g. `aya-add-blog-post`; do not copy its
+- **Procedures:** <name the repo skill or workflow that governs publishing, e.g. `acme-add-blog-post`; do not copy its
   rules here>
 
 ## Claim limits

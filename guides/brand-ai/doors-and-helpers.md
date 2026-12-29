@@ -12,7 +12,7 @@ description: Everything Brand AI can do, door by door, and the sentence each one
 Learns your brand and keeps it current.
 
 - **Set up my brand**: reads your site and any brand book, then writes your brand file. See
-  [Setting up your brand](brand-setup).
+  [Setting up your brand](brand-setup.md).
 - **Set up store defaults**: shipping, discounts, who approves and the blog byline, asked once so a campaign never asks
   again. Sends "Set up our store defaults."
 - **Show my brand**: what your brand file says. Sends "Show me our brand."
@@ -72,6 +72,5 @@ Shared tools the doors use, which you can also ask directly.
 - **Look at a page**: a quick summary of a page's words and layout on desktop and phone. Changes nothing.
 - **See our templates**: the page templates your theme already has, and which are good to start from.
 - **Check speed and accessibility**: Lighthouse, Theme Inspector and Theme Check, as a plain-language scorecard.
-- **Find lost sales**, **Audit our tracking** and **How did the campaign do?**: conversion and tracking checks. Some
-  need an analytics add-on that isn't part of Brand AI: Claude tells you if one is missing, and the team that set up
-  Brand AI can add it.
+- **How did the campaign do?**: sales, visits and conversion for your last campaign. The full report needs an analytics
+  add-on that isn't part of Brand AI: Claude tells you if it is missing, and works from the numbers you share instead.

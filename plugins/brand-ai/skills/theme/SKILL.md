@@ -1,13 +1,11 @@
 ---
 name: theme
 description: >-
-  Brand AI's door for making the whole site look like the brand: colours, fonts, type scale, spacing, buttons,
-  inputs, logo and favicon, set in the theme on the preview with a contrast check and a before and after table. Picks
-  a quick change, colours and fonts, or the full style setup. Use when the person says "Make the site match our
-  brand", "Make the site look on brand", "Apply the new branding", "Use our brand fonts", "Make the buttons our brand
-  colour", "Set up the full style", "Get the theme ready to build on" or sends hex codes or a palette. When Brand AI is
-  installed, use this door instead of calling theme-editor or styles-builder directly. Not for one page or one
-  section (the page door).
+  Brand AI's door for making the whole site look like the brand. Use for "Make the site match our brand", "Apply the
+  new branding", "Use our brand fonts", "Make the buttons our brand colour", "Set up the full style", "Get the theme
+  ready to build on", or when the person sends hex codes or a palette. Sets colours, fonts, type scale, spacing,
+  buttons, inputs, logo and favicon on the preview, with a contrast check. Not for one page or section (the page
+  door).
 ---
 
 # Theme

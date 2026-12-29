@@ -74,7 +74,7 @@ the colon.
 | page | Tighten up | "Tighten up the homepage", "Improve the product page" | `brand-ai:page-studio`, asked to review first and then apply only the fixes the person picks | BRAND.md, BRAND-VOICE.md, design.md |
 | page | Review only | "What should we fix on the product page?", "Audit the about page" | `brand-ai:page-audit` | as above |
 | page | Look at a page | "What does the homepage look like on mobile?", "Is there a popup on the first screen?" | `brand-ai:scraper` | Nothing required |
-| page | Find old info | "Where does the site still say 19 Bleecker?", "We moved: find the old address" | `brand-ai:scraper` (site-reader's whole-site search); fixes the person picks go to Change | Nothing required |
+| page | Find old info | "Where does the site still say 48 Juniper?", "We moved: find the old address" | `brand-ai:scraper` (site-reader's whole-site search); fixes the person picks go to Change | Nothing required |
 | page | Change | Words, images, links: "Change the headline to …". Layout, order, style of one page or section: "Move the reviews up" | `brand-ai:page-edit-content` or `brand-ai:page-edit-design`; both at once: `brand-ai:page-studio` | as above |
 | page | New template | Sale, launch, seasonal, gift guide or other campaign layout | First `brand-ai:templates` (is there one to start from?), then `brand-ai:campaign-page` | BRAND.md, BRAND-VOICE.md, design.md |
 | page | New page or section | "Make a page for our new collection", "Add a testimonials section" | First `brand-ai:templates`, then `brand-ai:page-create` | as above |

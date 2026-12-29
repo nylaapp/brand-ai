@@ -137,13 +137,14 @@ its required brand files; the full text is `references/ground-rules.md` in every
 3. **Going live is the person's decision.** No skill suggests, offers or schedules publishing. The person publishes in
    the store admin, or asks Claude in their own words; then the **go-live gate** runs: a drift check (was live edited
    since?), the full list of what ships, what was verified, how to undo it, then two confirmations, the second typed.
+   Store content (a post, page, product, menu or discount) needs one: the phrase Brand AI's safety check asks for.
    Scheduled and automated runs never go live.
 
 | | Applies to | Detail |
 |---|---|---|
 | Brand files | Every brand-dependent skill (blogs, copy, pages, campaigns, styles, CRO, fact-check) | `references/ground-rules.md` §1; lookup: `plugins/brand-capture/skills/brand-capture/references/brand-context.md` |
 | Staging theme and branch | Skills that change a theme or save files in its folder: `brand-capture`, `competitor-research`, `voice-builder`, `styles-builder`, `page-studio` (create, edit content, edit design), `theme-audit` (fix mode), `shopify-storefront`, `analytics-setup` and `analytics-cleanup` (theme code) | `references/theme-target.md` §1 to §6 |
-| Go-live gate | Every skill, when the person asks to publish, merge to live or make content visible | `references/ground-rules.md` §3, `references/theme-target.md` §7 |
+| Go-live gate | Every skill, when the person asks to publish a theme or merge to live (store content needs one confirmation) | `references/ground-rules.md` §3, `references/theme-target.md` §7 |
 
 The `page-studio` editing skills can do the same work through the Shopify connector when the Shopify CLI isn't
 installed (`plugins/page-studio/skills/page-studio/references/connector-route.md`): it needs the connector to read and

@@ -67,11 +67,11 @@ class GuideLinks(unittest.TestCase):
             text = (GUIDES / (p + ".md")).read_text(encoding="utf-8")
             with self.subTest(page=p):
                 self.assertRegex(text, r"\A---\ntitle: .+\ndescription: .+\n---\n")
-                for link in re.findall(r"\]\(([a-z0-9-]+)(?:#[a-z0-9-]+)?\)", text):
-                    self.assertIn(link, pages)
+                for link in re.findall(r"\]\(([^)#:]+)(?:#[a-z0-9-]+)?\)", text):
+                    self.assertIn(link, {name + ".md" for name in pages})   # GitHub opens a page only by its file name
 
     def test_the_guides_address_is_empty_or_a_full_address(self):
-        # Empty until the guides are published (no Help button); then https, with no slash at the end.
+        # Empty means no Help button; else https, with no slash at the end.
         if self.url:
             self.assertTrue(self.url.startswith("https://") and not self.url.endswith("/"), self.url)
         self.assertRegex(PANEL_TEST.read_text(encoding="utf-8"), r"const GUIDES = 'https://[^'/]+(/[^'/]+)*'")

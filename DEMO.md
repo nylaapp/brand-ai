@@ -25,11 +25,11 @@ don't change. No sign-in is needed to install.
 
 1. Check the branch (it must print `main`; if not, run `git switch main` and `git pull` in the repo):
    ```
-   git -C "C:\Users\juani\OneDrive\Escritorio\Nyla\brand-ai" branch --show-current
+   git -C "$env:USERPROFILE\OneDrive\Escritorio\Nyla\brand-ai" branch --show-current
    ```
 2. Go to the folder you will test in (the demo store here; a development store's folder for live tests):
    ```
-   Set-Location "C:\Users\juani\OneDrive\Escritorio\Nyla\brand-ai\demo\demo-store"
+   Set-Location "$env:USERPROFILE\OneDrive\Escritorio\Nyla\brand-ai\demo\demo-store"
    ```
 3. Find the Claude Code that ships with the Claude app (or use `claude` if it is installed on its own):
    ```
@@ -38,10 +38,10 @@ don't change. No sign-in is needed to install.
 4. Add the branch's marketplace and install brand-ai, for this folder only. Every skill is inside it, so nothing else
    installs:
    ```
-   & $claude plugin marketplace add "C:\Users\juani\OneDrive\Escritorio\Nyla\brand-ai" --scope local
+   & $claude plugin marketplace add "$env:USERPROFILE\OneDrive\Escritorio\Nyla\brand-ai" --scope local
    & $claude plugin install brand-ai@brand-ai --scope local
    ```
-5. Check: `& $claude plugin list` shows `brand-ai` at version 0.3.12.
+5. Check: `& $claude plugin list` shows `brand-ai` at version 0.3.13.
 6. In the Claude app's Code tab, start a **new** session in that folder. Typing `/` shows the seven doors under
    `brand-ai`, and `/brand-ai` opens the visual panel. That session is the fresh test.
 

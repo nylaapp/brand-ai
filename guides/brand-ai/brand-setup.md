@@ -51,8 +51,8 @@ file, and every job checks its words against them.
 
 ## While it runs
 
-The setup usually takes 15 to 30 minutes. The panel shows how many pages Claude has read and ticks off each file as
-it is saved. Claude works in the chat:
+The setup usually takes 15 to 30 minutes. The panel shows what Claude is doing, how many pages it has read, and
+ticks off each file as it is saved. Claude works in the chat:
 
 - If Claude asks you something, the panel says so. Answer in the chat and the setup carries on.
 - You can keep the panel open or close it. The setup keeps running.

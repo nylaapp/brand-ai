@@ -57,12 +57,12 @@ mention of <old name>": `scripts/site_find.py` reads the whole site once and say
 is fixed. Read-only, standard library, no Chrome.
 
 ```bash
-python <skill>/scripts/site_find.py example.com "19 Bleecker" "Bleecker St" --out site-find/old-address
+python <skill>/scripts/site_find.py example.com "48 Juniper" "Juniper St" --out site-find/old-address
 ```
 
 1. **What to look for.** Take the old words from the person. Give each spelling that differs in letters as its own
-   phrase ("Bleecker St", "Bleecker Street"); case, spacing and punctuation already don't matter. Use the shortest
-   words that are unique ("19 Bleecker", not the whole address), so "19 Bleecker St." and "19, Bleecker Street" are
+   phrase ("Juniper St", "Juniper Street"); case, spacing and punctuation already don't matter. Use the shortest
+   words that are unique ("48 Juniper", not the whole address), so "48 Juniper St." and "48, Juniper Street" are
    both found. Never search for the new words.
 2. **The theme folder too**, when there is one on this computer (the staging theme's folder): add `--theme <folder>`.
    It names the file and line that hold a site-wide mention.

@@ -1,12 +1,11 @@
 ---
 name: brand
 description: >-
-  Brand AI's door for the brand file every other skill works from (BRAND.md, BRAND-VOICE.md, design.md). Sets up a
-  new brand from the website and any brand book, applies the client's answers or a new brand book, researches the
-  competitors, and shows what the brand file says. Use when the person says "Set up my brand", "Set up my brand from
-  example.com", "Onboard a new client", "Here's our brand book", "Here are the answers to the brand questions", "We are
-  rebranding", "Set up our store defaults", "Research our competitors", "Show me our brand" or "What's in our brand file?". When Brand AI is
-  installed, use this door instead of calling brand-capture or competitor-research directly.
+  Brand AI's door for the brand file every other skill works from. Use for "Set up my brand from example.com",
+  "Onboard a new client", "Here's our brand book", "Here are the answers to the brand questions", "We are
+  rebranding", "Set up our store defaults", "Research our competitors", "Show me our brand" or "What's in our brand
+  file?". Sets up a brand from its website and brand book (BRAND.md, BRAND-VOICE.md, design.md), applies the
+  client's answers, researches competitors and shows what the file says.
 ---
 
 # Brand

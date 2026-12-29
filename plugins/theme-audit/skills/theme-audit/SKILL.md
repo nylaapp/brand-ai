@@ -150,7 +150,7 @@ Lighthouse won't audit non-200 responses. For each page template:
 
 1. Look for a Shopify Page that uses the template (read-only GraphQL): `query { pages(first: 50) { nodes { handle title templateSuffix } } }`, and paginate past 50 so no page is missed.
 2. Confirm it is published: `query { page(id: "gid://shopify/Page/...") { handle templateSuffix isPublished } }`. `isPublished: false` is why it returns 404.
-3. If it is unpublished, never publish it to get a 200: making a page visible is a live change (`references/ground-rules.md` section 3). Use another published page with the same template if there is one; otherwise mark that template "not run: its only page is hidden" and say so in the summary. Only if the person asks in their own words to make the page visible, run the go-live gate.
+3. If it is unpublished, never publish it to get a 200: making a page visible is a live change (`references/ground-rules.md` section 3). Use another published page with the same template if there is one; otherwise mark that template "not run: its only page is hidden" and say so in the summary. Only if the person asks in their own words to make the page visible, follow "Store content" in that section (one confirmation).
 4. If no Page exists at all, stop and tell the person (it's a content decision).
 5. Confirm the status: `curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:9292/pages/<handle>"`. Product, collection and home templates use their normal routes (pick a real, published product or collection).
 

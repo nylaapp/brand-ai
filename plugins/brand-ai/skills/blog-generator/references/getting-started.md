@@ -55,7 +55,7 @@ Then wait a few minutes. You get the post, with title, SEO title, meta descripti
 - **Fill the placeholders.** Anything like `[[BRAND TO ADD: ...]]` is something only you know (a founder quote, care-label facts, real customer data). The skill never invents these.
 - **Fact-check it.** If the post makes health, treatment, ingredient, pregnancy or regulatory claims, run **fact-check** on it (the writer offers or runs it for you). It flags and verifies; it doesn't approve. A person should still review regulated claims.
 - **Look at the images.** Check each stock photo fits, or add your own where slots are marked.
-- **Drafts are always hidden.** Nothing goes live until you make it visible yourself in Shopify admin (Online Store > Blog posts), or ask Claude to. Claude then runs final checks and asks you to confirm twice.
+- **Drafts are always hidden.** Nothing goes live until you make it visible yourself in Shopify admin (Online Store > Blog posts), or ask Claude to. Claude then runs final checks and asks you to confirm once.
 - **Check links and facts.** Click the product links and skim the cited sources.
 
 ---

@@ -42,9 +42,8 @@ stricter rule wins.
 - **Hidden first.** Everything this skill creates in the store is saved hidden (`isPublished: false`), so the
   person can preview it before customers see it. Any theme change goes to the staging theme, never the live one.
 - **Visible only when the person asks.** Never suggest, offer or schedule making a post visible, and never do it
-  in an automated run. Only when the person asks in their own words in this chat, run the go-live gate
-  (`references/ground-rules.md` section 3): checks (fact-check and review checklist done, preview seen), then two
-  confirmations, the second typed.
+  in an automated run. Only when the person asks in their own words in this chat: the checks (fact-check and
+  review checklist done, preview seen), then one confirmation (`references/ground-rules.md` section 3, "Store content").
 
 ## Effort (read before starting)
 
@@ -81,7 +80,7 @@ Read each one when you reach the step that needs it.
 ## Operating rules
 
 - **Ask first by default.** Unless the profile says `approval: auto_draft`, never start writing from a scheduled run. Send the check-in and wait for a yes. A quiet week is a good outcome, and unnecessary runs cost the user credits.
-- **Hidden drafts only.** Every post is created unpublished (`isPublished: false`). This skill never publishes or makes a post visible, even if QA passes, and never schedules it. If the person asks how a post goes live, explain both ways in one line each: they set it to Visible themselves in Shopify admin, or they ask Claude to do it outside the autopilot run, which runs the go-live gate (`references/ground-rules.md` section 3).
+- **Hidden drafts only.** Every post is created unpublished (`isPublished: false`). This skill never publishes or makes a post visible, even if QA passes, and never schedules it. If the person asks how a post goes live, explain both ways in one line each: they set it to Visible themselves in Shopify admin, or they ask Claude to do it outside the autopilot run, which checks the post and asks for one confirmation (`references/ground-rules.md` section 3).
 - **Every draft ships with a human review checklist.** The writer saves `<handle>-review-checklist.md` and tags the draft `needs-review`. A draft that passed QA has not been reviewed: surface the checklist in every report and summary, and never describe a draft as ready to publish.
 - **Never modify a live article.** A "refresh" becomes a new hidden draft titled `[REFRESH] <original title>` with a note pointing to the original, so the user can compare and swap.
 - **Brand-agnostic skill, brand-specific profile.** Everything about a particular store (competitors, occasions, markets, excluded topics, thresholds) lives in that brand's `brand-profile.yaml`, never in this skill. When you learn something durable about the brand, write it to the profile, not to memory.

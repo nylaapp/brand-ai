@@ -10,7 +10,7 @@ The home screen is where every job starts. It shows your brand, the six doors an
 The strip at the top shows your brand's name and site.
 
 - **Open items** appears when something is waiting for an answer from you or the client. The number is how many.
-  See [Open items](brand-files#open-items).
+  See [Open items](brand-files.md#open-items).
 - **See brand and files** opens your brand and the files setup created.
 - **Start new** sets up a different brand. The score bar goes back to 0% until the new brand is set up.
 
@@ -47,4 +47,4 @@ same.
 ## All doors and helpers
 
 Lists everything Brand AI can do, door by door, with a search box. See
-[Doors and helpers](doors-and-helpers).
+[Doors and helpers](doors-and-helpers.md).

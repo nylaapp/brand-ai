@@ -1,12 +1,10 @@
 ---
 name: voice
 description: >-
-  Brand AI's door for how the brand sounds and the words written in it. Builds or refines the brand voice in a short
-  guided wizard, and writes on-brand copy: homepage hero, product and collection text, About, FAQ, emails, social and
-  ad captions, buttons and forms. Use when the person says "Make it sound like us", "Set up the brand voice",
-  "Refine our voice", "Write the hero copy", "Write the launch email", "Write captions for …", "Write product
-  descriptions" or "The copy is too generic". When Brand AI is installed, use this door instead of calling
-  voice-builder or copywriter directly. Not for putting words on the site (the page door).
+  Brand AI's door for how the brand sounds and the words written in it. Use for "Make it sound like us", "Set up the
+  brand voice", "Refine our voice", "Write the hero copy", "Write the launch email", "Write captions for …", "Write
+  product descriptions" or "The copy is too generic". Builds the brand voice in a short wizard and writes store,
+  email, social and ad copy, buttons and forms. Not for putting words on the site (the page door).
 ---
 
 # Voice

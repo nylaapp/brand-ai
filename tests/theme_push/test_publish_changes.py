@@ -52,7 +52,7 @@ class PublishChangesTest(unittest.TestCase):
 
     def publish(self, *changes, check=False, copy="live-1"):
         args = ["publish-changes", "--store", STORE, "--theme", "100", "--staging", "200",
-                "--copy", str(self.changes / copy), "--approved", "Krizia, 2026-12-17, in chat"]
+                "--copy", str(self.changes / copy), "--approved", "Ana, 2026-12-17, in chat"]
         for c in changes:
             args += ["--change", str(c)]
         return self.run_helper(*args, *(["--check"] if check else []))
@@ -76,7 +76,7 @@ class PublishChangesTest(unittest.TestCase):
         self.assertEqual([push[0][i + 1] for i, a in enumerate(push[0]) if a == "--only"], ["templates/page.about.json"])
         self.assertIn("--nodelete", push[0])
         rec = json.loads((self.changes / "live-1" / "record.json").read_text("utf-8"))
-        self.assertEqual(rec["live_publish"]["approved"], "Krizia, 2026-12-17, in chat")
+        self.assertEqual(rec["live_publish"]["approved"], "Ana, 2026-12-17, in chat")
         self.assertEqual(rec["live_publish"]["staging"], "200")
         about_rec = json.loads((about / "record.json").read_text("utf-8"))
         self.assertEqual(about_rec["events"][-1]["action"], "published-live")

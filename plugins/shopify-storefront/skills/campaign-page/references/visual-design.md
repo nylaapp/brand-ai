@@ -108,7 +108,7 @@ These are checked at the hand-over. Each names the fix, so a failed check is nev
 10. **Motion settles.** Sections that fade in must be readable once the animation ends. Take every screenshot after
     about 3 seconds (a video hero's text can take longer), or the page looks faint when it isn't.
 
-### Found when this was first applied (Honey 11, Charlotte Welch gift guide)
+### Found when this was first applied (Honey 11, a gift guide)
 
 - **Almost the whole page was one colour.** `main-background` and `background-modal` are both cream, so a page built
   from the default group of each section looks flat. Check the actual hex of each group, not its name, before

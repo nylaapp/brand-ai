@@ -15,9 +15,9 @@ SCRIPT = REPO / "plugins" / "site-reader" / "skills" / "site-reader" / "scripts"
 sys.path.insert(0, str(SCRIPT.parent))
 import site_find as sf  # noqa: E402
 
-FOOTER = ("<footer class='footer'><p>Visit us at 19 Bleecker Street, New York</p>"
-          "<a href='https://maps.google.com/?q=19+Bleecker+St'>Directions</a></footer>")
-HEADER = "<div class='announcement-bar'><p>Now open at 70 Lafayette</p></div><header><nav><a href='/'>Home</a></nav></header>"
+FOOTER = ("<footer class='footer'><p>Visit us at 48 Juniper Street, Portland</p>"
+          "<a href='https://maps.google.com/?q=48+Juniper+St'>Directions</a></footer>")
+HEADER = "<div class='announcement-bar'><p>Now open at 210 Harbor</p></div><header><nav><a href='/'>Home</a></nav></header>"
 
 
 def page(title, body, extra_head=""):
@@ -32,17 +32,17 @@ PAGES = {
     "/sitemap_products_1.xml": "<urlset><url><loc>{base}/products/ring</loc></url></urlset>",
     "/": page("Home", "<h1>Rings</h1>"),
     "/pages/contact": page("Contact", "<p>Write to us.</p>",
-                           "<script type='application/ld+json'>{\"address\":{\"streetAddress\":\"19 Bleecker St\"}}</script>"),
-    "/pages/about": page("About", "<p>Our studio moved from 19, BLEECKER to Lafayette in 2024.</p>"),
-    "/pages/visit": page("Visit", "<p>Book a visit.</p>", "<meta name='description' content='Visit our 19 Bleecker store'>"),
-    "/products/ring": page("Ring", "<p>Handmade.</p><img src='a.jpg' alt='The 19 Bleecker window'>"),
+                           "<script type='application/ld+json'>{\"address\":{\"streetAddress\":\"48 Juniper St\"}}</script>"),
+    "/pages/about": page("About", "<p>Our studio moved from 48, JUNIPER to Harbor in 2024.</p>"),
+    "/pages/visit": page("Visit", "<p>Book a visit.</p>", "<meta name='description' content='Visit our 48 Juniper store'>"),
+    "/products/ring": page("Ring", "<p>Handmade.</p><img src='a.jpg' alt='The 48 Juniper window'>"),
 }
 
 
 CATALOG = {
-    "/products.json": '{"products":[{"handle":"ring","title":"Ring","body_html":"<p>Try it on at <b>19 Bleecker</b>.</p>","tags":["gold"],"variants":[{"title":"6"}]},'
+    "/products.json": '{"products":[{"handle":"ring","title":"Ring","body_html":"<p>Try it on at <b>48 Juniper</b>.</p>","tags":["gold"],"variants":[{"title":"6"}]},'
                       '{"handle":"band","title":"Band","body_html":"<p>Plain.</p>","tags":"x","variants":[]}]}',
-    "/collections.json": '{"collections":[{"handle":"rings","title":"Rings","body_html":"Shop rings at 19 Bleecker"}]}',
+    "/collections.json": '{"collections":[{"handle":"rings","title":"Rings","body_html":"Shop rings at 48 Juniper"}]}',
 }
 
 
@@ -94,7 +94,7 @@ class SiteFind(unittest.TestCase):
         return json.loads(out.stdout)
 
     def test_a_footer_on_every_page_is_one_site_wide_finding(self):
-        r = self.run_find("19 Bleecker")
+        r = self.run_find("48 Juniper")
         self.assertEqual(r["scanned"], 5)          # home, contact, about, visit, ring; the policies 404 quietly; off-site skipped
         self.assertEqual(r["failed"], [])
         footer = [g for g in r["found"] if g["where"] == "footer"]
@@ -106,9 +106,9 @@ class SiteFind(unittest.TestCase):
         self.assertFalse(r["found"][2]["site_wide"])
 
     def test_each_place_on_a_page_is_named_with_where_to_fix_it(self):
-        r = self.run_find("19 Bleecker")
+        r = self.run_find("48 Juniper")
         by = {(g["where"], g["urls"][0].replace(Store.base, "")): g for g in r["found"] if not g["site_wide"]}
-        self.assertIn("BLEECKER", by[("page text", "/pages/about")]["words"])       # case and the comma don't matter
+        self.assertIn("JUNIPER", by[("page text", "/pages/about")]["words"])       # case and the comma don't matter
         self.assertEqual(by[("page text", "/pages/about")]["fix_in"], "the page (Online Store, Pages)")
         self.assertIn(("structured data", "/pages/contact"), by)
         self.assertIn(("meta description", "/pages/visit"), by)
@@ -116,17 +116,17 @@ class SiteFind(unittest.TestCase):
         self.assertTrue(any(g["where"] == "link address" and g["site_wide"] for g in r["found"]))   # the Maps link
 
     def test_the_new_address_is_not_reported_and_other_sites_are_not_read(self):
-        r = self.run_find("19 Bleecker")
+        r = self.run_find("48 Juniper")
         self.assertFalse(any("elsewhere" in u for g in r["found"] for u in g["urls"]))
-        self.assertFalse(any("Lafayette" in g["words"] and g["where"] == "announcement bar" for g in r["found"]))
+        self.assertFalse(any("Harbor" in g["words"] and g["where"] == "announcement bar" for g in r["found"]))
         self.assertTrue(r["not_checked"])
 
     def test_a_theme_folder_says_which_file_holds_it(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "sections"))
             with open(os.path.join(d, "sections", "footer-group.json"), "w", encoding="utf-8") as f:
-                f.write('{\n  "text": "Visit us at 19 Bleecker Street"\n}\n')
-            r = self.run_find("19 Bleecker", "--theme", d, "--out", os.path.join(d, "out"))
+                f.write('{\n  "text": "Visit us at 48 Juniper Street"\n}\n')
+            r = self.run_find("48 Juniper", "--theme", d, "--out", os.path.join(d, "out"))
             self.assertEqual([(t["file"], t["line"]) for t in r["theme"]], [("sections/footer-group.json", 2)])
             md = Path(d, "out", "found.md").read_text(encoding="utf-8")
             self.assertIn("## Every page · footer", md)
@@ -135,7 +135,7 @@ class SiteFind(unittest.TestCase):
     def test_a_shopify_catalog_is_read_in_bulk_and_each_product_is_its_own_fix(self):
         Store.shop = True
         try:
-            r = self.run_find("19 Bleecker")
+            r = self.run_find("48 Juniper")
         finally:
             Store.shop = False
         self.assertEqual(r["catalog"], {"products": 2, "collections": 1})
@@ -147,14 +147,14 @@ class SiteFind(unittest.TestCase):
         self.assertTrue(any(g["where"] == "footer" and g["site_wide"] for g in r["found"]))   # pages still read
 
     def test_a_store_that_refuses_only_its_products_list_is_still_read(self):
-        # annasheffield.com, 2026-12: /products.json answered 429 every time while every page opened
+        # Seen on a real store, 2026-12: /products.json answered 429 every time while every page opened
         PAGES["/sitemap_products_1.xml"], before = "<urlset>" + "".join(
             f"<url><loc>{{base}}/products/{h}</loc></url>" for h in ("ring", "p1", "p2", "p3", "p4")) + "</urlset>", PAGES["/sitemap_products_1.xml"]
         for h in ("p1", "p2", "p3", "p4"):
-            PAGES[f"/products/{h}"] = page(h, "<p>Sized at 19 Bleecker by hand.</p>" if h == "p4" else "<p>Plain.</p>")
+            PAGES[f"/products/{h}"] = page(h, "<p>Sized at 48 Juniper by hand.</p>" if h == "p4" else "<p>Plain.</p>")
         Store.shop, Store.refuse_paths = True, ("/products.json",)
         try:
-            r = self.run_find("19 Bleecker")
+            r = self.run_find("48 Juniper")
         finally:
             Store.shop, Store.refuse_paths = False, ()
             PAGES["/sitemap_products_1.xml"] = before
@@ -171,7 +171,7 @@ class SiteFind(unittest.TestCase):
         paths = {"/", "/pages/contact", "/pages/about", "/pages/visit", "/products/ring", "/sitemap.xml", "/sitemap_pages_1.xml"}
         Store.refuse_once = set(paths)
         try:
-            r = self.run_find("19 Bleecker")
+            r = self.run_find("48 Juniper")
         finally:
             Store.refuse_once = set()
         self.assertEqual((r["scanned"], r["failed"]), (5, []))
@@ -179,7 +179,7 @@ class SiteFind(unittest.TestCase):
     def test_a_refused_part_of_the_sitemap_is_said_not_hidden(self):
         Store.refuse_paths = ("/sitemap_pages_1.xml",)
         try:
-            r = self.run_find("19 Bleecker")
+            r = self.run_find("48 Juniper")
         finally:
             Store.refuse_paths = ()
         self.assertTrue(any("sitemap_pages_1.xml" in n and "not read" in n for n in r["notes"]), r["notes"])
@@ -188,7 +188,7 @@ class SiteFind(unittest.TestCase):
         Store.refuse = True
         try:
             started = time.time()
-            r = self.run_find("19 Bleecker", "--minutes", "2")
+            r = self.run_find("48 Juniper", "--minutes", "2")
         finally:
             Store.refuse = False
         self.assertLess(time.time() - started, 90)
@@ -196,14 +196,14 @@ class SiteFind(unittest.TestCase):
         self.assertEqual(r["found"], [])
 
     def test_hidden_copies_of_a_pages_own_words_are_not_another_finding(self):
-        post = [("Bleecker", "page text", "Or stop by our store at 19 Bleecker Street in NYC to pick out your gifts IRL."),
-                ("Bleecker", "structured data", "\u2026(In-Stock Only)\\n\\nOr stop by our store at 19 Bleecker Street in NYC to pick out your gifts IRL.\\nShop"),
-                ("Bleecker", "structured data", "in our beloved space on 19 Bleecker Street, a storied neighborhood"),   # the excerpt: its own words
-                ("Bleecker", "meta description", "Fine jewelry at our atelier on the tree-lined Bleecker street in NoHo."),
-                ("Bleecker", "social preview", "Fine jewelry at our atelier on the tree-lined Bleecker street in NoHo.")]
+        post = [("Juniper", "page text", "Or come by the shop at 48 Juniper Street to choose a gift in person."),
+                ("Juniper", "structured data", "\u2026(While Stocks Last)\\n\\nOr come by the shop at 48 Juniper Street to choose a gift in person.\\nShop"),
+                ("Juniper", "structured data", "in our workshop on 48 Juniper Street, an old part of town"),   # the excerpt: its own words
+                ("Juniper", "meta description", "Small-batch candles from our workshop on the quiet Juniper street in Old Town."),
+                ("Juniper", "social preview", "Small-batch candles from our workshop on the quiet Juniper street in Old Town.")]
         self.assertEqual(sf.without_copies(post), [post[0], post[2], post[3]])
-        address = [("Bleecker", "page text", "19 Bleecker Street, New York"),
-                   ("Bleecker", "structured data", '"streetAddress":"19 Bleecker Street","addressLocality":"New York"')]
+        address = [("Juniper", "page text", "48 Juniper Street, Portland"),
+                   ("Juniper", "structured data", '"streetAddress":"48 Juniper Street","addressLocality":"Portland"')]
         self.assertEqual(sf.without_copies(address), address)                 # Google's address is its own fix
         self.assertIn("blog post", sf.fix_in("https://x.com/blogs/news/a", "structured data", False))
 
@@ -212,11 +212,11 @@ class SiteFind(unittest.TestCase):
         self.assertEqual(sf.on_host("https://example.com/products/a?b=1", "https://www.example.com/"), "https://www.example.com/products/a?b=1")
 
     def test_matching_ignores_case_spacing_and_punctuation_but_not_letters(self):
-        rx = sf.pattern("19 Bleecker St")
-        self.assertTrue(rx.search("at 19,  bleecker st."))
-        self.assertTrue(rx.search("19-Bleecker-St"))
-        self.assertFalse(rx.search("119 Bleecker St"))
-        self.assertFalse(rx.search("19 Bleecker Street"))   # "St" is a whole word: give "Street" as its own spelling
+        rx = sf.pattern("48 Juniper St")
+        self.assertTrue(rx.search("at 48,  juniper st."))
+        self.assertTrue(rx.search("48-Juniper-St"))
+        self.assertFalse(rx.search("148 Juniper St"))
+        self.assertFalse(rx.search("48 Juniper Street"))   # "St" is a whole word: give "Street" as its own spelling
         self.assertIsNone(sf.pattern("  ,, "))
 
 
